@@ -1,0 +1,610 @@
+// UI du module jeu — vanilla TS + DOM. Aucune règle du jeu ici : tout passe
+// par le moteur (actions entrantes, état + événements sortants).
+// Wording : src/ui/copy.ts — DA : src/style.css.
+
+import '@fontsource/alfa-slab-one';
+import '@fontsource/archivo/500.css';
+import '@fontsource/archivo/700.css';
+import '@fontsource/caveat/700.css';
+import '@fontsource/courier-prime/400.css';
+import '@fontsource/courier-prime/700.css';
+import './style.css';
+
+import { DEFAULT_CONFIG } from './engine/config';
+import { GameEngine } from './engine/engine';
+import type { PlayerId, PlayerState } from './engine/types';
+import { sfx, unlockAudio } from './ui/audio';
+import { COPY } from './ui/copy';
+
+const CFG = DEFAULT_CONFIG;
+
+/** Sprites générés (voir art/MANIFEST.md + public/art/LICENSES.md). */
+const ART = (name: string): string => `/art/${name}.png`;
+const ALL_SPRITES = [
+  'envelope-kraft-closed', 'envelope-kraft-open', 'envelope-mystery', 'card-contract',
+  'stamp-imprint', 'explosion-cartoon', 'paper-crumpled', 'banknotes-bundle', 'coins-stack',
+  'rubber-stamp-tool', 'safe', 'postit-yellow', 'folder-kraft', 'trophy', 'desk-plant',
+  'coffee-mug', 'calculator', 'lightbulb',
+];
+for (const s of ALL_SPRITES) {
+  const img = new Image();
+  img.src = ART(s);
+}
+
+const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const euros = (n: number): string => `${nf.format(Math.max(0, Math.round(n)))} €`;
+const mult = (m: number): string => `×${m.toLocaleString('fr-FR')}`;
+
+// ------------------------------------------------------------- état de session
+
+let engine = new GameEngine(CFG, newSeed(), [...COPY.defaultNames]);
+let eventCursor = 0;
+let gamesPlayed = 0;
+let bestValuation = 0;
+let bestValuationGame = 0;
+let lobbyReady: [boolean, boolean] = [false, false];
+let lastSignature = '';
+let lastCountdown = -1;
+/** Résultats d'ouverture par joueur/cellule pour re-rendre les cellules déjà ouvertes. */
+let cellResults: [Map<number, { type: string; mult: number }>, Map<number, { type: string; mult: number }>] = [
+  new Map(),
+  new Map(),
+];
+
+function newSeed(): number {
+  return (Math.random() * 2 ** 31) | 0;
+}
+
+function resetGame(): void {
+  engine = new GameEngine(CFG, newSeed(), [...COPY.defaultNames]);
+  eventCursor = 0;
+  cellResults = [new Map(), new Map()];
+}
+
+// ------------------------------------------------------------- squelette DOM
+
+const app = document.getElementById('app')!;
+app.innerHTML = `
+  <section class="half" id="half-0" style="--p: var(--p1)"></section>
+  <div class="spine">
+    <div class="spine-safe"><img src="${ART('safe')}" alt="" draggable="false"></div>
+    <div class="spine-bank"><small>${COPY.spine.bank}</small><span class="money" id="spine-bank">0 €</span></div>
+    <div class="spine-valo"><small>${COPY.spine.valo}</small><span class="money" id="spine-valo">0 €</span></div>
+    <div class="spine-round" id="spine-round"></div>
+    <div class="spine-best" id="spine-best"></div>
+  </div>
+  <section class="half" id="half-1" style="--p: var(--p2)"></section>
+  <div class="overlay" id="overlay" hidden></div>
+`;
+
+const halves = [document.getElementById('half-0')!, document.getElementById('half-1')!];
+const overlay = document.getElementById('overlay')!;
+const spineBank = document.getElementById('spine-bank')!;
+const spineValo = document.getElementById('spine-valo')!;
+const spineRound = document.getElementById('spine-round')!;
+const spineBest = document.getElementById('spine-best')!;
+
+// ------------------------------------------------------------- rendu par phase
+
+function signature(): string {
+  const s = engine.state;
+  const ps = s.players.map((p) => `${p.status}:${p.ready}`).join('|');
+  return `${s.phase}|${s.round}|${ps}|${lobbyReady.join()}|${gamesPlayed}`;
+}
+
+function rebuild(): void {
+  const s = engine.state;
+  for (const p of s.players) {
+    const half = halves[p.id];
+    switch (s.phase) {
+      case 'LOBBY':
+        half.innerHTML = renderLobby(p.id);
+        break;
+      case 'COUNTDOWN':
+        half.innerHTML = renderHud(p) + renderInterlude(p);
+        break;
+      case 'ROUND':
+        half.innerHTML = renderHud(p) + renderRoundBody(p) + renderVeil(p);
+        break;
+      case 'ROUND_END':
+        half.innerHTML = renderHud(p) + renderPanel(p);
+        break;
+      case 'GAME_OVER':
+        half.innerHTML = renderHud(p) + `<div class="lobby"></div>`;
+        break;
+    }
+  }
+  overlay.hidden = !(s.phase === 'COUNTDOWN' || s.phase === 'GAME_OVER');
+  if (s.phase === 'COUNTDOWN') {
+    overlay.innerHTML = `
+      <div class="cd">
+        <div class="cd-round">${COPY.countdown.round(s.round + 1, CFG.ROUNDS)}</div>
+        <div class="cd-melt">${COPY.countdown.melt(nf.format(CFG.MELT_PER_SECOND[s.round]))}</div>
+        <div class="cd-num" id="cd-num"></div>
+      </div>`;
+    lastCountdown = -1;
+  }
+  if (s.phase === 'GAME_OVER') overlay.innerHTML = renderGameOver();
+}
+
+function renderLobby(id: PlayerId): string {
+  const ready = lobbyReady[id];
+  return `
+    <div class="lobby">
+      <img class="lobby-hero" src="${ART('envelope-kraft-closed')}" alt="" draggable="false">
+      <div class="logo">${COPY.lobby.titleA}<em>${COPY.lobby.titleB}</em></div>
+      <p class="tagline">${COPY.lobby.tagline}</p>
+      ${
+        ready
+          ? `<div class="waiting">${COPY.lobby.waiting}</div>`
+          : `<button class="cta" data-action="lobby" data-p="${id}">${COPY.lobby.cta}</button>`
+      }
+      <div class="lobby-props">
+        <img src="${ART('desk-plant')}" alt="" draggable="false">
+        <img src="${ART('coffee-mug')}" alt="" draggable="false">
+        <img src="${ART('calculator')}" alt="" draggable="false">
+      </div>
+    </div>`;
+}
+
+function renderHud(p: PlayerState): string {
+  return `
+    <div class="hud">
+      <div class="name">${p.name}</div>
+      <div class="sub">
+        <span>${COPY.hud.indiv} <b data-live="indiv-${p.id}"></b></span>
+        <span>${COPY.hud.bankContrib} <b data-live="contrib-${p.id}"></b></span>
+      </div>
+    </div>`;
+}
+
+function renderInterlude(p: PlayerState): string {
+  const dead = p.status === 'eliminated';
+  return `
+    <div class="lobby">
+      <div class="treasury${dead ? ' danger' : ''}" data-live="treasury-${p.id}"></div>
+      <p class="tagline">${dead ? COPY.interlude.dead : COPY.interlude.ready}</p>
+    </div>`;
+}
+
+function renderRoundBody(p: PlayerState): string {
+  if (p.status === 'eliminated' && p.eliminatedRound !== engine.state.round) {
+    // éliminé lors d'une manche précédente : pas de grille du tout
+    return `<div class="lobby"><div class="treasury danger">0 €</div></div>`;
+  }
+  const cells = p.grid.map((_c, i) => renderCell(p.id, i)).join('');
+  return `
+    <div class="treasury-wrap">
+      <div class="treasury" data-live="treasury-${p.id}"></div>
+      <div class="melt-line">
+        <span class="melt-rate">−${nf.format(CFG.MELT_PER_SECOND[engine.state.round])} €/s 🔥</span>
+        <span class="melt-bar"><i data-live="melt-${p.id}"></i></span>
+      </div>
+    </div>
+    <div class="coach" data-live="coach-${p.id}"></div>
+    <div class="grid" id="grid-${p.id}">${cells}</div>
+    <button class="stop-btn" data-action="stop" data-p="${p.id}" data-live="stop-${p.id}">${COPY.stopBtn}</button>`;
+}
+
+function renderCell(id: PlayerId, index: number): string {
+  const p = engine.state.players[id];
+  const cell = p.grid[index];
+  if (!cell.opened) {
+    return cell.type === 'MYSTERE'
+      ? `<button class="env mystery" data-action="open" data-p="${id}" data-idx="${index}"><img src="${ART('envelope-mystery')}" alt="" draggable="false"><span class="q">?</span></button>`
+      : `<button class="env" data-action="open" data-p="${id}" data-idx="${index}"><img src="${ART('envelope-kraft-closed')}" alt="" draggable="false"></button>`;
+  }
+  const r = cellResults[id].get(index);
+  if (!r) return `<div class="env opened"></div>`;
+  let cls = '';
+  let sprite = '';
+  let big = '';
+  let lbl = '';
+  if (r.mult === 0) {
+    cls = 'faillite';
+    sprite = 'explosion-cartoon';
+    big = '';
+    lbl = r.type === 'MYSTERE' ? COPY.cards.mystereFaillite : COPY.cards.faillite;
+  } else if (r.mult === CFG.URSSAF_MULT) {
+    cls = 'urssaf';
+    sprite = '';
+    big = mult(r.mult);
+    lbl = r.type === 'MYSTERE' ? COPY.cards.mystereUrssaf : COPY.cards.urssaf;
+  } else if (r.type === 'MYSTERE') {
+    cls = 'mystere-gain';
+    sprite = 'coins-stack';
+    big = mult(r.mult);
+    lbl = COPY.cards.mystereGain;
+  } else {
+    cls = 'contrat';
+    sprite = 'banknotes-bundle';
+    big = mult(r.mult);
+    lbl = COPY.cards.contrat;
+  }
+  const img = sprite ? `<img class="r-img" src="${ART(sprite)}" alt="" draggable="false">` : '';
+  const multHtml = big ? `<span class="mult">${big}</span>` : '';
+  return `<div class="env opened"><div class="result ${cls}">${img}${multHtml}<span class="lbl">${lbl}</span></div></div>`;
+}
+
+function renderVeil(p: PlayerState): string {
+  const other = engine.state.players[(1 - p.id) as PlayerId];
+  const watching = other.status === 'active' ? `<p>${COPY.veil.watching(other.name)}</p>` : '';
+  if (p.status === 'stopped') {
+    return `
+      <div class="veil secured">
+        <img class="v-img" src="${ART('safe')}" alt="" draggable="false">
+        <h2>${COPY.veil.securedTitle}</h2>
+        <div class="big-money">${euros(p.treasury)}</div>
+        <p>${COPY.veil.securedSub}</p>
+        ${watching}
+      </div>`;
+  }
+  if (p.status === 'eliminated') {
+    const melted = p.eliminatedCause === 'FONTE';
+    const cause = melted ? COPY.veil.deadByMelt : COPY.veil.deadByHit;
+    return `
+      <div class="veil dead">
+        <img class="v-img" src="${ART(melted ? 'paper-crumpled' : 'explosion-cartoon')}" alt="" draggable="false">
+        <h2>${COPY.veil.deadTitle}</h2>
+        <p>${cause}</p>
+        <p>${COPY.veil.reviveHint}</p>
+        ${watching}
+      </div>`;
+  }
+  return '';
+}
+
+function renderPanel(p: PlayerState): string {
+  const other = engine.state.players[(1 - p.id) as PlayerId];
+  const round = engine.state.round;
+  if (p.status === 'eliminated') {
+    return `
+      <div class="panel">
+        <div class="dead-note">${COPY.panel.deadNote}</div>
+        <p class="summary">${COPY.panel.deadHint(other.name)}</p>
+        <div class="incoming" data-live="incoming-${p.id}"></div>
+        ${
+          p.ready
+            ? `<div class="waiting-mate">${COPY.panel.waitingMate}</div>`
+            : `<button class="ready-btn" data-action="ready" data-p="${p.id}">PRÊT</button>`
+        }
+      </div>`;
+  }
+  const gain = p.treasury - p.roundEntryTreasury;
+  const delta = `${gain >= 0 ? '+' : '−'}${euros(Math.abs(gain))}`;
+  const reviveMode = other.status === 'eliminated';
+  return `
+    <div class="panel">
+      <h2>${COPY.panel.title(round + 1)}</h2>
+      <p class="summary">${COPY.panel.summary(`<b>${euros(p.treasury)}</b>`, delta)}</p>
+      <div class="transfer">
+        <span class="t-label">${COPY.panel.bankLabel} <small>${COPY.panel.bankHint}</small></span>
+        <div class="stepper">
+          <button data-action="adj" data-p="${p.id}" data-kind="bank" data-delta="-${CFG.TRANSFER_STEP}">−</button>
+          <span class="val" data-live="pbank-${p.id}"></span>
+          <button data-action="adj" data-p="${p.id}" data-kind="bank" data-delta="${CFG.TRANSFER_STEP}">+</button>
+          <button class="max" data-action="adjmax" data-p="${p.id}" data-kind="bank">MAX</button>
+        </div>
+      </div>
+      <div class="transfer${reviveMode ? ' revive' : ''}">
+        <span class="t-label">${reviveMode ? COPY.panel.reviveLabel(other.name) : COPY.panel.giveLabel(other.name)}</span>
+        <div class="stepper">
+          <button data-action="adj" data-p="${p.id}" data-kind="give" data-delta="-${CFG.TRANSFER_STEP}">−</button>
+          <span class="val" data-live="pgive-${p.id}"></span>
+          <button data-action="adj" data-p="${p.id}" data-kind="give" data-delta="${CFG.TRANSFER_STEP}">+</button>
+          <button class="max" data-action="adjmax" data-p="${p.id}" data-kind="give">MAX</button>
+        </div>
+      </div>
+      <p class="rest">${COPY.panel.rest(round + 2)} <b data-live="rest-${p.id}"></b></p>
+      ${
+        p.ready
+          ? `<div class="waiting-mate">${COPY.panel.waitingMate}</div>`
+          : `<button class="ready-btn" data-action="ready" data-p="${p.id}">${COPY.panel.ready(round + 2)}</button>`
+      }
+    </div>`;
+}
+
+function renderGameOver(): string {
+  const s = engine.state;
+  const sunk = s.endReason === 'double_elimination';
+  const scores = [engine.individualScore(0), engine.individualScore(1)];
+  const mvp: PlayerId | -1 = scores[0] === scores[1] ? -1 : scores[0] > scores[1] ? 0 : 1;
+  const playersHtml = s.players
+    .map((p) => {
+      const dead = p.status === 'eliminated';
+      return `
+        <div class="go-player">
+          <span class="n" style="color:${p.id === 0 ? 'var(--p1)' : 'var(--p2)'}">${p.name} ${p.id === mvp ? '👑' : ''}</span>
+          <span class="s">${euros(scores[p.id])}</span>
+          <span class="st">${dead ? COPY.gameOver.dead((p.eliminatedRound ?? 0) + 1) : COPY.gameOver.survived}</span>
+        </div>`;
+    })
+    .join('');
+  const canReplay = gamesPlayed < CFG.MAX_GAMES_PER_SESSION;
+  return `
+    <div class="go-card">
+      <img class="go-img" src="${ART(sunk ? 'explosion-cartoon' : 'trophy')}" alt="" draggable="false">
+      <h1 class="${sunk ? 'sunk' : ''}">${sunk ? COPY.gameOver.titleSunk : COPY.gameOver.titleCompleted}</h1>
+      <div class="go-valo"><small>${COPY.gameOver.valoLabel}</small><b>${euros(engine.teamScore())}</b></div>
+      <div class="go-players">${playersHtml}</div>
+      ${bestValuation > 0 ? `<div class="go-note">${COPY.gameOver.best(euros(bestValuation), bestValuationGame)}</div>` : ''}
+      <div class="go-actions">
+        ${canReplay ? `<button class="primary" data-action="replay">${COPY.gameOver.replay(gamesPlayed, CFG.MAX_GAMES_PER_SESSION)}</button>` : ''}
+        <button class="secondary" data-action="download">${COPY.gameOver.download}</button>
+        <button class="secondary" data-action="newsession">${COPY.gameOver.newSession}</button>
+      </div>
+      <div class="go-note">${COPY.gameOver.note}</div>
+    </div>`;
+}
+
+// ------------------------------------------------------------- mises à jour live
+
+function live(id: string): HTMLElement | null {
+  return document.querySelector(`[data-live="${id}"]`);
+}
+
+function updateLive(): void {
+  const s = engine.state;
+  for (const p of s.players) {
+    const t = live(`treasury-${p.id}`);
+    if (t) {
+      const txt = euros(p.treasury);
+      if (t.textContent !== txt) t.textContent = txt;
+      const danger =
+        s.phase === 'ROUND' && p.status === 'active' && p.treasury < CFG.MELT_PER_SECOND[s.round] * 6;
+      t.classList.toggle('danger', danger || p.status === 'eliminated');
+    }
+    const bar = live(`melt-${p.id}`);
+    if (bar) {
+      const ratio = p.roundEntryTreasury > 0 ? Math.min(1, p.treasury / p.roundEntryTreasury) : 0;
+      bar.style.width = `${(ratio * 100).toFixed(1)}%`;
+    }
+    const ind = live(`indiv-${p.id}`);
+    if (ind) ind.textContent = euros(engine.individualScore(p.id));
+    const contrib = live(`contrib-${p.id}`);
+    if (contrib) contrib.textContent = euros(p.bankContribution);
+    const stop = live(`stop-${p.id}`) as HTMLButtonElement | null;
+    if (stop) stop.disabled = !(p.status === 'active' && p.canStop);
+    const coach = live(`coach-${p.id}`);
+    if (coach) {
+      let msg = '';
+      if (p.status === 'active') {
+        if (p.opensThisRound === 0) msg = COPY.coach.firstOpen;
+        else if (p.afterSetback) msg = COPY.coach.afterSetback;
+        else msg = COPY.coach.cruising;
+      }
+      if (coach.textContent !== msg) coach.textContent = msg;
+    }
+    // panneau
+    const pb = live(`pbank-${p.id}`);
+    if (pb) pb.textContent = euros(p.pendingBank);
+    const pg = live(`pgive-${p.id}`);
+    if (pg) pg.textContent = euros(p.pendingGive);
+    const rest = live(`rest-${p.id}`);
+    if (rest) rest.textContent = euros(engine.availableForTransfer(p.id));
+    const inc = live(`incoming-${p.id}`);
+    if (inc) {
+      const other = s.players[(1 - p.id) as PlayerId];
+      const msg = other.pendingGive > 0 ? COPY.panel.incoming(other.name, euros(other.pendingGive)) : '';
+      if (inc.textContent !== msg) inc.textContent = msg;
+    }
+  }
+  spineBank.textContent = euros(s.bank);
+  spineValo.textContent = euros(engine.teamScore());
+  spineRound.textContent =
+    s.phase === 'LOBBY'
+      ? COPY.spine.game(gamesPlayed + 1)
+      : COPY.spine.round(Math.min(s.round + 1, CFG.ROUNDS), CFG.ROUNDS);
+  spineBest.textContent = bestValuation > 0 ? COPY.spine.best(euros(bestValuation)) : COPY.spine.idle;
+
+  // compte à rebours
+  if (s.phase === 'COUNTDOWN' && s.countdownEndsAt !== null) {
+    const remaining = Math.max(0, Math.ceil((s.countdownEndsAt - performance.now()) / 1000));
+    if (remaining !== lastCountdown) {
+      lastCountdown = remaining;
+      const el = document.getElementById('cd-num');
+      if (el) {
+        const node = el.cloneNode(false) as HTMLElement; // retrigger l'animation CSS
+        node.textContent = remaining > 0 ? String(remaining) : COPY.countdown.go;
+        el.replaceWith(node);
+      }
+      if (remaining > 0) sfx.countdownBeep();
+      else sfx.go();
+    }
+  }
+}
+
+// ------------------------------------------------------------- effets des événements
+
+function consumeEvents(): void {
+  const evts = engine.events;
+  while (eventCursor < evts.length) {
+    const e = evts[eventCursor++];
+    switch (e.t) {
+      case 'round_start':
+        cellResults = [new Map(), new Map()];
+        break;
+      case 'open': {
+        cellResults[e.player].set(e.index, { type: e.type, mult: e.mult });
+        const grid = document.getElementById(`grid-${e.player}`);
+        if (grid && grid.children[e.index]) {
+          const fresh = document.createElement('template');
+          fresh.innerHTML = renderCell(e.player, e.index);
+          grid.children[e.index].replaceWith(fresh.content.firstElementChild!);
+        }
+        const t = live(`treasury-${e.player}`);
+        if (e.type === 'MYSTERE') sfx.mystery();
+        if (e.mult === 0) {
+          sfx.explosion();
+          halves[e.player].classList.remove('shake');
+          void halves[e.player].offsetWidth;
+          halves[e.player].classList.add('shake');
+        } else if (e.mult <= CFG.URSSAF_MULT) {
+          sfx.stamp();
+          flashTreasury(t, false);
+        } else if (e.mult >= 1.8) {
+          sfx.bigGain();
+          flashTreasury(t, true);
+        } else {
+          sfx.kaChing();
+          flashTreasury(t, true);
+        }
+        break;
+      }
+      case 'stop':
+        sfx.stopSecure();
+        break;
+      case 'eliminated':
+        if (e.cause === 'FONTE') sfx.explosion();
+        break;
+      case 'transfer':
+        if (e.revives) sfx.revive();
+        break;
+      case 'ready':
+        sfx.tap();
+        break;
+      case 'game_over': {
+        gamesPlayed += 1;
+        if (e.teamScore > bestValuation) {
+          bestValuation = e.teamScore;
+          bestValuationGame = gamesPlayed;
+        }
+        if (e.reason === 'completed') sfx.revive();
+        else sfx.explosion();
+        break;
+      }
+      default:
+        break;
+    }
+  }
+}
+
+function flashTreasury(el: HTMLElement | null, up: boolean): void {
+  if (!el) return;
+  el.classList.remove('flash-up', 'flash-down');
+  void el.offsetWidth;
+  el.classList.add(up ? 'flash-up' : 'flash-down');
+}
+
+// ------------------------------------------------------------- entrées tactiles
+
+/** répétition automatique pour les steppers (appui maintenu) */
+const repeats = new Map<number, ReturnType<typeof setInterval>>();
+
+app.addEventListener('pointerdown', (ev) => {
+  unlockAudio();
+  const target = (ev.target as HTMLElement).closest<HTMLElement>('[data-action]');
+  if (!target) return;
+  ev.preventDefault();
+  const now = performance.now();
+  const action = target.dataset.action!;
+  const p = Number(target.dataset.p ?? -1) as PlayerId;
+
+  switch (action) {
+    case 'lobby':
+      sfx.tap();
+      lobbyReady[p] = true;
+      if (lobbyReady[0] && lobbyReady[1]) engine.startGame(now);
+      break;
+    case 'open':
+      engine.openEnvelope(p, Number(target.dataset.idx), now);
+      break;
+    case 'stop':
+      engine.stop(p, now);
+      break;
+    case 'ready':
+      engine.setReady(p, now);
+      break;
+    case 'adj': {
+      const kind = target.dataset.kind as 'bank' | 'give';
+      const delta = Number(target.dataset.delta);
+      const doAdj = (): void => {
+        engine.adjustPending(p, kind, delta);
+        sfx.tap();
+      };
+      doAdj();
+      const start = setTimeout(() => {
+        repeats.set(ev.pointerId, setInterval(doAdj, 110));
+      }, 380);
+      repeats.set(ev.pointerId, start as unknown as ReturnType<typeof setInterval>);
+      break;
+    }
+    case 'adjmax': {
+      const kind = target.dataset.kind as 'bank' | 'give';
+      engine.adjustPending(p, kind, engine.availableForTransfer(p) + 1e9);
+      sfx.tap();
+      break;
+    }
+    case 'replay':
+      sfx.tap();
+      resetGame();
+      engine.startGame(now);
+      break;
+    case 'newsession':
+      sfx.tap();
+      gamesPlayed = 0;
+      bestValuation = 0;
+      bestValuationGame = 0;
+      lobbyReady = [false, false];
+      resetGame();
+      break;
+    case 'download':
+      downloadLog();
+      break;
+  }
+});
+
+const clearRepeat = (ev: PointerEvent): void => {
+  const r = repeats.get(ev.pointerId);
+  if (r !== undefined) {
+    clearTimeout(r);
+    clearInterval(r);
+    repeats.delete(ev.pointerId);
+  }
+};
+window.addEventListener('pointerup', clearRepeat);
+window.addEventListener('pointercancel', clearRepeat);
+
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+function downloadLog(): void {
+  const blob = new Blob([JSON.stringify(engine.toLog(), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `fondateurs-log-${engine.seed}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ------------------------------------------------------------- mise à l'échelle de la scène
+
+// La scène est fixe (1920×1080 = la borne) et mise à l'échelle pour tenir
+// dans la fenêtre : rendu identique partout, letterbox si le ratio diffère.
+const STAGE_W = 1920;
+const STAGE_H = 1080;
+
+function fitStage(): void {
+  const scale = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
+  app.style.setProperty('--stage-scale', scale.toFixed(4));
+}
+
+window.addEventListener('resize', fitStage);
+fitStage();
+
+// ------------------------------------------------------------- boucle principale
+
+function frame(): void {
+  engine.tick(performance.now());
+  consumeEvents();
+  const sig = signature();
+  if (sig !== lastSignature) {
+    lastSignature = sig;
+    rebuild();
+  }
+  updateLive();
+  requestAnimationFrame(frame);
+}
+
+rebuild();
+lastSignature = signature();
+requestAnimationFrame(frame);

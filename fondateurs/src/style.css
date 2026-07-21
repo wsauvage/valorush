@@ -1,0 +1,1094 @@
+/* FONDATEURS — DA « Bureau du fondateur » : bureau en bois, buvards crème,
+   enveloppes kraft, tampons encreurs, post-its. Fond clair = lisibilité
+   maximale en plein soleil. Accents joueurs : bleu Vocaneo / orange.
+   Scène fixe 1920×1080 (la borne), mise à l'échelle pour tenir dans la fenêtre. */
+
+:root {
+  --desk-1: #b3946a;
+  --desk-2: #96784f;
+  --leather: #4a3a28;
+  --leather-2: #3a2d1e;
+  --paper: #f8f2e2;
+  --paper-2: #efe6cf;
+  --paper-card: #fdf9ee;
+  --ink: #2c261d;
+  --muted: #8a7c66;
+  --pencil: #6b5f4d;
+  --stamp-red: #c0392b;
+  --stamp-red-2: #96271b;
+  --money: #1d7a3e;
+  --money-2: #156130;
+  --gold: #c9971c;
+  --postit: #ffd961;
+  --kraft: #e9d6ac;
+  --kraft-2: #d9c088;
+  --kraft-shadow: #ac8f5e;
+  --navy: #2b3f8c;
+  --navy-2: #202f6b;
+  --danger: #c0392b;
+  --warn: #cf7a1d;
+  --p1: #2f6fed;
+  --p2: #f28a3c;
+
+  --font-display: 'Alfa Slab One', serif;
+  --font-hand: 'Caveat', cursive;
+  --font-money: 'Courier Prime', monospace;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: #241b10;
+  color: var(--ink);
+  font-family: 'Archivo', sans-serif;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* La scène : dimensions de la borne, redimensionnée par --stage-scale (JS). */
+#app {
+  width: 1920px;
+  height: 1080px;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
+  transform-origin: center center;
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255, 235, 200, 0.18), transparent 55%),
+    repeating-linear-gradient(93deg, rgba(66, 46, 22, 0.1) 0 3px, transparent 3px 90px),
+    linear-gradient(180deg, var(--desk-1), var(--desk-2));
+}
+
+/* grain papier global, très léger */
+#app::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------- moitiés = buvards */
+
+.half {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.2rem 1.1rem 1.1rem;
+  overflow: hidden;
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 46px, color-mix(in srgb, var(--p) 7%, transparent) 46px 47px),
+    linear-gradient(180deg, var(--paper), var(--paper-2));
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.35) inset,
+    0 10px 24px rgba(43, 30, 14, 0.45);
+}
+
+/* bande de scotch en haut de chaque buvard */
+.half::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  translate: -50%;
+  width: 150px;
+  height: 30px;
+  background: rgba(255, 255, 255, 0.45);
+  border-left: 1px dashed rgba(0, 0, 0, 0.08);
+  border-right: 1px dashed rgba(0, 0, 0, 0.08);
+  transform: rotate(-1.6deg);
+  box-shadow: 0 1px 3px rgba(43, 30, 14, 0.12);
+  z-index: 4;
+}
+
+.half.shake {
+  animation: shake 0.55s;
+}
+
+/* ------------------------------------------------------------- colonne centrale = organiseur cuir */
+
+.spine {
+  width: 230px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  padding: 1.2rem 0.7rem;
+  border-radius: 12px;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 220, 160, 0.12), transparent 60%),
+    linear-gradient(180deg, var(--leather), var(--leather-2));
+  border: 2px solid #2c2114;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 190, 0.18),
+    0 10px 24px rgba(43, 30, 14, 0.5);
+  text-align: center;
+  z-index: 2;
+  color: var(--paper);
+}
+
+.spine small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #c9b489;
+  margin-bottom: 0.35rem;
+}
+
+.spine .money {
+  font-family: var(--font-money);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.spine-bank .money {
+  font-size: 1.5rem;
+  color: #ffd873;
+}
+
+.spine-valo .money {
+  font-size: 1.9rem;
+  color: #ffd873;
+  text-shadow: 0 0 18px rgba(255, 216, 115, 0.35);
+}
+
+.spine-safe {
+  width: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spine-safe img {
+  width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
+}
+
+.spine-round {
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+  font-size: 1.1rem;
+  color: var(--paper);
+  opacity: 0.9;
+}
+
+/* record de session sur le sprite post-it */
+.spine-best {
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  line-height: 1.15;
+  color: var(--ink);
+  white-space: pre-line;
+  width: 132px;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.7rem 0.9rem 1.1rem;
+  background: url('/art/postit-yellow.png') center / 100% 100% no-repeat;
+  transform: rotate(-3deg);
+  filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.35));
+}
+
+/* ------------------------------------------------------------- HUD */
+
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.hud .name {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  letter-spacing: 0.04em;
+  color: var(--p);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.hud .sub {
+  display: flex;
+  gap: 1.1rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.hud .sub b {
+  font-family: var(--font-money);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------- trésorerie */
+
+.treasury-wrap {
+  text-align: center;
+}
+
+.treasury {
+  font-family: var(--font-money);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 4.8rem;
+  line-height: 1.02;
+  color: var(--money);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.5);
+}
+
+.treasury.danger {
+  color: var(--danger);
+  animation: blink 0.55s steps(2) infinite;
+}
+
+.treasury.flash-up {
+  animation: flash-up 0.5s;
+}
+
+.treasury.flash-down {
+  animation: flash-down 0.5s;
+}
+
+.melt-line {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.3rem;
+}
+
+.melt-rate {
+  flex: none;
+  font-family: var(--font-money);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--warn);
+}
+
+.melt-bar {
+  flex: 1;
+  height: 0.6rem;
+  border-radius: 99px;
+  background: rgba(44, 38, 29, 0.14);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(44, 38, 29, 0.2);
+}
+
+.melt-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--danger), var(--warn) 30%, var(--money) 60%);
+  background-size: 100vw 100%;
+}
+
+.coach {
+  min-height: 1.3em;
+  text-align: center;
+  font-family: var(--font-hand);
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--pencil);
+}
+
+/* ------------------------------------------------------------- grille d'enveloppes */
+
+.grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 0.8rem;
+  min-height: 0;
+}
+
+.env {
+  position: relative;
+  border: none;
+  border-radius: 0.55rem;
+  background: none;
+  padding: 0.2rem;
+  transition: transform 0.06s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.env > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 7px 9px rgba(43, 30, 14, 0.35));
+}
+
+.env:active:not(.opened) {
+  transform: translateY(4px) scale(0.96);
+}
+
+.env:active:not(.opened) > img {
+  filter: drop-shadow(0 2px 3px rgba(43, 30, 14, 0.4));
+}
+
+/* le « ? » de la Mystère est rendu par le code (règle STYLE.md : pas de texte dans les sprites) */
+.env.mystery .q {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 4.6rem;
+  color: #ffe28f;
+  text-shadow:
+    0 0 10px rgba(20, 24, 58, 0.9),
+    0 0 22px rgba(255, 216, 115, 0.9),
+    0 2px 2px rgba(0, 0, 0, 0.5);
+  animation: qpulse 1.7s ease-in-out infinite;
+}
+
+.env.opened {
+  pointer-events: none;
+  background: none;
+  box-shadow: none;
+}
+
+/* carte résultat = sprite + tampon rendu par le code */
+.result {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  animation: pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both, settle 0.4s 1.8s forwards;
+}
+
+.result .r-img {
+  height: 48%;
+  max-width: 82%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px rgba(43, 30, 14, 0.3));
+}
+
+.result .mult {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  line-height: 1;
+  padding: 0.04em 0.28em;
+  border: 3px solid currentColor;
+  border-radius: 0.4rem;
+  transform: rotate(-5deg);
+  background: color-mix(in srgb, var(--paper-card) 82%, transparent);
+}
+
+.result .lbl {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-align: center;
+}
+
+.result.contrat {
+  color: var(--money);
+}
+
+/* URSSAF : le cadre est le sprite d'empreinte de tampon, le ×0,5 dedans */
+.result.urssaf {
+  color: var(--stamp-red);
+  background: url('/art/stamp-imprint.png') center / contain no-repeat;
+  animation: stamp-in 0.4s cubic-bezier(0.3, 2.2, 0.5, 1) both, settle 0.4s 1.8s forwards;
+}
+
+.result.urssaf .mult {
+  border: none;
+  background: none;
+  font-size: 1.9rem;
+  transform: rotate(-3deg);
+}
+
+.result.urssaf .lbl {
+  transform: rotate(-3deg);
+}
+
+.result.faillite {
+  color: var(--stamp-red);
+}
+
+.result.faillite .r-img {
+  height: 62%;
+}
+
+.result.mystere-gain {
+  color: #9a7508;
+}
+
+/* ------------------------------------------------------------- bouton STOP = gros tampon */
+
+.stop-btn {
+  flex: none;
+  height: 5rem;
+  border: none;
+  border-radius: 0.9rem;
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  letter-spacing: 0.05em;
+  background: linear-gradient(180deg, #d24a36, var(--stamp-red));
+  color: #fff6ee;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+  box-shadow:
+    0 5px 0 var(--stamp-red-2),
+    0 10px 22px rgba(43, 30, 14, 0.35);
+}
+
+.stop-btn:disabled {
+  filter: grayscale(0.9) opacity(0.45);
+  box-shadow: none;
+  cursor: default;
+}
+
+.stop-btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--stamp-red-2);
+}
+
+/* ------------------------------------------------------------- voiles d'état */
+
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  padding: 2rem;
+  text-align: center;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(2px);
+  animation: veil-in 0.45s 0.55s both;
+}
+
+.veil .v-img {
+  height: 130px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px rgba(43, 30, 14, 0.3));
+}
+
+.veil h2 {
+  font-family: var(--font-display);
+  font-size: 2.9rem;
+  letter-spacing: 0.04em;
+  padding: 0.15rem 1.2rem;
+  border: 5px solid currentColor;
+  border-radius: 0.6rem;
+  transform: rotate(-5deg);
+}
+
+.veil p {
+  font-family: var(--font-hand);
+  font-size: 1.6rem;
+  color: var(--pencil);
+  max-width: 26ch;
+  line-height: 1.15;
+}
+
+.veil .big-money {
+  font-family: var(--font-money);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 2.6rem;
+  color: var(--money);
+}
+
+.veil.secured h2 {
+  color: var(--money);
+}
+
+.veil.dead h2 {
+  color: var(--stamp-red);
+  box-shadow: 0 0 26px rgba(192, 57, 43, 0.3);
+}
+
+/* ------------------------------------------------------------- lobby */
+
+.lobby {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2rem;
+  text-align: center;
+}
+
+.lobby-hero {
+  width: 230px;
+  filter: drop-shadow(0 10px 14px rgba(43, 30, 14, 0.35));
+  animation: hero-float 2.8s ease-in-out infinite;
+}
+
+.lobby-props {
+  display: flex;
+  gap: 2.2rem;
+  align-items: flex-end;
+}
+
+.lobby-props img {
+  height: 92px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgba(43, 30, 14, 0.3));
+}
+
+.logo {
+  font-family: var(--font-display);
+  font-size: 4rem;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--ink);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+
+.logo em {
+  font-style: normal;
+  color: var(--p);
+}
+
+.tagline {
+  font-family: var(--font-hand);
+  font-size: 1.7rem;
+  color: var(--pencil);
+  font-weight: 700;
+  max-width: 30ch;
+  line-height: 1.25;
+}
+
+.cta {
+  border: none;
+  border-radius: 1.1rem;
+  padding: 1.5rem 2.8rem;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+  background: linear-gradient(180deg, var(--p), color-mix(in srgb, var(--p) 72%, #000));
+  box-shadow:
+    0 6px 0 color-mix(in srgb, var(--p) 50%, #000),
+    0 12px 28px rgba(43, 30, 14, 0.35);
+  animation: breathe 1.8s ease-in-out infinite;
+}
+
+.cta:active {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--p) 50%, #000);
+}
+
+.lobby .waiting {
+  font-family: var(--font-hand);
+  font-size: 1.9rem;
+  color: var(--money);
+  animation: blink 1.2s steps(2) infinite;
+}
+
+/* ------------------------------------------------------------- panneau fin de manche */
+
+.panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.3rem;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+  min-height: 0;
+}
+
+.panel h2 {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--ink);
+}
+
+.panel .summary {
+  text-align: center;
+  font-size: 1rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.panel .summary b {
+  font-family: var(--font-money);
+  color: var(--money);
+  font-variant-numeric: tabular-nums;
+}
+
+.transfer {
+  background: var(--paper-card);
+  border: 1px solid rgba(44, 38, 29, 0.18);
+  border-radius: 0.8rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  box-shadow: 0 3px 10px rgba(43, 30, 14, 0.12);
+}
+
+.transfer .t-label {
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.transfer .t-label small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.transfer.revive {
+  border: 2px solid var(--money);
+  box-shadow: 0 0 20px rgba(29, 122, 62, 0.22);
+}
+
+.transfer.revive .t-label {
+  color: var(--money);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.stepper button {
+  flex: none;
+  width: 3.8rem;
+  height: 3.8rem;
+  border-radius: 0.7rem;
+  border: 2px solid rgba(44, 38, 29, 0.35);
+  background: var(--paper);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--ink);
+  box-shadow: 0 3px 0 rgba(44, 38, 29, 0.25);
+}
+
+.stepper button:active {
+  transform: translateY(2px);
+  box-shadow: none;
+  background: var(--paper-2);
+}
+
+.stepper button.max {
+  width: auto;
+  padding: 0 0.9rem;
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+}
+
+.stepper .val {
+  flex: 1;
+  text-align: center;
+  font-family: var(--font-money);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.6rem;
+  color: var(--ink);
+}
+
+.panel .rest {
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.panel .rest b {
+  font-family: var(--font-money);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ready-btn {
+  height: 4.6rem;
+  border: none;
+  border-radius: 0.9rem;
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  letter-spacing: 0.05em;
+  background: linear-gradient(180deg, #2f9e57, var(--money));
+  color: #fff6ee;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+  box-shadow:
+    0 5px 0 var(--money-2),
+    0 10px 22px rgba(43, 30, 14, 0.3);
+}
+
+.ready-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--money-2);
+}
+
+.panel .waiting-mate {
+  text-align: center;
+  font-family: var(--font-hand);
+  font-size: 1.7rem;
+  color: var(--money);
+  animation: blink 1.2s steps(2) infinite;
+}
+
+.panel .incoming {
+  text-align: center;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  color: var(--money);
+  font-size: 1.5rem;
+  min-height: 1.3em;
+}
+
+.panel .dead-note {
+  text-align: center;
+  color: var(--stamp-red);
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  letter-spacing: 0.04em;
+}
+
+/* ------------------------------------------------------------- overlay plein écran */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(38, 27, 14, 0.8);
+  backdrop-filter: blur(4px);
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+.cd {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  align-items: center;
+}
+
+.cd .cd-round {
+  font-family: var(--font-display);
+  font-size: 2.8rem;
+  letter-spacing: 0.1em;
+  color: var(--paper);
+}
+
+.cd .cd-melt {
+  font-family: var(--font-money);
+  font-weight: 700;
+  color: #ffb35c;
+  font-size: 1.3rem;
+}
+
+.cd .cd-num {
+  font-family: var(--font-display);
+  font-size: 14rem;
+  line-height: 1;
+  color: var(--paper);
+  text-shadow: 0 0 50px rgba(255, 226, 170, 0.45);
+  animation: cd-punch 0.9s both;
+}
+
+/* fin de partie : rapport papier */
+.go-card {
+  width: 880px;
+  max-height: 1000px;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--paper), var(--paper-2));
+  border-radius: 0.9rem;
+  padding: 2.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  text-align: center;
+  color: var(--ink);
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.4) inset,
+    0 24px 60px rgba(0, 0, 0, 0.5);
+  animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.go-img {
+  height: 105px;
+  object-fit: contain;
+  margin: 0 auto;
+  filter: drop-shadow(0 8px 10px rgba(43, 30, 14, 0.35));
+}
+
+.go-card h1 {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  letter-spacing: 0.03em;
+}
+
+.go-card h1.sunk {
+  color: var(--stamp-red);
+}
+
+.go-valo small {
+  display: block;
+  letter-spacing: 0.16em;
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.go-valo b {
+  font-family: var(--font-money);
+  font-weight: 700;
+  font-size: 3.6rem;
+  color: var(--money);
+  font-variant-numeric: tabular-nums;
+}
+
+.go-players {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+}
+
+.go-player {
+  flex: 1;
+  max-width: 320px;
+  background: var(--paper-card);
+  border-radius: 0.8rem;
+  border: 1px solid rgba(44, 38, 29, 0.18);
+  padding: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  box-shadow: 0 3px 10px rgba(43, 30, 14, 0.12);
+}
+
+.go-player .n {
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+  font-size: 1.2rem;
+}
+
+.go-player .s {
+  font-family: var(--font-money);
+  font-weight: 700;
+  font-size: 1.6rem;
+  color: var(--money);
+  font-variant-numeric: tabular-nums;
+}
+
+.go-player .st {
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.go-actions {
+  display: flex;
+  gap: 0.8rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.go-actions button {
+  border: none;
+  border-radius: 0.8rem;
+  padding: 1.05rem 1.9rem;
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+  font-size: 1.35rem;
+}
+
+.go-actions .primary {
+  background: linear-gradient(180deg, #2f9e57, var(--money));
+  color: #fff6ee;
+  box-shadow: 0 5px 0 var(--money-2);
+}
+
+.go-actions .secondary {
+  background: var(--paper-card);
+  color: var(--ink);
+  border: 2px solid rgba(44, 38, 29, 0.35);
+  box-shadow: 0 3px 0 rgba(44, 38, 29, 0.25);
+}
+
+.go-actions button:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+.go-note {
+  font-family: var(--font-hand);
+  font-size: 1.35rem;
+  color: var(--pencil);
+}
+
+/* ------------------------------------------------------------- animations */
+
+@keyframes pop {
+  0% {
+    transform: scale(0.55) rotate(-2deg);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+
+@keyframes stamp-in {
+  0% {
+    transform: scale(2.4) rotate(-14deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.95) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes settle {
+  to {
+    opacity: 0.62;
+  }
+}
+
+@keyframes qpulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+}
+
+@keyframes shake {
+  10%, 50%, 90% {
+    transform: translate(-7px, 2px) rotate(-0.5deg);
+  }
+  30%, 70% {
+    transform: translate(7px, -2px) rotate(0.5deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes flash-up {
+  30% {
+    transform: scale(1.07);
+    color: #2fbf63;
+  }
+}
+
+@keyframes flash-down {
+  30% {
+    transform: scale(0.94);
+    color: var(--danger);
+  }
+}
+
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+
+@keyframes hero-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(1deg);
+  }
+}
+
+@keyframes cd-punch {
+  0% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.92);
+    opacity: 0.9;
+  }
+}

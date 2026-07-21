@@ -1,0 +1,20 @@
+[
+  { "name": "envelope-kraft-closed", "cutout_url": "https://v3b.fal.media/files/b/0aa31a65/X5HGIdCt-ImGeBgO0QAo4_result.png" },
+  { "name": "envelope-kraft-open", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8338-2ebc-7992-8738-4ccacd17c171" },
+  { "name": "envelope-mystery", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8338-3c70-7581-b48c-b387973048fd" },
+  { "name": "card-contract", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8338-4c0b-7b10-b865-58e6f96cae04" },
+  { "name": "stamp-imprint", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8338-5b04-7222-84a0-03415c859533" },
+  { "name": "explosion-cartoon", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8338-65fe-7433-b2db-e2f2f8da66b6" },
+  { "name": "paper-crumpled", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8338-71b5-7a41-8078-03ca6d7c6a07" },
+  { "name": "banknotes-bundle", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8338-aebf-7e61-a198-d9f396c06805" },
+  { "name": "coins-stack", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8338-b739-77b0-b730-4e297aadb120" },
+  { "name": "rubber-stamp-tool", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8338-c65a-74c2-b779-cc20e3505ef5" },
+  { "name": "safe", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8338-d504-78c3-b453-59c6169af852" },
+  { "name": "postit-yellow", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8338-de29-7f63-979c-d06f2562c4ec" },
+  { "name": "folder-kraft", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8338-e850-7f22-a59a-b5d7a8adb398" },
+  { "name": "trophy", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8339-1b33-7553-bada-805e2427820c" },
+  { "name": "desk-plant", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8339-2567-7383-be48-470799ffac43" },
+  { "name": "coffee-mug", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8339-346b-7ef2-83f7-b5ccd82fdf06" },
+  { "name": "calculator", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8339-4240-7eb3-981f-6506478606a9" },
+  { "name": "lightbulb", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f8339-4b9b-7f12-b284-592b6517b466" }
+]

@@ -1,0 +1,63 @@
+# Roadmap — du prototype validé à la version festival
+
+Échéance : festival dans la semaine. Ordre pensé pour qu'à tout moment on ait
+une version démontrable. Les critères de fin sont ceux du §15 du cahier des
+charges (Definition of Done).
+
+## 1. Fondations de chantier (½ journée)
+
+- [ ] `git init` + commit du prototype validé (point de retour sûr)
+- [ ] Découpe en modules effective : `src/app/` (app web) à côté de
+      `src/game/`, moteur inchangé — le jeu reste isolé derrière le `GameLog`
+- [ ] Idle timeout de session (45 s → retour accueil, §7)
+
+## 2. Module app web — onboarding & session (1 jour)
+
+- [ ] Écran ATTRACT (boucle d'attraction animée + CTA + accès classements)
+- [ ] ONBOARDING : pseudos (clavier tactile custom, AZERTY réduit), photo
+      caméra optionnelle avec dégradation propre (§13)
+- [ ] Gestion de session : 1-3 parties, abandon/idle → reset propre
+
+## 3. Profiler OCEAN + reveal (1-1,5 jour)
+
+- [ ] `src/profiler/` : `GameLog` → métriques §9.2 → z-scores relatifs à la
+      population du jour (priors de démarrage) → 5 scores OCEAN (poids en
+      config, §10)
+- [ ] Sélection de la **partie de référence** (partie 1 + repli §8)
+- [ ] Mapping OCEAN → 20 archétypes Vocaneo (structure + placeholders, contenus
+      fournis par Vocaneo) + 4-6 verdicts de compatibilité du duo
+- [ ] Écran REVEAL : carte par cofondateur (format story vertical,
+      partageable), compatibilité, valorisation + rang du jour
+- [ ] **Règle non-couperet vérifiée sur tous les contenus**
+
+## 4. Persistance, classements, capture (1 jour)
+
+- [ ] IndexedDB : sessions + `GameLog`s + classements du jour (équipe/individuel)
+- [ ] Leaderboards consultables depuis ATTRACT
+- [ ] QR de partage (généré localement) + lien Vocagram
+- [ ] Email opt-in **non bloquant** + écran consentement RGPD (§14),
+      pseudonymisation des logs tant que pas de consentement
+- [ ] Export CSV/JSON de la journée (bouton admin caché)
+
+## 5. Polish & durcissement (au fil de l'eau + 1 jour)
+
+- [ ] Bruitages réels CC0 (Kenney Casino/Interface + Pixabay) → voir assets.md
+- [ ] Animation d'ouverture d'enveloppe (sprite `envelope-kraft-open`) et
+      frappe du tampon URSSAF (`rubber-stamp-tool`)
+- [ ] Écran ATTRACT : props générés supplémentaires si besoin
+- [ ] Test d'endurance 8 h + revue mémoire ; reset de crash → ATTRACT (§7)
+- [ ] Passe d'accessibilité festival : contrastes plein soleil, zones de tap
+
+## 6. Borne (dès réception du matériel)
+
+- [ ] Voir [deploiement-borne.md](deploiement-borne.md) : Fully Kiosk, build
+      local, multitouch réel, caméra, journée de test complète
+
+## Garde-fous permanents
+
+- Le §2 du cahier des charges est **non négociable** : jamais de mécanique
+  dépendant de la vitesse de tap ; latence de décision = seul signal temporel.
+- Toute retouche des règles/config → `npm run sim` et comparaison à l'oracle.
+- Tout nouveau comportement mesurable → un événement dans le `GameLog` (le
+  profiler ne voit que le log).
+- Reveal : toujours positif, jamais de porte fermée (§3.4).

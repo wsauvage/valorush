@@ -1,0 +1,49 @@
+# MANIFEST.md — Sprites à générer (FONDATEURS)
+
+Un sprite par ligne, chacun devient un fichier PNG transparent dans
+`fondateurs/public/art/`. Ordre de génération = ordre du tableau (l'ancre
+d'abord, puis chaque groupe chaîné sur son meilleur sprite).
+
+## Groupe 1 — Gameplay (grille & feedbacks)
+
+| # | Fichier | Description | Notes |
+|---|---|---|---|
+| 1 | `envelope-kraft-closed.png` | Enveloppe kraft fermée vue de face, rabat scellé d'un cachet de cire rouge | ⭐ **ANCRE DE STYLE** — à valider avant tout le reste |
+| 2 | `envelope-kraft-open.png` | La même enveloppe, rabat ouvert, vide | Édition de l'ancre |
+| 3 | `envelope-mystery.png` | Enveloppe bleu nuit fermée, ficelle croisée, reflets dorés | SANS « ? » — le ? est rendu par le code (pulse animé) |
+| 4 | `card-contract.png` | Document papier crème avec paraphe/sceau doré et lignes suggérées (pas de texte lisible) | Carte « Contrat signé » |
+| 5 | `stamp-imprint.png` | Empreinte de tampon rectangulaire encrée, cadre double, centre vide | Rouge ; recolorée en vert par code (filtre) — texte ajouté par code |
+| 6 | `explosion-cartoon.png` | Explosion cartoon (faillite) | Étoile BD, rouge/or |
+| 7 | `paper-crumpled.png` | Boule de papier froissé | Mort par fonte |
+| 8 | `banknotes-bundle.png` | Liasse de billets verts avec bande de papier | Feedback encaissement |
+| 9 | `coins-stack.png` | Petite pile de pièces d'or | Feedback gains / valorisation |
+| 10 | `rubber-stamp-tool.png` | Tampon encreur en bois (l'objet, manche + semelle) | Anim URSSAF : l'outil frappe, l'empreinte (#5) reste |
+
+## Groupe 2 — Interface & colonne centrale
+
+| # | Fichier | Description | Notes |
+|---|---|---|---|
+| 11 | `safe.png` | Coffre-fort vert-de-gris à porte ronde et molette dorée | Remplace 🏦 dans la colonne centrale |
+| 12 | `postit-yellow.png` | Post-it jaune, coin inférieur légèrement décollé | Record de session |
+| 13 | `folder-kraft.png` | Chemise cartonnée kraft avec onglet | Panneau fin de manche |
+| 14 | `trophy.png` | Trophée doré | Valorisation / bilan |
+
+## Groupe 3 — Ambiance (lobby / attract / reveal)
+
+| # | Fichier | Description | Notes |
+|---|---|---|---|
+| 15 | `desk-plant.png` | Petite plante grasse en pot terracotta | Déco lobby |
+| 16 | `coffee-mug.png` | Mug fumant | Déco lobby |
+| 17 | `calculator.png` | Calculatrice de bureau rétro | Déco lobby |
+| 18 | `lightbulb.png` | Ampoule idée rayonnante | Reveal / accroche |
+
+## Hors périmètre (volontairement)
+
+- Aucun personnage animé → pas de cycles de frames (gros poste de coût évité).
+- Pas de fonds composites : le bureau reste en CSS (bois, buvards, grain).
+- Le « ? » de la Mystère, tous les textes de tampons et étiquettes : rendus par
+  le code, conformément à STYLE.md.
+
+**Estimation** : 18 sprites + détourage + 3-6 itérations de l'ancre et retouches
+≈ 25-30 générations. À ~0,15 $ la génération Nano Banana Pro + ~0,01 $ le
+détourage → **4 à 5 $** au total.

@@ -1,0 +1,138 @@
+// Types du moteur + contrat JSON de sortie (log d'événements §9).
+// Le moteur ne connaît ni le DOM, ni OCEAN, ni les classements : il reçoit
+// { joueurs, config, seed } et émet un GameLog. Rien d'autre.
+
+import type { GameConfig } from './config';
+
+export type PlayerId = 0 | 1;
+
+export type EnvelopeType = 'CONTRAT' | 'URSSAF' | 'FAILLITE' | 'MYSTERE';
+
+export type EliminationCause = 'FAILLITE' | 'FONTE';
+
+export type PlayerStatus = 'active' | 'stopped' | 'eliminated';
+
+export type GamePhase = 'LOBBY' | 'COUNTDOWN' | 'ROUND' | 'ROUND_END' | 'GAME_OVER';
+
+export interface EnvelopeCell {
+  type: EnvelopeType;
+  opened: boolean;
+}
+
+/** Résultat concret d'une ouverture (une Mystère se résout en l'un des trois autres effets). */
+export interface OpenOutcome {
+  /** Multiplicateur appliqué à la trésorerie (0 = faillite). */
+  mult: number;
+  fatal: boolean;
+  /** Revers non fatal (URSSAF ou Mystère ×0,5) → déclenche le choix couper/chasser. */
+  setback: boolean;
+}
+
+export interface PlayerState {
+  id: PlayerId;
+  name: string;
+  treasury: number;
+  /** € que ce joueur a personnellement mis en banque commune (affichage discret + score individuel). */
+  bankContribution: number;
+  status: PlayerStatus;
+  eliminatedCause: EliminationCause | null;
+  /** Manche (0-based) où le joueur a été éliminé, null si vivant. */
+  eliminatedRound: number | null;
+  grid: EnvelopeCell[];
+  opensThisRound: number;
+  roundEntryTreasury: number;
+  /** STOP disponible seulement après ≥1 ouverture non fatale dans la manche (§5.4). */
+  canStop: boolean;
+  /** La dernière ouverture était un revers → la prochaine décision est un signal de résilience. */
+  afterSetback: boolean;
+  // Panneau de fin de manche : montants en attente, appliqués quand les DEUX sont Prêt.
+  pendingBank: number;
+  pendingGive: number;
+  ready: boolean;
+}
+
+export interface GameState {
+  phase: GamePhase;
+  /** Manche courante, 0-based. */
+  round: number;
+  bank: number;
+  players: [PlayerState, PlayerState];
+  /** Timestamp (ms, horloge du moteur) de fin du compte à rebours. */
+  countdownEndsAt: number | null;
+  endReason: 'completed' | 'double_elimination' | null;
+}
+
+// ---------------------------------------------------------------------------
+// Log d'événements (§9) — le contrat de sortie du module jeu.
+// Tous les timestamps sont en ms, relatifs au démarrage de la partie.
+// ---------------------------------------------------------------------------
+
+export type GameEvent =
+  | { t: 'game_start'; ts: number; seed: number; names: [string, string] }
+  | { t: 'round_start'; ts: number; round: number; entries: [number, number] }
+  | {
+      t: 'open';
+      ts: number;
+      round: number;
+      player: PlayerId;
+      index: number;
+      type: EnvelopeType;
+      /** Effet final (pour une Mystère : l'issue tirée). */
+      mult: number;
+      treasuryBefore: number;
+      treasuryAfter: number;
+      /** ms écoulées depuis que le choix (STOP/CONTINUER ou 1ᵉʳ open) était offert. */
+      latencyMs: number;
+      /** Une Mystère « ? » était disponible et n'a pas été choisie (signal O). */
+      mysteryAvailableNotChosen: boolean;
+      /** Cette ouverture suit un revers → CONTINUER = chasser (signal N). */
+      afterSetback: boolean;
+      opensSoFarThisRound: number;
+    }
+  | {
+      t: 'stop';
+      ts: number;
+      round: number;
+      player: PlayerId;
+      opens: number;
+      treasury: number;
+      latencyMs: number;
+      forced: boolean;
+      /** STOP juste après un revers = couper ses pertes (signal N). */
+      afterSetback: boolean;
+    }
+  | { t: 'eliminated'; ts: number; round: number; player: PlayerId; cause: EliminationCause }
+  | { t: 'round_end'; ts: number; round: number; treasuries: [number, number]; bank: number }
+  | {
+      t: 'transfer';
+      ts: number;
+      round: number;
+      player: PlayerId;
+      kind: 'bank' | 'give';
+      amount: number;
+      /** Pour un don : le destinataire était à 0 → réanimation (signal A fort). */
+      revives: boolean;
+      /** Rang d'action dans le panneau (1 = a agi en premier — coop_initiative). */
+      actionOrder: number;
+      cancellations: number;
+    }
+  | { t: 'ready'; ts: number; round: number; player: PlayerId; order: 1 | 2 }
+  | {
+      t: 'game_over';
+      ts: number;
+      reason: 'completed' | 'double_elimination';
+      individualScores: [number, number];
+      teamScore: number;
+      bank: number;
+      survived: [boolean, boolean];
+    };
+
+/** Le fichier JSON produit par une partie — seule sortie du module jeu. */
+export interface GameLog {
+  version: 1;
+  seed: number;
+  startedAtEpochMs: number;
+  config: GameConfig;
+  names: [string, string];
+  events: GameEvent[];
+}

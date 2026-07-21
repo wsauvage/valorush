@@ -2,7 +2,7 @@
 // Le temps est injecté (tick/actions reçoivent `now` en ms) : le même moteur
 // tourne en temps réel dans l'UI et en temps simulé dans le harnais (§12).
 
-import type { EventChoice, GameConfig } from './config';
+import type { EventChoice, GameConfig, ShopItem } from './config';
 import { mulberry32, pick, shuffleInPlace, type Rng } from './rng';
 import type {
   EliminationCause,
@@ -68,6 +68,9 @@ export class GameEngine {
       ready: false,
       eventKey: null,
       eventAnswered: false,
+      pendingShopItem: null,
+      contractBonusPct: 0,
+      safetyNet: 0,
     };
   }
 
@@ -192,7 +195,9 @@ export class GameEngine {
       // §3 (décision playtest 21/07) : le contrat n°k amène la valorisation du
       // trimestre vers ×M_k de l'ENTRÉE — gain additif (M_k − M_{k−1}) × entrée,
       // pas de composition sur la trésorerie courante (elle explosait).
-      p.treasury = before + this.contractDelta(p.contractsThisRound) * p.roundEntryTreasury;
+      // §10 : bonus Rolex/Séminaire sur les gains de Contrats de la manche.
+      const gain = this.contractDelta(p.contractsThisRound) * p.roundEntryTreasury;
+      p.treasury = before + gain * (1 + p.contractBonusPct);
       p.contractsThisRound += 1;
     } else {
       p.treasury = before * outcome.mult;
@@ -217,10 +222,11 @@ export class GameEngine {
 
     if (outcome.fatal) {
       p.treasury = 0;
-      this.eliminate(p, 'FAILLITE', now);
-    } else {
+      this.eliminate(p, 'FAILLITE', now); // un filet §10 peut le sauver → reste actif
+    }
+    if (p.status === 'active') {
       p.canStop = true;
-      p.afterSetback = outcome.setback;
+      p.afterSetback = outcome.fatal ? true : outcome.setback; // sauvé par le filet = revers
       this.choiceOfferedAt[id] = now;
       // Plus aucune enveloppe jouable (il ne reste que des Faillites certaines) → STOP forcé (§5.4).
       if (!p.grid.some((c) => !c.opened && c.type !== 'FAILLITE')) {
@@ -286,6 +292,14 @@ export class GameEngine {
   }
 
   private eliminate(p: PlayerState, cause: EliminationCause, now: number): void {
+    // §10 : filet de sécurité (Assurance/Garantie) — réanimé du montant payé, une seule fois.
+    if (p.safetyNet > 0) {
+      const amount = p.safetyNet;
+      p.safetyNet = 0;
+      p.treasury = amount;
+      this.log({ t: 'shop_save', ts: this.rel(now), round: this.state.round, player: p.id, cause, amount });
+      return;
+    }
     p.status = 'eliminated';
     p.eliminatedCause = cause;
     p.eliminatedRound = this.state.round;
@@ -389,10 +403,26 @@ export class GameEngine {
     }
   }
 
-  /** Montant encore transférable par le joueur dans le panneau. */
+  /** Montant encore transférable par le joueur dans le panneau (achat boutique déduit). */
   availableForTransfer(id: PlayerId): number {
     const p = this.state.players[id];
-    return Math.max(0, p.treasury - p.pendingBank - p.pendingGive);
+    const shopCost = p.pendingShopItem ? this.shopPrice(id) : 0;
+    return Math.max(0, p.treasury - p.pendingBank - p.pendingGive - shopCost);
+  }
+
+  /** §10 : prix d'un item = % du solde courant, arrondi au millier (plancher 1 000 €). */
+  shopPrice(id: PlayerId): number {
+    const p = this.state.players[id];
+    return Math.max(1000, Math.round((p.treasury * this.cfg.SHOP_PRICE_PCT) / 1000) * 1000);
+  }
+
+  /** Choisir un item (ou null pour annuler) — un seul, remplacé au re-tap. */
+  setShopItem(id: PlayerId, item: ShopItem | null): void {
+    const s = this.state;
+    const p = s.players[id];
+    if (s.phase !== 'ROUND_END' || p.status === 'eliminated' || p.ready || !this.cfg.SHOP_ENABLED) return;
+    if (item !== null && this.shopPrice(id) > p.treasury - p.pendingBank - p.pendingGive) return;
+    p.pendingShopItem = item;
   }
 
   adjustPending(id: PlayerId, kind: 'bank' | 'give', delta: number): void {
@@ -421,6 +451,8 @@ export class GameEngine {
 
   private commitTransfersAndAdvance(now: number): void {
     const s = this.state;
+    // Prix boutique figés AVANT les transferts (c'est ce que le panneau affichait).
+    const shopPrices: [number, number] = [this.shopPrice(0), this.shopPrice(1)];
     for (const p of s.players) {
       const other = s.players[(1 - p.id) as PlayerId];
       if (p.pendingBank > 0) {
@@ -452,6 +484,26 @@ export class GameEngine {
       }
       p.pendingBank = 0;
       p.pendingGive = 0;
+    }
+    // §10 : achats boutique — payés maintenant, effets posés pour LE trimestre suivant.
+    const bonus: [number, number] = [0, 0];
+    const nets: [number, number] = [0, 0];
+    for (const p of s.players) {
+      const other = s.players[(1 - p.id) as PlayerId];
+      const item = p.pendingShopItem;
+      p.pendingShopItem = null;
+      if (!item || p.status === 'eliminated') continue;
+      const price = shopPrices[p.id];
+      if (price > p.treasury) continue; // garde-fou (le panneau l'empêche déjà)
+      p.treasury -= price;
+      const beneficiary = item === 'rolex' || item === 'assurance' ? p.id : other.id;
+      if (item === 'rolex' || item === 'seminaire') bonus[beneficiary] += this.cfg.SHOP_BONUS_PCT;
+      else nets[beneficiary] += price;
+      this.log({ t: 'shop_buy', ts: this.rel(now), round: s.round, player: p.id, item, price, beneficiary });
+    }
+    for (const p of s.players) {
+      p.contractBonusPct = bonus[p.id];
+      p.safetyNet = nets[p.id];
     }
     // §11 : rendement de la banque commune au passage de trimestre, réparti au
     // pro-rata sur les contributions (conserve Σ scores individuels = score équipe).

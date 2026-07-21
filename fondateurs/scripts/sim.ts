@@ -68,10 +68,16 @@ function playGame(opensTarget: number, cut: number, seed: number): [PlayerOutcom
       for (const p of s.players) {
         if (p.ready) continue;
         if (p.status !== 'eliminated') {
+          // §10 : achat dans ~50 % des cas, item au hasard (comme l'oracle)
+          if (rand() < 0.5) {
+            const items = ['rolex', 'seminaire', 'assurance', 'garantie'] as const;
+            engine.setShopItem(p.id, items[Math.floor(rand() * 4)]);
+          }
           // stratégie de banque de l'oracle Python : garder un tampon, banquer le reste
+          // (sur le disponible NET de l'achat boutique, sinon l'achat mange le tampon)
           const nextMelt = DEFAULT_CONFIG.MELT_PER_SECOND[s.round + 1] ?? 0;
           const buffer = nextMelt * 12 + DEFAULT_CONFIG.STARTING_CAPITAL * 0.5;
-          const toBank = Math.max(0, p.treasury - buffer);
+          const toBank = Math.max(0, engine.availableForTransfer(p.id) - buffer);
           if (toBank > 0) engine.adjustPending(p.id, 'bank', toBank);
         }
         engine.setReady(p.id, t);
@@ -146,5 +152,5 @@ for (const [name, [opensTarget, cut]] of Object.entries(STRATS)) {
 }
 
 console.log(
-  '\nCible oracle v3b K1 mode « events » (sim_v3b_entry_mult.py) : survie ≈ 60 / 36 / 18 / 5 % ; sc_med ≈ 18 k / 43 k / 89 k / 0 (p90 casse-cou ≈ 385 k).',
+  '\nCible oracle v3b K1 mode « full » (sim_v3b_entry_mult.py) : survie ≈ 60 / 36 / 18 / 5 % ; sc_med ≈ 15 k / 39 k / 78 k / 0 (p90 casse-cou ≈ 354 k). Le moteur réel a en plus les bénéfices réels des items (l’oracle les ignore).',
 );

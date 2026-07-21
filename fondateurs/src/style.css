@@ -995,6 +995,57 @@ button {
   color: var(--money);
 }
 
+/* §10 : boutique dans le panneau d'allocation */
+.shop-title {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-size: 1.05rem;
+}
+
+.shop-title small {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+
+.shop-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  align-items: flex-start;
+  text-align: left;
+  border: 2px solid rgba(44, 38, 29, 0.4);
+  border-radius: 0.6rem;
+  background: var(--paper-card);
+  color: var(--ink);
+  padding: 0.55rem 0.7rem;
+  font-size: 0.95rem;
+}
+
+.shop-item b {
+  letter-spacing: 0.05em;
+}
+
+.shop-item span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.shop-item.selected {
+  border-color: var(--money);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--money) 35%, transparent);
+  background: color-mix(in srgb, var(--money) 10%, var(--paper-card));
+}
+
+.shop-item:disabled {
+  opacity: 0.45;
+}
+
 /* rappel de l'issue §9 dans le panneau d'allocation */
 .panel .ev-recap {
   font-family: var(--font-hand);

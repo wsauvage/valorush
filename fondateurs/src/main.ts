@@ -10,7 +10,7 @@ import '@fontsource/courier-prime/400.css';
 import '@fontsource/courier-prime/700.css';
 import './style.css';
 
-import { DEFAULT_CONFIG, transferStep, type EventChoice } from './engine/config';
+import { DEFAULT_CONFIG, transferStep, type EventChoice, type ShopItem } from './engine/config';
 import { GameEngine } from './engine/engine';
 import type { PlayerId, PlayerState } from './engine/types';
 import { sfx, unlockAudio } from './ui/audio';
@@ -373,12 +373,41 @@ function renderPanel(p: PlayerState): string {
           <button class="max" data-action="adjmax" data-p="${p.id}" data-kind="give">MAX</button>
         </div>
       </div>
+      ${renderShop(p)}
       <p class="rest">${COPY.panel.rest(round + 2)} <b data-live="rest-${p.id}"></b></p>
       ${
         p.ready
           ? `<div class="waiting-mate">${COPY.panel.waitingMate}</div>`
           : `<button class="ready-btn" data-action="ready" data-p="${p.id}">${COPY.panel.ready(round + 2)}</button>`
       }
+    </div>`;
+}
+
+const SHOP_ITEMS: ShopItem[] = ['rolex', 'seminaire', 'assurance', 'garantie'];
+
+function renderShop(p: PlayerState): string {
+  if (!CFG.SHOP_ENABLED) return '';
+  const other = engine.state.players[(1 - p.id) as PlayerId];
+  const price = engine.shopPrice(p.id);
+  const amount = euros(price);
+  const pct = nf.format(CFG.SHOP_BONUS_PCT * 100);
+  const it = COPY.panel.shopItems;
+  const descs: Record<ShopItem, string> = {
+    rolex: it.rolex.desc(pct),
+    seminaire: it.seminaire.desc(pct, other.name),
+    assurance: it.assurance.desc(amount),
+    garantie: it.garantie.desc(amount, other.name),
+  };
+  const cards = SHOP_ITEMS.map(
+    (item) => `
+      <button class="shop-item" data-action="shop" data-p="${p.id}" data-item="${item}" data-live="shop-${item}-${p.id}">
+        <b>${it[item].name}</b><span>${descs[item]}</span>
+      </button>`,
+  ).join('');
+  return `
+    <div class="shop">
+      <div class="shop-title">${COPY.panel.shopTitle(amount)}</div>
+      <div class="shop-grid">${cards}</div>
     </div>`;
 }
 
@@ -450,7 +479,8 @@ function updateLive(): void {
       const curve = CFG.MULT_CURVE;
       const cur = live(`multcur-${p.id}`);
       if (cur) {
-        const txt = mult(engine.contractMult(p.id));
+        const bonus = p.contractBonusPct > 0 ? ` +${nf.format(p.contractBonusPct * 100)} %` : '';
+        const txt = mult(engine.contractMult(p.id)) + bonus;
         if (cur.textContent !== txt) cur.textContent = txt;
       }
       const next = live(`multnext-${p.id}`);
@@ -469,7 +499,17 @@ function updateLive(): void {
       }
       if (coach.textContent !== msg) coach.textContent = msg;
     }
-    // panneau
+    // panneau — boutique §10 : sélection et accessibilité en direct
+    if (s.phase === 'ROUND_END' && p.status !== 'eliminated') {
+      const affordable = engine.shopPrice(p.id) <= p.treasury - p.pendingBank - p.pendingGive;
+      for (const item of SHOP_ITEMS) {
+        const btn = live(`shop-${item}-${p.id}`) as HTMLButtonElement | null;
+        if (!btn) continue;
+        const selected = p.pendingShopItem === item;
+        btn.classList.toggle('selected', selected);
+        btn.disabled = p.ready || (!selected && !affordable);
+      }
+    }
     const pb = live(`pbank-${p.id}`);
     if (pb) pb.textContent = euros(p.pendingBank);
     const pg = live(`pgive-${p.id}`);
@@ -541,6 +581,10 @@ function consumeEvents(): void {
       case 'bank_yield':
         lastYieldGain = e.bankAfter - e.bankBefore;
         sfx.kaChing();
+        break;
+      case 'shop_save':
+        sfx.revive();
+        flashTreasury(live(`treasury-${e.player}`), true);
         break;
       case 'open': {
         cellResults[e.player].set(e.index, {
@@ -650,6 +694,13 @@ app.addEventListener('pointerdown', (ev) => {
     case 'event':
       engine.answerEvent(p, target.dataset.choice as EventChoice, now);
       break;
+    case 'shop': {
+      const item = target.dataset.item as ShopItem;
+      const cur = engine.state.players[p].pendingShopItem;
+      engine.setShopItem(p, cur === item ? null : item);
+      sfx.tap();
+      break;
+    }
     case 'adj': {
       const kind = target.dataset.kind as 'bank' | 'give';
       const delta = Number(target.dataset.delta);

@@ -86,6 +86,25 @@ export const COPY = {
     bankHint: (pct: string) => `(à l’abri • +${pct} %/trimestre)`,
     giveLabel: (name: string) => `🤝 RENFLOUER ${name}`,
     reviveLabel: (name: string) => `💚 RÉANIMER ${name}`,
+    shopTitle: (price: string) => `🛒 INVESTIR — ${price} <small>(un seul, ou rien — effet au prochain trimestre)</small>`,
+    shopItems: {
+      rolex: {
+        name: '⌚ ROLEX',
+        desc: (pct: string) => `+${pct} % sur TES contrats`,
+      },
+      seminaire: {
+        name: '🎓 SÉMINAIRE D’ÉQUIPE',
+        desc: (pct: string, name: string) => `+${pct} % sur les contrats de ${name}`,
+      },
+      assurance: {
+        name: '🛡️ ASSURANCE PRO',
+        desc: (amount: string) => `si TU tombes à 0 : réanimé de ${amount}`,
+      },
+      garantie: {
+        name: '🛟 GARANTIE BANCAIRE',
+        desc: (amount: string, name: string) => `si ${name} tombe à 0 : réanimé de ${amount}`,
+      },
+    },
     rest: (n: number) => `Tu repars en T${n} avec`,
     ready: (n: number) => `PRÊT ➜ TRIMESTRE ${n}`,
     waitingMate: '✓ On attend ton associé…',

@@ -2,7 +2,7 @@
 // Le moteur ne connaît ni le DOM, ni OCEAN, ni les classements : il reçoit
 // { joueurs, config, seed } et émet un GameLog. Rien d'autre.
 
-import type { EventChoice, GameConfig } from './config';
+import type { EventChoice, GameConfig, ShopItem } from './config';
 
 export type PlayerId = 0 | 1;
 
@@ -54,6 +54,13 @@ export interface PlayerState {
   // Phase EVENT (§9) : l'événement du joueur pour ce trimestre, null si aucun (éliminé).
   eventKey: string | null;
   eventAnswered: boolean;
+  // §10 : item choisi dans le panneau (payé quand les deux sont Prêt), et effets
+  // actifs pour LA manche en cours (posés au passage de trimestre, un trimestre max).
+  pendingShopItem: ShopItem | null;
+  /** Bonus sur les gains de Contrats cette manche (Rolex à soi + Séminaire de l'associé). */
+  contractBonusPct: number;
+  /** Filet de sécurité : montant de réanimation si chute à 0 cette manche (0 = aucun). */
+  safetyNet: number;
 }
 
 export interface GameState {
@@ -124,6 +131,19 @@ export type GameEvent =
   | { t: 'ready'; ts: number; round: number; player: PlayerId; order: 1 | 2 }
   /** §11 : rendement de la banque commune appliqué au passage de trimestre. */
   | { t: 'bank_yield'; ts: number; round: number; rate: number; bankBefore: number; bankAfter: number }
+  /** §10 : achat en boutique (commité au passage de trimestre) — signal A (bénéficiaire) + C. */
+  | {
+      t: 'shop_buy';
+      ts: number;
+      round: number;
+      player: PlayerId;
+      item: ShopItem;
+      price: number;
+      /** Qui profite de l'effet (item miroir : soi ou l'associé). */
+      beneficiary: PlayerId;
+    }
+  /** §10 : filet déclenché — le joueur est réanimé du montant payé au lieu d'être éliminé. */
+  | { t: 'shop_save'; ts: number; round: number; player: PlayerId; cause: EliminationCause; amount: number }
   /** §9 : réponse à un événement d'assertivité — le signal E brut. */
   | {
       t: 'event_choice';

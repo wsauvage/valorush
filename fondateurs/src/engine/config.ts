@@ -15,6 +15,9 @@ export interface AssertEvent {
 
 export type EventChoice = 'accept' | 'negotiate' | 'refuse';
 
+/** §10 : les 4 items de la boutique — deux paires miroir (moi / l'associé). */
+export type ShopItem = 'rolex' | 'seminaire' | 'assurance' | 'garantie';
+
 /** Issue possible d'une réponse : probabilité p, perte = factor × demande (plafonnée). */
 export interface EventOutcome {
   p: number;
@@ -64,6 +67,13 @@ export interface GameConfig {
   /** Distributions par réponse (perte = factor × demande, plafonnée). À calibrer :
    *  accept = perte sûre ; negotiate = moyenne, faible variance ; refuse = 0 ou contrecoup. */
   EVENT_OUTCOMES: Record<EventChoice, EventOutcome[]>;
+
+  // ---- §10 : boutique d'investissement (phase d'allocation, effet le trimestre suivant) ----
+  SHOP_ENABLED: boolean;
+  /** Prix d'un item en % du solde courant, arrondi au millier. */
+  SHOP_PRICE_PCT: number;
+  /** Bonus sur les gains de Contrats — le MÊME pour Rolex et Séminaire (paire miroir pure). */
+  SHOP_BONUS_PCT: number;
 
   COUNTDOWN_SECONDS: number;
   /** §7 avenant v3 : pas des sélecteurs Renflouer/Banquer = % du solde courant. */
@@ -134,6 +144,10 @@ export const DEFAULT_CONFIG: GameConfig = {
       { p: 0.2, factor: 1.9 },
     ],
   },
+
+  SHOP_ENABLED: true,
+  SHOP_PRICE_PCT: 0.15,
+  SHOP_BONUS_PCT: 0.15,
 
   COUNTDOWN_SECONDS: 3,
   INPUT_INCREMENT_PCT: 0.1,

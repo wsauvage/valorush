@@ -233,7 +233,7 @@ button {
 
 .hud .name {
   font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-size: 1.7rem;
   letter-spacing: 0.04em;
   color: var(--p);
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
@@ -242,7 +242,7 @@ button {
 .hud .sub {
   display: flex;
   gap: 1.1rem;
-  font-size: 0.85rem;
+  font-size: 1.05rem;
   color: var(--muted);
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -294,7 +294,7 @@ button {
   flex: none;
   font-family: var(--font-money);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.15rem;
   color: var(--warn);
 }
 
@@ -319,7 +319,7 @@ button {
   min-height: 1.3em;
   text-align: center;
   font-family: var(--font-hand);
-  font-size: 1.55rem;
+  font-size: 1.75rem;
   font-weight: 700;
   color: var(--pencil);
 }
@@ -339,26 +339,26 @@ button {
 }
 
 .mult-line .m-cur {
-  font-size: 1.05rem;
+  font-size: 1.3rem;
   color: var(--pencil);
 }
 
 .mult-line .m-cur b {
   font-family: var(--font-display);
-  font-size: 2.1rem;
+  font-size: 2.5rem;
   color: var(--money);
   vertical-align: -0.08em;
 }
 
 .mult-line .m-next {
-  font-size: 0.95rem;
+  font-size: 1.15rem;
   color: var(--pencil);
   opacity: 0.75;
 }
 
 .mult-line .m-next b {
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.6rem;
 }
 
 /* ------------------------------------------------------------- grille d'enveloppes */
@@ -635,10 +635,10 @@ button {
 
 .tagline {
   font-family: var(--font-hand);
-  font-size: 1.7rem;
+  font-size: 2rem;
   color: var(--pencil);
   font-weight: 700;
-  max-width: 30ch;
+  max-width: 32ch;
   line-height: 1.25;
 }
 
@@ -677,8 +677,8 @@ button {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 1.3rem;
-  max-width: 560px;
+  gap: 1.6rem;
+  max-width: 780px;
   width: 100%;
   margin: 0 auto;
   min-height: 0;
@@ -686,7 +686,7 @@ button {
 
 .panel h2 {
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: 2.5rem;
   letter-spacing: 0.04em;
   text-align: center;
   color: var(--ink);
@@ -694,7 +694,7 @@ button {
 
 .panel .summary {
   text-align: center;
-  font-size: 1rem;
+  font-size: 1.35rem;
   color: var(--muted);
   font-weight: 700;
 }
@@ -709,16 +709,16 @@ button {
   background: var(--paper-card);
   border: 1px solid rgba(44, 38, 29, 0.18);
   border-radius: 0.8rem;
-  padding: 1rem;
+  padding: 1.1rem 1.3rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.7rem;
   box-shadow: 0 3px 10px rgba(43, 30, 14, 0.12);
 }
 
 .transfer .t-label {
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 1.3rem;
   letter-spacing: 0.04em;
   color: var(--ink);
 }
@@ -740,17 +740,17 @@ button {
 .stepper {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.7rem;
 }
 
 .stepper button {
   flex: none;
-  width: 3.8rem;
-  height: 3.8rem;
+  width: 4.4rem;
+  height: 4.4rem;
   border-radius: 0.7rem;
   border: 2px solid rgba(44, 38, 29, 0.35);
   background: var(--paper);
-  font-size: 1.6rem;
+  font-size: 2rem;
   font-weight: 700;
   color: var(--ink);
   box-shadow: 0 3px 0 rgba(44, 38, 29, 0.25);
@@ -764,8 +764,8 @@ button {
 
 .stepper button.max {
   width: auto;
-  padding: 0 0.9rem;
-  font-size: 0.9rem;
+  padding: 0 1.1rem;
+  font-size: 1.1rem;
   letter-spacing: 0.08em;
 }
 
@@ -775,13 +775,13 @@ button {
   font-family: var(--font-money);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  font-size: 1.6rem;
+  font-size: 2.1rem;
   color: var(--ink);
 }
 
 .panel .rest {
   text-align: center;
-  font-size: 0.95rem;
+  font-size: 1.25rem;
   color: var(--muted);
   font-weight: 700;
 }
@@ -793,11 +793,11 @@ button {
 }
 
 .ready-btn {
-  height: 4.6rem;
+  height: 5.2rem;
   border: none;
   border-radius: 0.9rem;
   font-family: var(--font-display);
-  font-size: 1.8rem;
+  font-size: 2.1rem;
   letter-spacing: 0.05em;
   background: linear-gradient(180deg, #2f9e57, var(--money));
   color: #fff6ee;
@@ -815,7 +815,7 @@ button {
 .panel .waiting-mate {
   text-align: center;
   font-family: var(--font-hand);
-  font-size: 1.7rem;
+  font-size: 2rem;
   color: var(--money);
   animation: blink 1.2s steps(2) infinite;
 }
@@ -825,7 +825,7 @@ button {
   font-family: var(--font-hand);
   font-weight: 700;
   color: var(--money);
-  font-size: 1.5rem;
+  font-size: 1.7rem;
   min-height: 1.3em;
 }
 
@@ -894,13 +894,13 @@ button {
 
 /* page de règles (§6 avenant v3) : même papier que le rapport de fin */
 .rules-card {
-  width: 940px;
+  width: 1240px;
   background: linear-gradient(180deg, var(--paper), var(--paper-2));
   border-radius: 0.9rem;
-  padding: 2.3rem 2.6rem;
+  padding: 2.6rem 3.4rem;
   display: flex;
   flex-direction: column;
-  gap: 1.05rem;
+  gap: 1.35rem;
   color: var(--ink);
   box-shadow:
     0 2px 0 rgba(255, 255, 255, 0.4) inset,
@@ -910,7 +910,7 @@ button {
 
 .rules-card h1 {
   font-family: var(--font-display);
-  font-size: 2.5rem;
+  font-size: 3.1rem;
   letter-spacing: 0.03em;
   text-align: center;
   margin-bottom: 0.4rem;
@@ -918,15 +918,15 @@ button {
 
 .rules-card .rule {
   display: grid;
-  grid-template-columns: 3rem 11.5rem 1fr;
+  grid-template-columns: 4.2rem 16rem 1fr;
   align-items: center;
-  gap: 0.7rem;
-  font-size: 1.15rem;
+  gap: 1rem;
+  font-size: 1.45rem;
 }
 
 .rules-card .rule .r-icon {
-  width: 2.9rem;
-  height: 2.9rem;
+  width: 3.7rem;
+  height: 3.7rem;
   object-fit: contain;
   justify-self: center;
   filter: drop-shadow(0 3px 4px rgba(43, 30, 14, 0.25));
@@ -935,11 +935,11 @@ button {
 .rules-card .rule b {
   font-family: var(--font-display);
   letter-spacing: 0.06em;
-  font-size: 1.25rem;
+  font-size: 1.65rem;
 }
 
 .rules-card .rule-line {
-  font-size: 1.15rem;
+  font-size: 1.42rem;
   font-weight: 500;
 }
 
@@ -950,7 +950,7 @@ button {
 
 /* §9 : carte événement d'assertivité — trois réponses au même poids visuel */
 .event-card .ev-tag {
-  font-size: 0.9rem;
+  font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--stamp-red);
@@ -958,7 +958,7 @@ button {
 }
 
 .event-card .ev-img {
-  height: 130px;
+  height: 175px;
   object-fit: contain;
   margin: 0 auto;
   filter: drop-shadow(0 8px 10px rgba(43, 30, 14, 0.35));
@@ -968,8 +968,8 @@ button {
 .event-card .ev-choices {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
-  width: min(30rem, 100%);
+  gap: 1.1rem;
+  width: min(36rem, 100%);
   margin: 0 auto;
 }
 
@@ -979,9 +979,9 @@ button {
   background: var(--paper-card);
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.9rem;
   letter-spacing: 0.05em;
-  padding: 1.1rem;
+  padding: 1.35rem;
   box-shadow: 0 5px 0 rgba(44, 38, 29, 0.35);
   transition: transform 0.06s;
 }
@@ -993,7 +993,7 @@ button {
 
 .event-card .ev-outcome {
   font-family: var(--font-hand);
-  font-size: 1.9rem;
+  font-size: 2.3rem;
   font-weight: 700;
   text-align: center;
 }
@@ -1010,7 +1010,7 @@ button {
 .shop-title {
   font-weight: 700;
   letter-spacing: 0.04em;
-  font-size: 1.05rem;
+  font-size: 1.35rem;
 }
 
 .shop-title small {
@@ -1021,7 +1021,7 @@ button {
 .shop-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.55rem;
+  gap: 0.75rem;
 }
 
 .shop-item {
@@ -1034,13 +1034,13 @@ button {
   border-radius: 0.6rem;
   background: var(--paper-card);
   color: var(--ink);
-  padding: 0.45rem 0.6rem;
-  font-size: 0.95rem;
+  padding: 0.7rem 0.85rem;
+  font-size: 1.15rem;
 }
 
 .shop-item > img {
-  width: 2.7rem;
-  height: 2.7rem;
+  width: 3.4rem;
+  height: 3.4rem;
   object-fit: contain;
   flex: none;
   filter: drop-shadow(0 3px 4px rgba(43, 30, 14, 0.25));
@@ -1057,7 +1057,7 @@ button {
 }
 
 .shop-item span {
-  font-size: 0.85rem;
+  font-size: 1rem;
   color: var(--muted);
 }
 
@@ -1074,7 +1074,7 @@ button {
 /* rappel de l'issue §9 dans le panneau d'allocation */
 .panel .ev-recap {
   font-family: var(--font-hand);
-  font-size: 1.45rem;
+  font-size: 1.7rem;
   font-weight: 700;
   text-align: center;
 }
@@ -1089,7 +1089,7 @@ button {
 
 /* fin de partie : rapport papier */
 .go-card {
-  width: 880px;
+  width: 1100px;
   max-height: 1000px;
   overflow: hidden;
   background: linear-gradient(180deg, var(--paper), var(--paper-2));

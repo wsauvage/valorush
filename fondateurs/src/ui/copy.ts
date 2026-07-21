@@ -52,10 +52,22 @@ export const COPY = {
     contrat: 'NOUVEAU CONTRAT',
     urssaf: 'URSSAF',
     faillite: 'FAILLITE',
+    // §8 : replis si la clé d'événement Mystère manque
     mystereGain: 'MYSTÈRE 💎',
     mystereUrssaf: 'MYSTÈRE… URSSAF',
     mystereFaillite: 'MYSTÈRE… FAILLITE',
   },
+
+  /** §8 : noms courts des événements Mystère (affichés au tirage sur la carte). */
+  mystery: {
+    concours: 'CONCOURS D’INNOVATION 🏆',
+    presse: 'ARTICLE VIRAL 📰',
+    subvention: 'SUBVENTION SURPRISE 🎁',
+    bug: 'BUG DE FACTURATION 🐛',
+    payeur: 'CLIENT MAUVAIS PAYEUR 😤',
+    prudhommes: 'PRUD’HOMMES PERDUS ⚖️',
+    controle: 'CONTRÔLE URSSAF SURPRISE 🚨',
+  } as Record<string, string>,
 
   veil: {
     securedTitle: 'AU CHAUD !',

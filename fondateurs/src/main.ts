@@ -56,7 +56,7 @@ let lastYieldGain = 0;
 /** Issue du dernier événement §9 de chaque joueur (feedback sur la carte). */
 let lastEventOutcome: [{ loss: number; text: string } | null, { loss: number; text: string } | null] = [null, null];
 /** Résultats d'ouverture par joueur/cellule pour re-rendre les cellules déjà ouvertes. */
-type CellResult = { type: string; mult: number; gain: number };
+type CellResult = { type: string; mult: number; gain: number; mysteryKey?: string };
 let cellResults: [Map<number, CellResult>, Map<number, CellResult>] = [new Map(), new Map()];
 
 function newSeed(): number {
@@ -238,21 +238,23 @@ function renderCell(id: PlayerId, index: number): string {
   let sprite = '';
   let big = '';
   let lbl = '';
+  // §8 : une Mystère affiche le NOM de l'événement tiré (repli sur les libellés génériques)
+  const mysteryName = r.type === 'MYSTERE' ? (r.mysteryKey && COPY.mystery[r.mysteryKey]) : undefined;
   if (r.mult === 0) {
     cls = 'faillite';
     sprite = 'explosion-cartoon';
     big = '';
-    lbl = r.type === 'MYSTERE' ? COPY.cards.mystereFaillite : COPY.cards.faillite;
+    lbl = r.type === 'MYSTERE' ? (mysteryName ?? COPY.cards.mystereFaillite) : COPY.cards.faillite;
   } else if (r.mult === CFG.URSSAF_MULT) {
     cls = 'urssaf';
     sprite = '';
     big = mult(r.mult);
-    lbl = r.type === 'MYSTERE' ? COPY.cards.mystereUrssaf : COPY.cards.urssaf;
+    lbl = r.type === 'MYSTERE' ? (mysteryName ?? COPY.cards.mystereUrssaf) : COPY.cards.urssaf;
   } else if (r.type === 'MYSTERE') {
     cls = 'mystere-gain';
     sprite = 'coins-stack';
     big = mult(r.mult);
-    lbl = COPY.cards.mystereGain;
+    lbl = mysteryName ?? COPY.cards.mystereGain;
   } else {
     cls = 'contrat';
     sprite = 'banknotes-bundle';
@@ -591,6 +593,7 @@ function consumeEvents(): void {
           type: e.type,
           mult: e.mult,
           gain: e.treasuryAfter - e.treasuryBefore,
+          mysteryKey: e.mysteryKey,
         });
         const grid = document.getElementById(`grid-${e.player}`);
         if (grid && grid.children[e.index]) {

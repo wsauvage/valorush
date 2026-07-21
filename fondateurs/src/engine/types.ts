@@ -26,6 +26,8 @@ export interface OpenOutcome {
   fatal: boolean;
   /** Revers non fatal (URSSAF ou Mystère ×0,5) → déclenche le choix couper/chasser. */
   setback: boolean;
+  /** §8 : pour une Mystère, la clé de l'événement nommé tiré. */
+  mysteryKey?: string;
 }
 
 export interface PlayerState {
@@ -97,6 +99,8 @@ export type GameEvent =
       latencyMs: number;
       /** Une Mystère « ? » était disponible et n'a pas été choisie (signal O). */
       mysteryAvailableNotChosen: boolean;
+      /** §8 : événement nommé tiré si l'enveloppe était une Mystère. */
+      mysteryKey?: string;
       /** Cette ouverture suit un revers → CONTINUER = chasser (signal N). */
       afterSetback: boolean;
       opensSoFarThisRound: number;

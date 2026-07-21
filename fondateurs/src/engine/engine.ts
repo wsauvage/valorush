@@ -3,7 +3,7 @@
 // tourne en temps réel dans l'UI et en temps simulé dans le harnais (§12).
 
 import type { EventChoice, GameConfig, ShopItem } from './config';
-import { mulberry32, pick, shuffleInPlace, type Rng } from './rng';
+import { mulberry32, shuffleInPlace, type Rng } from './rng';
 import type {
   EliminationCause,
   EnvelopeCell,
@@ -212,6 +212,7 @@ export class GameEngine {
       index,
       type: cell.type,
       mult: outcome.mult,
+      mysteryKey: outcome.mysteryKey,
       treasuryBefore: before,
       treasuryAfter: p.treasury,
       latencyMs: now - this.choiceOfferedAt[id],
@@ -261,11 +262,17 @@ export class GameEngine {
       case 'FAILLITE':
         return { mult: 0, fatal: true, setback: false };
       case 'MYSTERE': {
-        const m = c.MYSTERY_OUTCOMES;
-        const r = this.rng();
-        if (r < m.faillite_p) return { mult: 0, fatal: true, setback: false };
-        if (r < m.faillite_p + m.urssaf_p) return { mult: c.URSSAF_MULT, fatal: false, setback: true };
-        return { mult: pick(m.gains, this.rng), fatal: false, setback: false };
+        // §8 : tirage d'un événement nommé dans la distribution configurée
+        let r = this.rng();
+        let ev = c.MYSTERY_EVENTS[c.MYSTERY_EVENTS.length - 1];
+        for (const e of c.MYSTERY_EVENTS) {
+          if (r < e.p) {
+            ev = e;
+            break;
+          }
+          r -= e.p;
+        }
+        return { mult: ev.mult, fatal: !!ev.fatal, setback: !!ev.setback, mysteryKey: ev.key };
       }
     }
   }

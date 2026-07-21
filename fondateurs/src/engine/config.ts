@@ -1,10 +1,15 @@
 // Configuration §6 du cahier des charges — composition F validée par simulation.
 // TOUT paramètre de jeu vit ici ; la logique (engine.ts) ne contient aucune valeur en dur.
 
-export interface MysteryOutcomes {
-  faillite_p: number;
-  urssaf_p: number;
-  gains: number[];
+/** §8 : une issue nommée de l'enveloppe Mystère. mult s'applique à la trésorerie courante. */
+export interface MysteryEvent {
+  key: string;
+  p: number;
+  mult: number;
+  /** Faillite immédiate (contrôle URSSAF surprise) — rare, ≈ une carte normale. */
+  fatal?: boolean;
+  /** Revers non fatal (≈ URSSAF) → déclenche le choix couper/chasser (signal N). */
+  setback?: boolean;
 }
 
 /** §9 : un événement du pool — la demande (illégitime) en % du solde courant. */
@@ -43,7 +48,8 @@ export interface GameConfig {
   URSSAF_PER_ROUND: number[];
   MYSTERY_PER_ROUND: number[];
 
-  MYSTERY_OUTCOMES: MysteryOutcomes;
+  /** §8 : distribution des événements Mystère — probabilités sommant à 1, moyenne ~×1,5. */
+  MYSTERY_EVENTS: MysteryEvent[];
 
   URSSAF_ALLOWS_CONTINUE: boolean;
   FIRST_ENVELOPE_SAFE: boolean;
@@ -103,11 +109,17 @@ export const DEFAULT_CONFIG: GameConfig = {
   URSSAF_PER_ROUND: [1, 2, 2, 3],
   MYSTERY_PER_ROUND: [1, 1, 1, 1],
 
-  MYSTERY_OUTCOMES: {
-    faillite_p: 0.08,
-    urssaf_p: 0.12,
-    gains: [1.4, 1.6, 1.8, 2.0, 2.2],
-  },
+  // Recalibrée pour la sémantique v3 (playtest 21/07) : moyenne ×1,43, faillite 4 %
+  // (≈ 1 carte normale sur 16) — l'ancienne 8 % était trop punitive face à la courbe K1.
+  MYSTERY_EVENTS: [
+    { key: 'concours', p: 0.22, mult: 2.0 },
+    { key: 'presse', p: 0.22, mult: 1.8 },
+    { key: 'subvention', p: 0.2, mult: 1.7 },
+    { key: 'bug', p: 0.14, mult: 1.2 },
+    { key: 'payeur', p: 0.09, mult: 0.5, setback: true },
+    { key: 'prudhommes', p: 0.09, mult: 0.5, setback: true },
+    { key: 'controle', p: 0.04, mult: 0, fatal: true },
+  ],
 
   URSSAF_ALLOWS_CONTINUE: true,
   FIRST_ENVELOPE_SAFE: false,

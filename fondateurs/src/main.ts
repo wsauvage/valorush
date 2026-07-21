@@ -51,6 +51,8 @@ let lastCountdown = -1;
 /** Page de règles (§6 avenant v3) : affichée avant la 1ʳᵉ partie de la session. */
 let rulesOpen = false;
 let rulesSeen = false;
+/** Intérêts du coffre produits au dernier passage de trimestre (affichés au countdown). */
+let lastYieldGain = 0;
 /** Résultats d'ouverture par joueur/cellule pour re-rendre les cellules déjà ouvertes. */
 type CellResult = { type: string; mult: number; gain: number };
 let cellResults: [Map<number, CellResult>, Map<number, CellResult>] = [new Map(), new Map()];
@@ -128,6 +130,7 @@ function rebuild(): void {
       <div class="cd">
         <div class="cd-round">${COPY.countdown.round(s.round + 1, CFG.ROUNDS)}</div>
         <div class="cd-melt">${COPY.countdown.melt(nf.format(CFG.MELT_PER_SECOND[s.round]))}</div>
+        ${lastYieldGain > 0 ? `<div class="cd-yield">${COPY.countdown.yield(euros(lastYieldGain))}</div>` : ''}
         <div class="cd-num" id="cd-num"></div>
       </div>`;
     lastCountdown = -1;
@@ -167,6 +170,7 @@ function renderRules(): string {
       <h1>${COPY.rules.title}</h1>
       ${items}
       <p class="rule-line">${COPY.rules.melt}</p>
+      <p class="rule-line">${COPY.rules.bank(nf.format(CFG.BANK_YIELD_PCT * 100))}</p>
       <p class="rule-line">${COPY.rules.goal}</p>
       <button class="cta" data-action="rules-go">${COPY.rules.cta}</button>
     </div>`;
@@ -311,7 +315,7 @@ function renderPanel(p: PlayerState): string {
       <h2>${COPY.panel.title(round + 1)}</h2>
       <p class="summary">${COPY.panel.summary(`<b>${euros(p.treasury)}</b>`, delta)}</p>
       <div class="transfer">
-        <span class="t-label">${COPY.panel.bankLabel} <small>${COPY.panel.bankHint}</small></span>
+        <span class="t-label">${COPY.panel.bankLabel} <small>${COPY.panel.bankHint(nf.format(CFG.BANK_YIELD_PCT * 100))}</small></span>
         <div class="stepper">
           <button data-action="adj" data-p="${p.id}" data-kind="bank" data-delta="-${step}">−</button>
           <span class="val" data-live="pbank-${p.id}"></span>
@@ -472,6 +476,11 @@ function consumeEvents(): void {
     switch (e.t) {
       case 'round_start':
         cellResults = [new Map(), new Map()];
+        lastYieldGain = 0;
+        break;
+      case 'bank_yield':
+        lastYieldGain = e.bankAfter - e.bankBefore;
+        sfx.kaChing();
         break;
       case 'open': {
         cellResults[e.player].set(e.index, {

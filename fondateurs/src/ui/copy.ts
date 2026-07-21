@@ -23,6 +23,8 @@ export const COPY = {
       ['❓', 'MYSTÈRE', 'une surprise. Souvent bonne. Souvent.'],
     ] as [string, string, string][],
     melt: '🔥 Tes charges brûlent la caisse en continu — tape STOP pour sécuriser tes gains.',
+    bank: (pct: string) =>
+      `🏦 Entre les trimestres : le coffre commun rapporte +${pct} % par trimestre.`,
     goal: '🏆 Le but : finir l’année (4 trimestres) avec la meilleure valorisation, à deux.',
     cta: '✅ J’AI COMPRIS — ON Y VA',
   },
@@ -73,6 +75,7 @@ export const COPY = {
   countdown: {
     round: (n: number, total: number) => `TRIMESTRE ${n}/${total}`,
     melt: (rate: string) => `🔥 charges : −${rate} €/s`,
+    yield: (amount: string) => `🏦 intérêts du coffre : +${amount}`,
     go: 'GO 💸',
   },
 
@@ -80,7 +83,7 @@ export const COPY = {
     title: (n: number) => `FIN DU TRIMESTRE ${n}`,
     summary: (treasury: string, delta: string) => `En caisse : ${treasury} (${delta} sur le trimestre)`,
     bankLabel: '🏦 METTRE AU COFFRE',
-    bankHint: '(à l’abri, compte pour l’équipe)',
+    bankHint: (pct: string) => `(à l’abri • +${pct} %/trimestre)`,
     giveLabel: (name: string) => `🤝 RENFLOUER ${name}`,
     reviveLabel: (name: string) => `💚 RÉANIMER ${name}`,
     rest: (n: number) => `Tu repars en T${n} avec`,

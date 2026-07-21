@@ -876,6 +876,13 @@ button {
   font-size: 1.3rem;
 }
 
+.cd .cd-yield {
+  font-family: var(--font-money);
+  font-weight: 700;
+  color: #9fe28f;
+  font-size: 1.3rem;
+}
+
 .cd .cd-num {
   font-family: var(--font-display);
   font-size: 14rem;

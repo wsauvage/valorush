@@ -119,6 +119,8 @@ export type GameEvent =
       cancellations: number;
     }
   | { t: 'ready'; ts: number; round: number; player: PlayerId; order: 1 | 2 }
+  /** §11 : rendement de la banque commune appliqué au passage de trimestre. */
+  | { t: 'bank_yield'; ts: number; round: number; rate: number; bankBefore: number; bankAfter: number }
   | {
       t: 'game_over';
       ts: number;

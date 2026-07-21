@@ -139,5 +139,5 @@ for (const [name, [opensTarget, cut]] of Object.entries(STRATS)) {
 }
 
 console.log(
-  '\nCible oracle v3b K1 sans couches (sim_v3b_entry_mult.py) : survie ≈ 60 / 36 / 18 / 5 % ; sc_med ≈ 15 k / 38 k / 78 k / 0 (p90 casse-cou ≈ 356 k).',
+  '\nCible oracle v3b K1 mode « bank » (sim_v3b_entry_mult.py) : survie ≈ 60 / 36 / 18 / 5 % ; sc_med ≈ 24 k / 47 k / 108 k / 0 (p90 casse-cou ≈ 428 k).',
 );

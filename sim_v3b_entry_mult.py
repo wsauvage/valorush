@@ -33,7 +33,8 @@ def delta(curve, k):
     return curve[-1] - curve[-2]
 
 
-def play(opens_target, cut, curve, layers=True):
+# layers : "none" (socle), "bank" (rendement seul — état moteur post-lot 2), "full" (v3 complet)
+def play(opens_target, cut, curve, layers="full"):
     cap = CFG["start"]; banked = 0
     t1_stop = None
     for r in range(CFG["rounds"]):
@@ -57,23 +58,25 @@ def play(opens_target, cut, curve, layers=True):
         if r == 0 and not dead: t1_stop = cap
         if dead: return (False, banked, t1_stop)
         if r < CFG["rounds"] - 1:
-            if layers:
+            if layers == "full":
                 cap *= 1 - random.choice(EVENT_COSTS)
                 if cap <= 0: return (False, banked, t1_stop)
                 if random.random() < 0.5: cap *= 0.85
             nxt = CFG["melt"][r + 1]
             buf = nxt * 12 + CFG["start"] * 0.5
             tb = max(0, cap - buf); banked += tb; cap -= tb
-            if layers: banked *= 1.10
+            if layers in ("bank", "full"): banked *= 1.10
     return (True, cap + banked, t1_stop)
 
 
 N = 30000
-for name, curve in CURVES.items():
-    print(f"### {name} : {curve}")
+K1 = CURVES["K1 plafond 50"]
+for tag, layers in [("K1 SOCLE SEUL", "none"), ("K1 + RENDEMENT BANCAIRE (état lot 2)", "bank"),
+                    ("K1 + COUCHES COMPLÈTES (cible lots 3-4)", "full")]:
+    print(f"### {tag}")
     print(f"    {'profil':<11}{'survie%':>9}{'sc_med':>11}{'sc_p90':>11}{'T1_med':>11}")
     for s, (opens_target, cut) in STRATS.items():
-        res = [play(opens_target, cut, curve) for _ in range(N)]
+        res = [play(opens_target, cut, K1, layers) for _ in range(N)]
         surv = sum(a for a, _, _ in res) / N
         sc = sorted(x for _, x, _ in res)
         t1 = sorted(t for _, _, t in res if t is not None)

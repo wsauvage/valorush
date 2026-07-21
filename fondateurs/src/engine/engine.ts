@@ -381,6 +381,18 @@ export class GameEngine {
       p.pendingBank = 0;
       p.pendingGive = 0;
     }
+    // §11 : rendement de la banque commune au passage de trimestre, réparti au
+    // pro-rata sur les contributions (conserve Σ scores individuels = score équipe).
+    if (s.bank > 0 && this.cfg.BANK_YIELD_PCT > 0) {
+      const before = s.bank;
+      const f = 1 + this.cfg.BANK_YIELD_PCT;
+      s.bank *= f;
+      for (const p of s.players) p.bankContribution *= f;
+      this.log({
+        t: 'bank_yield', ts: this.rel(now), round: s.round,
+        rate: this.cfg.BANK_YIELD_PCT, bankBefore: before, bankAfter: s.bank,
+      });
+    }
     s.round += 1;
     this.beginCountdown(now);
   }

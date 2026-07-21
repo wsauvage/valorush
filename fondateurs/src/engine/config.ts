@@ -38,6 +38,8 @@ export interface GameConfig {
 
   SESSION_IDLE_TIMEOUT_SECONDS: number;
   GIVE_MULTIPLIER: number;
+  /** §11 avenant v3 : rendement de la banque commune à chaque passage de trimestre. */
+  BANK_YIELD_PCT: number;
 
   COUNTDOWN_SECONDS: number;
   /** §7 avenant v3 : pas des sélecteurs Renflouer/Banquer = % du solde courant. */
@@ -83,6 +85,7 @@ export const DEFAULT_CONFIG: GameConfig = {
 
   SESSION_IDLE_TIMEOUT_SECONDS: 45,
   GIVE_MULTIPLIER: 1.0,
+  BANK_YIELD_PCT: 0.1,
 
   COUNTDOWN_SECONDS: 3,
   INPUT_INCREMENT_PCT: 0.1,

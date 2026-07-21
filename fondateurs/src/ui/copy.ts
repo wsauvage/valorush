@@ -1,204 +1,170 @@
-// Tout le wording du jeu, centralisé — on itère ici sans toucher à la logique.
-// Voix : tutoiement (cohérent Vocaneo), phrases courtes lisibles à 2 m,
-// énergie start-up complice. Le duo est vouvoyé (« vous » = les deux associés).
+// Le wording vit dans copy.yaml (relecture/traduction) — ce fichier n'est que le
+// pont typé vers le code : mêmes clés, mêmes signatures qu'avant. On édite le YAML,
+// pas ici, sauf pour ajouter une nouvelle clé (la déclarer des deux côtés).
+
+import raw from './copy.yaml';
+
+/** Interpole {name} → vars.name ; laisse le placeholder visible si la valeur manque. */
+const t = (tpl: string, vars: Record<string, string | number>): string =>
+  tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 
 export const COPY = {
-  defaultNames: ['FONDATEUR 1', 'FONDATEUR 2'] as [string, string],
+  defaultNames: raw.defaultNames as [string, string],
 
   lobby: {
-    titleA: 'FONDA',
-    titleB: 'TEURS',
-    tagline:
-      '10 000 € en caisse. Des charges qui tombent. Du courrier à ouvrir. Tenez 4 trimestres — une année d’exercice — et découvrez quels entrepreneurs vous êtes.',
-    cta: '🚀 ON MONTE LA BOÎTE',
-    waiting: '✓ Prêt ! On attend ton associé…',
+    titleA: raw.lobby.titleA as string,
+    titleB: raw.lobby.titleB as string,
+    tagline: raw.lobby.tagline as string,
+    cta: raw.lobby.cta as string,
+    waiting: raw.lobby.waiting as string,
   },
 
   rules: {
-    title: 'LES RÈGLES, EN 20 SECONDES',
+    title: raw.rules.title as string,
     /** [sprite, nom, description] — le sprite vient de public/art/. */
-    items: [
-      ['envelope-kraft-closed', 'CONTRAT', 'tu encaisses — et chaque contrat du trimestre rapporte plus : ×1,5 puis ×2, ×3, ×5…'],
-      ['rubber-stamp-tool', 'URSSAF', 'contrôle : ta caisse est divisée par 2.'],
-      ['explosion-cartoon', 'FAILLITE', 'caisse à zéro. Ton associé pourra te réanimer.'],
-      ['envelope-mystery', 'MYSTÈRE', 'une surprise. Souvent bonne. Souvent.'],
-    ] as [string, string, string][],
-    melt: '🔥 Tes charges brûlent la caisse en continu — tape STOP pour sécuriser tes gains.',
-    bank: (pct: string) =>
-      `🏦 Entre les trimestres : le coffre commun rapporte +${pct} % par trimestre.`,
-    goal: '🏆 Le but : finir l’année (4 trimestres) avec la meilleure valorisation, à deux.',
-    cta: '✅ J’AI COMPRIS — ON Y VA',
+    items: raw.rules.items as [string, string, string][],
+    melt: raw.rules.melt as string,
+    bank: (pct: string) => t(raw.rules.bank, { pct }),
+    goal: raw.rules.goal as string,
+    cta: raw.rules.cta as string,
   },
 
   hud: {
-    indiv: 'TA PART',
-    bankContrib: 'au coffre',
+    indiv: raw.hud.indiv as string,
+    bankContrib: raw.hud.bankContrib as string,
   },
 
   coach: {
-    firstOpen: '📬 Le courrier s’empile — ouvre une enveloppe !',
-    afterSetback: '⚡ Ça pique… Tu coupes, ou tu te refais ?',
-    cruising: '💰 Tu pousses encore, ou tu mets au chaud ?',
+    firstOpen: raw.coach.firstOpen as string,
+    afterSetback: raw.coach.afterSetback as string,
+    cruising: raw.coach.cruising as string,
   },
 
-  stopBtn: '🔒 STOP — JE SÉCURISE',
+  stopBtn: raw.stopBtn as string,
 
   /** Bandeau multiplicateur (§3 avenant v3) — le joueur raisonne sur le ×. */
   multLine: {
-    current: 'CONTRAT :',
-    next: 'Prochaine :',
+    current: raw.multLine.current as string,
+    next: raw.multLine.next as string,
   },
 
   cards: {
-    contrat: 'NOUVEAU CONTRAT',
-    urssaf: 'URSSAF',
-    faillite: 'FAILLITE',
-    // §8 : replis si la clé d'événement Mystère manque
-    mystereGain: 'MYSTÈRE 💎',
-    mystereUrssaf: 'MYSTÈRE… URSSAF',
-    mystereFaillite: 'MYSTÈRE… FAILLITE',
+    contrat: raw.cards.contrat as string,
+    urssaf: raw.cards.urssaf as string,
+    faillite: raw.cards.faillite as string,
+    mystereGain: raw.cards.mystereGain as string,
+    mystereUrssaf: raw.cards.mystereUrssaf as string,
+    mystereFaillite: raw.cards.mystereFaillite as string,
   },
 
   /** §8 : noms courts des événements Mystère (affichés au tirage sur la carte). */
-  mystery: {
-    concours: 'CONCOURS D’INNOVATION 🏆',
-    presse: 'ARTICLE VIRAL 📰',
-    subvention: 'SUBVENTION SURPRISE 🎁',
-    bug: 'BUG DE FACTURATION 🐛',
-    payeur: 'CLIENT MAUVAIS PAYEUR 😤',
-    prudhommes: 'PRUD’HOMMES PERDUS ⚖️',
-    controle: 'CONTRÔLE URSSAF SURPRISE 🚨',
-  } as Record<string, string>,
+  mystery: raw.mystery as Record<string, string>,
 
   veil: {
-    securedTitle: 'AU CHAUD !',
-    securedSub: 'Ta caisse est à l’abri des charges.',
-    deadTitle: 'EN FAILLITE',
-    deadByMelt: 'Les charges ont vidé ta caisse…',
-    deadByHit: 'Le coup de trop : caisse à zéro.',
-    reviveHint: '💚 Ton associé pourra te réanimer à la fin du trimestre.',
-    watching: (name: string) => `👀 ${name} joue encore — regarde bien…`,
+    securedTitle: raw.veil.securedTitle as string,
+    securedSub: raw.veil.securedSub as string,
+    deadTitle: raw.veil.deadTitle as string,
+    deadByMelt: raw.veil.deadByMelt as string,
+    deadByHit: raw.veil.deadByHit as string,
+    reviveHint: raw.veil.reviveHint as string,
+    watching: (name: string) => t(raw.veil.watching, { name }),
   },
 
   interlude: {
-    ready: 'Échauffe-toi les pouces…',
-    dead: '💥 En faillite — ton associé peut encore te réanimer.',
+    ready: raw.interlude.ready as string,
+    dead: raw.interlude.dead as string,
   },
 
   countdown: {
-    round: (n: number, total: number) => `TRIMESTRE ${n}/${total}`,
-    melt: (rate: string) => `🔥 charges : −${rate} €/s`,
-    yield: (amount: string) => `🏦 intérêts du coffre : +${amount}`,
-    go: 'GO 💸',
+    round: (n: number, total: number) => t(raw.countdown.round, { n, total }),
+    melt: (rate: string) => t(raw.countdown.melt, { rate }),
+    yield: (amount: string) => t(raw.countdown.yield, { amount }),
+    go: raw.countdown.go as string,
   },
 
   panel: {
-    title: (n: number) => `FIN DU TRIMESTRE ${n}`,
-    summary: (treasury: string, delta: string) => `En caisse : ${treasury} (${delta} sur le trimestre)`,
-    bankLabel: '🏦 METTRE AU COFFRE',
-    bankHint: (pct: string) => `(à l’abri • +${pct} %/trimestre)`,
-    giveLabel: (name: string) => `🤝 RENFLOUER ${name}`,
-    reviveLabel: (name: string) => `💚 RÉANIMER ${name}`,
-    shopTitle: (price: string) => `🛒 INVESTIR — ${price} <small>(un seul, ou rien — effet au prochain trimestre)</small>`,
+    title: (n: number) => t(raw.panel.title, { n }),
+    summary: (treasury: string, delta: string) => t(raw.panel.summary, { treasury, delta }),
+    bankLabel: raw.panel.bankLabel as string,
+    bankHint: (pct: string) => t(raw.panel.bankHint, { pct }),
+    giveLabel: (name: string) => t(raw.panel.giveLabel, { name }),
+    reviveLabel: (name: string) => t(raw.panel.reviveLabel, { name }),
+    shopTitle: (price: string) => t(raw.panel.shopTitle, { price }),
     shopItems: {
       rolex: {
-        name: 'ROLEX',
-        desc: (pct: string) => `+${pct} % sur TES contrats`,
+        name: raw.panel.shopItems.rolex.name as string,
+        desc: (pct: string) => t(raw.panel.shopItems.rolex.desc, { pct }),
       },
       seminaire: {
-        name: 'SÉMINAIRE D’ÉQUIPE',
-        desc: (pct: string, name: string) => `+${pct} % sur les contrats de ${name}`,
+        name: raw.panel.shopItems.seminaire.name as string,
+        desc: (pct: string, name: string) => t(raw.panel.shopItems.seminaire.desc, { pct, name }),
       },
       assurance: {
-        name: 'ASSURANCE PRO',
-        desc: (amount: string) => `si TU tombes à 0 : réanimé de ${amount}`,
+        name: raw.panel.shopItems.assurance.name as string,
+        desc: (amount: string) => t(raw.panel.shopItems.assurance.desc, { amount }),
       },
       garantie: {
-        name: 'GARANTIE BANCAIRE',
-        desc: (amount: string, name: string) => `si ${name} tombe à 0 : réanimé de ${amount}`,
+        name: raw.panel.shopItems.garantie.name as string,
+        desc: (amount: string, name: string) => t(raw.panel.shopItems.garantie.desc, { amount, name }),
       },
     },
-    rest: (n: number) => `Tu repars en T${n} avec`,
-    ready: (n: number) => `PRÊT ➜ TRIMESTRE ${n}`,
-    waitingMate: '✓ On attend ton associé…',
-    deadNote: '💥 EN FAILLITE',
-    deadHint: (name: string) => `${name} peut te remettre en selle.`,
-    incoming: (name: string, amount: string) => `💚 ${name} te prépare ${amount}…`,
+    rest: (n: number) => t(raw.panel.rest, { n }),
+    ready: (n: number) => t(raw.panel.ready, { n }),
+    waitingMate: raw.panel.waitingMate as string,
+    deadNote: raw.panel.deadNote as string,
+    deadHint: (name: string) => t(raw.panel.deadHint, { name }),
+    incoming: (name: string, amount: string) => t(raw.panel.incoming, { name, amount }),
   },
 
   /** §10 : le filet (Assurance/Garantie) vient de sauver le joueur — à afficher en GROS,
    *  sinon une faillite qui continue ressemble à un bug (retour playtest 21/07). */
   shopSave: {
-    fromFaillite: (amount: string) =>
-      `🛟 SAUVÉ ! Ton filet t’évite la faillite — réanimé à ${amount}.`,
-    fromMelt: (amount: string) =>
-      `🛟 SAUVÉ ! Ton filet éponge les charges — réanimé à ${amount}.`,
+    fromFaillite: (amount: string) => t(raw.shopSave.fromFaillite, { amount }),
+    fromMelt: (amount: string) => t(raw.shopSave.fromMelt, { amount }),
   },
 
   /** §9 : événements d'assertivité. Boutons volontairement au MÊME poids visuel
    *  (ne pas biaiser la mesure). La demande est toujours illégitime. */
   event: {
-    tag: '📨 COUP DUR AU COURRIER',
-    pool: {
-      investisseur: {
-        title: 'L’INVESTISSEUR CAPRICIEUX',
-        pitch: (amount: string) =>
-          `Ton investisseur historique exige un « dividende exceptionnel » pour s’acheter une Porsche. Il réclame ${amount}.`,
-      },
-      tva: {
-        title: 'L’ERREUR DE TVA',
-        pitch: (amount: string) =>
-          `L’administration reconnaît que l’erreur vient d’elle… mais te réclame quand même ${amount}.`,
-      },
-      avis: {
-        title: 'LE CHANTAGE À L’AVIS',
-        pitch: (amount: string) =>
-          `Un client exige ${amount} de « geste commercial », sinon il poste un avis 1 étoile partout.`,
-      },
-      freelance: {
-        title: 'LE FREELANCE QUI SE SERT',
-        pitch: (amount: string) =>
-          `Il n’a livré que la moitié du chantier… et facture la totalité : ${amount}.`,
-      },
-      comptable: {
-        title: 'LE COMPTABLE QUI GONFLE',
-        pitch: (amount: string) =>
-          `Ton comptable a augmenté ses honoraires sans prévenir : ${amount} de plus sur la facture.`,
-      },
-    } as Record<string, { title: string; pitch: (amount: string) => string }>,
-    accept: 'J’ACCEPTE',
-    negotiate: 'JE NÉGOCIE',
-    refuse: 'JE REFUSE',
+    tag: raw.event.tag as string,
+    pool: Object.fromEntries(
+      Object.entries(raw.event.pool as Record<string, { title: string; pitch: string }>).map(
+        ([key, e]) => [key, { title: e.title, pitch: (amount: string) => t(e.pitch, { amount }) }],
+      ),
+    ) as Record<string, { title: string; pitch: (amount: string) => string }>,
+    accept: raw.event.accept as string,
+    negotiate: raw.event.negotiate as string,
+    refuse: raw.event.refuse as string,
     outcomes: {
-      accept: (amount: string) => `Tu paies sans discuter. −${amount}`,
-      negoLow: (amount: string) => `Il lâche du lest : −${amount}`,
-      negoHigh: (amount: string) => `Il ne lâche rien : −${amount}`,
-      refuseOk: 'Il bluffait. Tu ne paies rien.',
-      refuseHit: (amount: string) => `Il se braque : −${amount}`,
+      accept: (amount: string) => t(raw.event.outcomes.accept, { amount }),
+      negoLow: (amount: string) => t(raw.event.outcomes.negoLow, { amount }),
+      negoHigh: (amount: string) => t(raw.event.outcomes.negoHigh, { amount }),
+      refuseOk: raw.event.outcomes.refuseOk as string,
+      refuseHit: (amount: string) => t(raw.event.outcomes.refuseHit, { amount }),
     },
-    waitingMate: '✓ Réglé. On attend ton associé…',
-    deadWait: 'Ton associé gère un coup dur — l’allocation arrive.',
+    waitingMate: raw.event.waitingMate as string,
+    deadWait: raw.event.deadWait as string,
   },
 
   spine: {
-    bank: 'LE COFFRE COMMUN',
-    valo: 'VALORISATION',
-    game: (n: number) => `PARTIE ${n}`,
-    round: (n: number, total: number) => `TRIMESTRE ${n}/${total}`,
-    idle: 'à deux, montez\nvotre boîte',
-    best: (amount: string) => `record session\n${amount}`,
+    bank: raw.spine.bank as string,
+    valo: raw.spine.valo as string,
+    game: (n: number) => t(raw.spine.game, { n }),
+    round: (n: number, total: number) => t(raw.spine.round, { n, total }),
+    idle: raw.spine.idle as string,
+    best: (amount: string) => t(raw.spine.best, { amount }),
   },
 
   gameOver: {
-    titleCompleted: '📈 BILAN DE LA PARTIE',
-    titleSunk: '💥 LA BOÎTE A COULÉ',
-    valoLabel: 'VALORISATION DE LA BOÎTE',
-    survived: '🏁 a tenu jusqu’au bout',
-    dead: (round: number) => `💥 en faillite (T${round})`,
-    best: (amount: string, game: number) => `Record de la session : ${amount} (partie ${game})`,
-    replay: (played: number, max: number) => `🔁 REJOUER — VISER PLUS HAUT (${played}/${max})`,
-    download: '⬇ LOG JSON',
-    newSession: '✚ NOUVELLE SESSION',
-    note: 'Ton profil « Quel entrepreneur es-tu ? » arrive à la fin de la session.',
+    titleCompleted: raw.gameOver.titleCompleted as string,
+    titleSunk: raw.gameOver.titleSunk as string,
+    valoLabel: raw.gameOver.valoLabel as string,
+    survived: raw.gameOver.survived as string,
+    dead: (round: number) => t(raw.gameOver.dead, { round }),
+    best: (amount: string, game: number) => t(raw.gameOver.best, { amount, game }),
+    replay: (played: number, max: number) => t(raw.gameOver.replay, { played, max }),
+    download: raw.gameOver.download as string,
+    newSession: raw.gameOver.newSession as string,
+    note: raw.gameOver.note as string,
   },
 } as const;

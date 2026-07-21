@@ -57,6 +57,7 @@ export class GameEngine {
       eliminatedRound: null,
       grid: [],
       opensThisRound: 0,
+      contractsThisRound: 0,
       roundEntryTreasury: this.cfg.STARTING_CAPITAL,
       canStop: false,
       afterSetback: false,
@@ -102,6 +103,7 @@ export class GameEngine {
       p.status = 'active';
       p.grid = this.buildGrid(s.round);
       p.opensThisRound = 0;
+      p.contractsThisRound = 0;
       p.roundEntryTreasury = p.treasury;
       p.canStop = false;
       p.afterSetback = false;
@@ -171,7 +173,8 @@ export class GameEngine {
 
     cell.opened = true;
     const before = p.treasury;
-    const outcome = this.resolveOutcome(cell.type);
+    const outcome = this.resolveOutcome(cell.type, p);
+    if (cell.type === 'CONTRAT') p.contractsThisRound += 1;
     const mysteryAvailable =
       cell.type !== 'MYSTERE' && p.grid.some((c) => !c.opened && c.type === 'MYSTERE');
     const wasAfterSetback = p.afterSetback;
@@ -211,11 +214,17 @@ export class GameEngine {
     return outcome;
   }
 
-  private resolveOutcome(type: EnvelopeType): OpenOutcome {
+  /** Multiplicateur du prochain Contrat pour ce joueur (rang courant sur la courbe, clampé). */
+  contractMult(id: PlayerId): number {
+    const curve = this.cfg.MULT_CURVE;
+    return curve[Math.min(this.state.players[id].contractsThisRound, curve.length - 1)];
+  }
+
+  private resolveOutcome(type: EnvelopeType, p: PlayerState): OpenOutcome {
     const c = this.cfg;
     switch (type) {
       case 'CONTRAT':
-        return { mult: c.CONTRAT_MULT, fatal: false, setback: false };
+        return { mult: this.contractMult(p.id), fatal: false, setback: false };
       case 'URSSAF':
         return { mult: c.URSSAF_MULT, fatal: false, setback: true };
       case 'FAILLITE':

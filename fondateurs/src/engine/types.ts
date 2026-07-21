@@ -40,6 +40,8 @@ export interface PlayerState {
   eliminatedRound: number | null;
   grid: EnvelopeCell[];
   opensThisRound: number;
+  /** Contrats ouverts dans la manche — rang courant sur la MULT_CURVE (§3 avenant v3). */
+  contractsThisRound: number;
   roundEntryTreasury: number;
   /** STOP disponible seulement après ≥1 ouverture non fatale dans la manche (§5.4). */
   canStop: boolean;

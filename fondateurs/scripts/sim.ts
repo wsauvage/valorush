@@ -1,6 +1,6 @@
 // Harnais de simulation §12 — rejoue N parties avec des bots archétypaux en
 // utilisant EXACTEMENT le moteur du jeu (pas de réimplémentation divergente).
-// Oracle de comparaison : sim_entrepreneur_F.py (composition F).
+// Oracle de comparaison : sim_v3_full.py (SOCLE SEUL — les couches v3 arrivent aux lots 2-4).
 //
 // Usage : npm run sim [-- N]
 
@@ -9,10 +9,10 @@ import { GameEngine } from '../src/engine/engine';
 
 // (seuil de confort avant STOP, probabilité de couper ses pertes après une URSSAF)
 const STRATS: Record<string, [number, number]> = {
-  prudent: [1.25, 0.8],
-  equilibre: [1.8, 0.5],
-  offensif: [2.6, 0.25],
-  'casse-cou': [4.0, 0.1],
+  prudent: [1.4, 0.8],
+  equilibre: [2.9, 0.5],
+  offensif: [8.0, 0.25],
+  'casse-cou': [40.0, 0.1],
 };
 
 /** Cadence de décision des bots : 1 s par décision (même hypothèse que l'oracle Python). */
@@ -61,7 +61,7 @@ function playGame(comfort: number, cut: number, seed: number): [PlayerOutcome, P
         if (p.status !== 'eliminated') {
           // stratégie de banque de l'oracle Python : garder un tampon, banquer le reste
           const nextMelt = DEFAULT_CONFIG.MELT_PER_SECOND[s.round + 1] ?? 0;
-          const buffer = nextMelt * 8 + DEFAULT_CONFIG.STARTING_CAPITAL * 0.4;
+          const buffer = nextMelt * 12 + DEFAULT_CONFIG.STARTING_CAPITAL * 0.5;
           const toBank = Math.max(0, p.treasury - buffer);
           if (toBank > 0) engine.adjustPending(p.id, 'bank', toBank);
         }
@@ -92,6 +92,7 @@ console.log(
     'mortM1'.padStart(8) +
     'mortM2'.padStart(8) +
     'mortM3'.padStart(8) +
+    'mortM4'.padStart(8) +
     '%faillite'.padStart(11) +
     '%fonte'.padStart(9) +
     'sc_med'.padStart(9) +
@@ -107,7 +108,7 @@ for (const [name, [comfort, cut]] of Object.entries(STRATS)) {
   }
   const n = outcomes.length;
   const survivors = outcomes.filter((o) => o.alive).length;
-  const deadPerRound = [0, 0, 0];
+  const deadPerRound = [0, 0, 0, 0];
   let faillites = 0;
   let fontes = 0;
   for (const o of outcomes) {
@@ -126,6 +127,7 @@ for (const [name, [comfort, cut]] of Object.entries(STRATS)) {
       `${((100 * deadPerRound[0]) / n).toFixed(1)}%`.padStart(8) +
       `${((100 * deadPerRound[1]) / n).toFixed(1)}%`.padStart(8) +
       `${((100 * deadPerRound[2]) / n).toFixed(1)}%`.padStart(8) +
+      `${((100 * deadPerRound[3]) / n).toFixed(1)}%`.padStart(8) +
       `${deaths ? ((100 * faillites) / deaths).toFixed(0) : '—'}%`.padStart(11) +
       `${deaths ? ((100 * fontes) / deaths).toFixed(0) : '—'}%`.padStart(9) +
       `${quantile(scores, 0.5).toFixed(0)}`.padStart(9) +
@@ -135,5 +137,5 @@ for (const [name, [comfort, cut]] of Object.entries(STRATS)) {
 }
 
 console.log(
-  '\nCible §6 (oracle Python, échelle 10 000 €) : prudent ≈ 68 %, équilibré ≈ 42 %, offensif ≈ 21 %, casse-cou ≈ 8 % ; 96–98 % des morts en Faillite.',
+  '\nCible avenant v3 SOCLE SEUL (sim_v3_full.py) : prudent ≈ 62 %, équilibré ≈ 43 %, offensif ≈ 36 %, casse-cou ≈ 22 % ; sc_med ≈ 33 k / 135 k / 193 k / 807 k.',
 );

@@ -324,14 +324,51 @@ button {
   color: var(--pencil);
 }
 
+/* bandeau multiplicateur (§3 avenant v3) : le × courant en gros, le prochain en écho */
+.mult-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.mult-line.off {
+  visibility: hidden;
+}
+
+.mult-line .m-cur {
+  font-size: 1.05rem;
+  color: var(--pencil);
+}
+
+.mult-line .m-cur b {
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  color: var(--money);
+  vertical-align: -0.08em;
+}
+
+.mult-line .m-next {
+  font-size: 0.95rem;
+  color: var(--pencil);
+  opacity: 0.75;
+}
+
+.mult-line .m-next b {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
 /* ------------------------------------------------------------- grille d'enveloppes */
 
 .grid {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  gap: 0.8rem;
+  grid-template-columns: repeat(var(--cols, 4), 1fr);
+  grid-template-rows: repeat(var(--rows, 4), 1fr);
+  gap: 0.7rem;
   min-height: 0;
 }
 
@@ -417,10 +454,17 @@ button {
 }
 
 .result .lbl {
-  font-size: 0.74rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-align: center;
+}
+
+/* §5 : montant encaissé (arrondi au millier) sous le × d'un Contrat */
+.result .amt {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  line-height: 1;
 }
 
 .result.contrat {
@@ -839,6 +883,59 @@ button {
   color: var(--paper);
   text-shadow: 0 0 50px rgba(255, 226, 170, 0.45);
   animation: cd-punch 0.9s both;
+}
+
+/* page de règles (§6 avenant v3) : même papier que le rapport de fin */
+.rules-card {
+  width: 940px;
+  background: linear-gradient(180deg, var(--paper), var(--paper-2));
+  border-radius: 0.9rem;
+  padding: 2.3rem 2.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+  color: var(--ink);
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.4) inset,
+    0 24px 60px rgba(0, 0, 0, 0.5);
+  animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.rules-card h1 {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  letter-spacing: 0.03em;
+  text-align: center;
+  margin-bottom: 0.4rem;
+}
+
+.rules-card .rule {
+  display: grid;
+  grid-template-columns: 3rem 11.5rem 1fr;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 1.15rem;
+}
+
+.rules-card .rule .r-icon {
+  font-size: 1.9rem;
+  text-align: center;
+}
+
+.rules-card .rule b {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+  font-size: 1.25rem;
+}
+
+.rules-card .rule-line {
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+.rules-card .cta {
+  --p: var(--money); /* .cta est teinté par --p (couleur joueur), absente dans l'overlay */
+  margin: 0.6rem auto 0;
 }
 
 /* fin de partie : rapport papier */

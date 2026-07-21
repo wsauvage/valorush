@@ -34,6 +34,9 @@ for (const s of ALL_SPRITES) {
 const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 const euros = (n: number): string => `${nf.format(Math.max(0, Math.round(n)))} €`;
 const mult = (m: number): string => `×${m.toLocaleString('fr-FR')}`;
+/** Gain affiché arrondi au millier (§3 : le joueur raisonne sur le ×, pas sur les centimes). */
+const eurosRounded = (n: number): string =>
+  euros(Math.abs(n) >= 1000 ? Math.round(n / 1000) * 1000 : n);
 
 // ------------------------------------------------------------- état de session
 
@@ -45,11 +48,12 @@ let bestValuationGame = 0;
 let lobbyReady: [boolean, boolean] = [false, false];
 let lastSignature = '';
 let lastCountdown = -1;
+/** Page de règles (§6 avenant v3) : affichée avant la 1ʳᵉ partie de la session. */
+let rulesOpen = false;
+let rulesSeen = false;
 /** Résultats d'ouverture par joueur/cellule pour re-rendre les cellules déjà ouvertes. */
-let cellResults: [Map<number, { type: string; mult: number }>, Map<number, { type: string; mult: number }>] = [
-  new Map(),
-  new Map(),
-];
+type CellResult = { type: string; mult: number; gain: number };
+let cellResults: [Map<number, CellResult>, Map<number, CellResult>] = [new Map(), new Map()];
 
 function newSeed(): number {
   return (Math.random() * 2 ** 31) | 0;
@@ -89,7 +93,7 @@ const spineBest = document.getElementById('spine-best')!;
 function signature(): string {
   const s = engine.state;
   const ps = s.players.map((p) => `${p.status}:${p.ready}`).join('|');
-  return `${s.phase}|${s.round}|${ps}|${lobbyReady.join()}|${gamesPlayed}`;
+  return `${s.phase}|${s.round}|${ps}|${lobbyReady.join()}|${gamesPlayed}|${rulesOpen}`;
 }
 
 function rebuild(): void {
@@ -114,7 +118,11 @@ function rebuild(): void {
         break;
     }
   }
-  overlay.hidden = !(s.phase === 'COUNTDOWN' || s.phase === 'GAME_OVER');
+  overlay.hidden = !(rulesOpen || s.phase === 'COUNTDOWN' || s.phase === 'GAME_OVER');
+  if (rulesOpen) {
+    overlay.innerHTML = renderRules();
+    return;
+  }
   if (s.phase === 'COUNTDOWN') {
     overlay.innerHTML = `
       <div class="cd">
@@ -144,6 +152,23 @@ function renderLobby(id: PlayerId): string {
         <img src="${ART('coffee-mug')}" alt="" draggable="false">
         <img src="${ART('calculator')}" alt="" draggable="false">
       </div>
+    </div>`;
+}
+
+function renderRules(): string {
+  const items = COPY.rules.items
+    .map(
+      ([icon, name, desc]) =>
+        `<div class="rule"><span class="r-icon">${icon}</span><b>${name}</b><span>${desc}</span></div>`,
+    )
+    .join('');
+  return `
+    <div class="rules-card">
+      <h1>${COPY.rules.title}</h1>
+      ${items}
+      <p class="rule-line">${COPY.rules.melt}</p>
+      <p class="rule-line">${COPY.rules.goal}</p>
+      <button class="cta" data-action="rules-go">${COPY.rules.cta}</button>
     </div>`;
 }
 
@@ -182,7 +207,11 @@ function renderRoundBody(p: PlayerState): string {
       </div>
     </div>
     <div class="coach" data-live="coach-${p.id}"></div>
-    <div class="grid" id="grid-${p.id}">${cells}</div>
+    <div class="mult-line" data-live="multline-${p.id}">
+      <span class="m-cur">${COPY.multLine.current} <b data-live="multcur-${p.id}"></b></span>
+      <span class="m-next">${COPY.multLine.next} <b data-live="multnext-${p.id}"></b></span>
+    </div>
+    <div class="grid" id="grid-${p.id}" style="--rows:${CFG.GRID_ROWS};--cols:${CFG.GRID_COLS}">${cells}</div>
     <button class="stop-btn" data-action="stop" data-p="${p.id}" data-live="stop-${p.id}">${COPY.stopBtn}</button>`;
 }
 
@@ -223,7 +252,9 @@ function renderCell(id: PlayerId, index: number): string {
   }
   const img = sprite ? `<img class="r-img" src="${ART(sprite)}" alt="" draggable="false">` : '';
   const multHtml = big ? `<span class="mult">${big}</span>` : '';
-  return `<div class="env opened"><div class="result ${cls}">${img}${multHtml}<span class="lbl">${lbl}</span></div></div>`;
+  // §5 : sur un gain, afficher le montant encaissé (arrondi au millier)
+  const amtHtml = r.gain > 0 ? `<span class="amt">+${eurosRounded(r.gain)}</span>` : '';
+  return `<div class="env opened"><div class="result ${cls}">${img}${multHtml}${amtHtml}<span class="lbl">${lbl}</span></div></div>`;
 }
 
 function renderVeil(p: PlayerState): string {
@@ -365,6 +396,22 @@ function updateLive(): void {
     if (contrib) contrib.textContent = euros(p.bankContribution);
     const stop = live(`stop-${p.id}`) as HTMLButtonElement | null;
     if (stop) stop.disabled = !(p.status === 'active' && p.canStop);
+    // bandeau multiplicateur (§3) : × du prochain Contrat, et celui d'après
+    const mline = live(`multline-${p.id}`);
+    if (mline) {
+      mline.classList.toggle('off', p.status !== 'active');
+      const curve = CFG.MULT_CURVE;
+      const cur = live(`multcur-${p.id}`);
+      if (cur) {
+        const txt = mult(engine.contractMult(p.id));
+        if (cur.textContent !== txt) cur.textContent = txt;
+      }
+      const next = live(`multnext-${p.id}`);
+      if (next) {
+        const txt = mult(curve[Math.min(p.contractsThisRound + 1, curve.length - 1)]);
+        if (next.textContent !== txt) next.textContent = txt;
+      }
+    }
     const coach = live(`coach-${p.id}`);
     if (coach) {
       let msg = '';
@@ -425,7 +472,11 @@ function consumeEvents(): void {
         cellResults = [new Map(), new Map()];
         break;
       case 'open': {
-        cellResults[e.player].set(e.index, { type: e.type, mult: e.mult });
+        cellResults[e.player].set(e.index, {
+          type: e.type,
+          mult: e.mult,
+          gain: e.treasuryAfter - e.treasuryBefore,
+        });
         const grid = document.getElementById(`grid-${e.player}`);
         if (grid && grid.children[e.index]) {
           const fresh = document.createElement('template');
@@ -504,7 +555,17 @@ app.addEventListener('pointerdown', (ev) => {
     case 'lobby':
       sfx.tap();
       lobbyReady[p] = true;
-      if (lobbyReady[0] && lobbyReady[1]) engine.startGame(now);
+      if (lobbyReady[0] && lobbyReady[1]) {
+        // §6 : page de règles avant la 1ʳᵉ partie de la session, skippée ensuite
+        if (!rulesSeen) rulesOpen = true;
+        else engine.startGame(now);
+      }
+      break;
+    case 'rules-go':
+      sfx.tap();
+      rulesSeen = true;
+      rulesOpen = false;
+      engine.startGame(now);
       break;
     case 'open':
       engine.openEnvelope(p, Number(target.dataset.idx), now);
@@ -546,6 +607,7 @@ app.addEventListener('pointerdown', (ev) => {
       bestValuation = 0;
       bestValuationGame = 0;
       lobbyReady = [false, false];
+      rulesSeen = false; // nouveaux joueurs à la borne → règles re-proposées
       resetGame();
       break;
     case 'download':

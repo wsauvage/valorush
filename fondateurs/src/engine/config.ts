@@ -16,7 +16,9 @@ export interface GameConfig {
   GRID_COLS: number;
   ENVELOPES: number;
 
-  CONTRAT_MULT: number;
+  /** Multiplicateur d'un Contrat selon le rang du Contrat ouvert dans la manche (§3 avenant v3).
+   *  Le rang n'avance que sur les Contrats (sémantique validée par sim_v3_full.py). */
+  MULT_CURVE: number[];
   URSSAF_MULT: number;
 
   FAILLITE_PER_ROUND: number[];
@@ -43,18 +45,18 @@ export interface GameConfig {
 export const DEFAULT_CONFIG: GameConfig = {
   STARTING_CAPITAL: 10000,
   ROUND_SECONDS: 30,
-  ROUNDS: 3,
-  MELT_PER_SECOND: [300, 600, 900],
-  GRID_ROWS: 3,
+  ROUNDS: 4,
+  MELT_PER_SECOND: [250, 400, 550, 700],
+  GRID_ROWS: 4,
   GRID_COLS: 4,
-  ENVELOPES: 12,
+  ENVELOPES: 16,
 
-  CONTRAT_MULT: 1.5,
+  MULT_CURVE: [1.5, 2, 3, 5, 8, 12, 20, 30, 50, 80, 120, 200, 300, 500, 800, 1200],
   URSSAF_MULT: 0.5,
 
-  FAILLITE_PER_ROUND: [1, 1, 1],
-  URSSAF_PER_ROUND: [1, 2, 2],
-  MYSTERY_PER_ROUND: [1, 1, 1],
+  FAILLITE_PER_ROUND: [1, 1, 1, 1],
+  URSSAF_PER_ROUND: [1, 2, 2, 3],
+  MYSTERY_PER_ROUND: [1, 1, 1, 1],
 
   MYSTERY_OUTCOMES: {
     faillite_p: 0.08,

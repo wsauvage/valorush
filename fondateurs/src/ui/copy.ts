@@ -94,6 +94,51 @@ export const COPY = {
     incoming: (name: string, amount: string) => `💚 ${name} te prépare ${amount}…`,
   },
 
+  /** §9 : événements d'assertivité. Boutons volontairement au MÊME poids visuel
+   *  (ne pas biaiser la mesure). La demande est toujours illégitime. */
+  event: {
+    tag: '📨 COUP DUR AU COURRIER',
+    pool: {
+      investisseur: {
+        title: 'L’INVESTISSEUR CAPRICIEUX',
+        pitch: (amount: string) =>
+          `Ton investisseur historique exige un « dividende exceptionnel » pour s’acheter une Porsche. Il réclame ${amount}.`,
+      },
+      tva: {
+        title: 'L’ERREUR DE TVA',
+        pitch: (amount: string) =>
+          `L’administration reconnaît que l’erreur vient d’elle… mais te réclame quand même ${amount}.`,
+      },
+      avis: {
+        title: 'LE CHANTAGE À L’AVIS',
+        pitch: (amount: string) =>
+          `Un client exige ${amount} de « geste commercial », sinon il poste un avis 1 étoile partout.`,
+      },
+      freelance: {
+        title: 'LE FREELANCE QUI SE SERT',
+        pitch: (amount: string) =>
+          `Il n’a livré que la moitié du chantier… et facture la totalité : ${amount}.`,
+      },
+      comptable: {
+        title: 'LE COMPTABLE QUI GONFLE',
+        pitch: (amount: string) =>
+          `Ton comptable a augmenté ses honoraires sans prévenir : ${amount} de plus sur la facture.`,
+      },
+    } as Record<string, { title: string; pitch: (amount: string) => string }>,
+    accept: 'J’ACCEPTE',
+    negotiate: 'JE NÉGOCIE',
+    refuse: 'JE REFUSE',
+    outcomes: {
+      accept: (amount: string) => `Tu paies sans discuter. −${amount}`,
+      negoLow: (amount: string) => `Il lâche du lest : −${amount}`,
+      negoHigh: (amount: string) => `Il ne lâche rien : −${amount}`,
+      refuseOk: 'Il bluffait. Tu ne paies rien.',
+      refuseHit: (amount: string) => `Il se braque : −${amount}`,
+    },
+    waitingMate: '✓ Réglé. On attend ton associé…',
+    deadWait: 'Ton associé gère un coup dur — l’allocation arrive.',
+  },
+
   spine: {
     bank: 'LE COFFRE COMMUN',
     valo: 'VALORISATION',

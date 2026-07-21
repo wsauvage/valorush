@@ -945,6 +945,72 @@ button {
   margin: 0.6rem auto 0;
 }
 
+/* §9 : carte événement d'assertivité — trois réponses au même poids visuel */
+.event-card .ev-tag {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--stamp-red);
+  text-align: center;
+}
+
+.event-card .ev-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: min(30rem, 100%);
+  margin: 0 auto;
+}
+
+.event-card .ev-btn {
+  border: 3px solid var(--ink);
+  border-radius: 0.7rem;
+  background: var(--paper-card);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  letter-spacing: 0.05em;
+  padding: 1.1rem;
+  box-shadow: 0 5px 0 rgba(44, 38, 29, 0.35);
+  transition: transform 0.06s;
+}
+
+.event-card .ev-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 rgba(44, 38, 29, 0.35);
+}
+
+.event-card .ev-outcome {
+  font-family: var(--font-hand);
+  font-size: 1.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.event-card .ev-outcome.hit {
+  color: var(--stamp-red);
+}
+
+.event-card .ev-outcome.ok {
+  color: var(--money);
+}
+
+/* rappel de l'issue §9 dans le panneau d'allocation */
+.panel .ev-recap {
+  font-family: var(--font-hand);
+  font-size: 1.45rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.panel .ev-recap.hit {
+  color: var(--stamp-red);
+}
+
+.panel .ev-recap.ok {
+  color: var(--money);
+}
+
 /* fin de partie : rapport papier */
 .go-card {
   width: 880px;

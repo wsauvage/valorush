@@ -7,6 +7,20 @@ export interface MysteryOutcomes {
   gains: number[];
 }
 
+/** §9 : un événement du pool — la demande (illégitime) en % du solde courant. */
+export interface AssertEvent {
+  key: string;
+  demandPct: number;
+}
+
+export type EventChoice = 'accept' | 'negotiate' | 'refuse';
+
+/** Issue possible d'une réponse : probabilité p, perte = factor × demande (plafonnée). */
+export interface EventOutcome {
+  p: number;
+  factor: number;
+}
+
 export interface GameConfig {
   STARTING_CAPITAL: number;
   ROUND_SECONDS: number; // indicatif (pas de limite dure — décision de design validée)
@@ -40,6 +54,16 @@ export interface GameConfig {
   GIVE_MULTIPLIER: number;
   /** §11 avenant v3 : rendement de la banque commune à chaque passage de trimestre. */
   BANK_YIELD_PCT: number;
+
+  // ---- §9 : événements d'assertivité (fin de T1..T_EVENTS_PER_GAME) ----
+  EVENT_POOL: AssertEvent[];
+  /** Nombre d'événements par partie = manches concernées (fin de T1, T2, T3). */
+  EVENTS_PER_GAME: number;
+  /** Plafond de perte en % du solde — jamais létal, la mort reste le rôle de la Faillite. */
+  EVENT_MAX_CONSEQUENCE_PCT: number;
+  /** Distributions par réponse (perte = factor × demande, plafonnée). À calibrer :
+   *  accept = perte sûre ; negotiate = moyenne, faible variance ; refuse = 0 ou contrecoup. */
+  EVENT_OUTCOMES: Record<EventChoice, EventOutcome[]>;
 
   COUNTDOWN_SECONDS: number;
   /** §7 avenant v3 : pas des sélecteurs Renflouer/Banquer = % du solde courant. */
@@ -86,6 +110,30 @@ export const DEFAULT_CONFIG: GameConfig = {
   SESSION_IDLE_TIMEOUT_SECONDS: 45,
   GIVE_MULTIPLIER: 1.0,
   BANK_YIELD_PCT: 0.1,
+
+  EVENT_POOL: [
+    { key: 'investisseur', demandPct: 0.15 },
+    { key: 'tva', demandPct: 0.12 },
+    { key: 'avis', demandPct: 0.08 },
+    { key: 'freelance', demandPct: 0.12 },
+    { key: 'comptable', demandPct: 0.1 },
+  ],
+  EVENTS_PER_GAME: 3,
+  EVENT_MAX_CONSEQUENCE_PCT: 0.2,
+  // EV ≈ demande × 1 / 0,76 / 0,76 : accepter reste la perte sûre, négocier lâche
+  // souvent du lest, refuser est quitte ou double. Variances 0 < négo < refus.
+  EVENT_OUTCOMES: {
+    accept: [{ p: 1, factor: 1 }],
+    negotiate: [
+      { p: 0.6, factor: 0.6 },
+      { p: 0.4, factor: 1.0 },
+    ],
+    refuse: [
+      { p: 0.55, factor: 0 },
+      { p: 0.25, factor: 1.5 },
+      { p: 0.2, factor: 1.9 },
+    ],
+  },
 
   COUNTDOWN_SECONDS: 3,
   INPUT_INCREMENT_PCT: 0.1,

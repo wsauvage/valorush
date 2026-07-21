@@ -13,6 +13,7 @@ function cfg(): GameConfig {
     FAILLITE_PER_ROUND: [0, 0, 0, 0],
     URSSAF_PER_ROUND: [0, 0, 0, 0],
     MYSTERY_PER_ROUND: [0, 0, 0, 0],
+    EVENTS_PER_GAME: 0, // le rendement s'observe sans la couche §9
   };
 }
 

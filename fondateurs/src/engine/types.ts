@@ -2,7 +2,7 @@
 // Le moteur ne connaît ni le DOM, ni OCEAN, ni les classements : il reçoit
 // { joueurs, config, seed } et émet un GameLog. Rien d'autre.
 
-import type { GameConfig } from './config';
+import type { EventChoice, GameConfig } from './config';
 
 export type PlayerId = 0 | 1;
 
@@ -12,7 +12,7 @@ export type EliminationCause = 'FAILLITE' | 'FONTE';
 
 export type PlayerStatus = 'active' | 'stopped' | 'eliminated';
 
-export type GamePhase = 'LOBBY' | 'COUNTDOWN' | 'ROUND' | 'ROUND_END' | 'GAME_OVER';
+export type GamePhase = 'LOBBY' | 'COUNTDOWN' | 'ROUND' | 'EVENT' | 'ROUND_END' | 'GAME_OVER';
 
 export interface EnvelopeCell {
   type: EnvelopeType;
@@ -51,6 +51,9 @@ export interface PlayerState {
   pendingBank: number;
   pendingGive: number;
   ready: boolean;
+  // Phase EVENT (§9) : l'événement du joueur pour ce trimestre, null si aucun (éliminé).
+  eventKey: string | null;
+  eventAnswered: boolean;
 }
 
 export interface GameState {
@@ -121,6 +124,22 @@ export type GameEvent =
   | { t: 'ready'; ts: number; round: number; player: PlayerId; order: 1 | 2 }
   /** §11 : rendement de la banque commune appliqué au passage de trimestre. */
   | { t: 'bank_yield'; ts: number; round: number; rate: number; bankBefore: number; bankAfter: number }
+  /** §9 : réponse à un événement d'assertivité — le signal E brut. */
+  | {
+      t: 'event_choice';
+      ts: number;
+      round: number;
+      player: PlayerId;
+      eventKey: string;
+      /** Demande illégitime, en % du solde au moment de l'événement. */
+      demandPct: number;
+      choice: EventChoice;
+      /** Perte subie en % du solde (0 si l'adversaire bluffait), déjà plafonnée. */
+      lossPct: number;
+      treasuryBefore: number;
+      treasuryAfter: number;
+      latencyMs: number;
+    }
   | {
       t: 'game_over';
       ts: number;

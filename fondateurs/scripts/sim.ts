@@ -57,6 +57,13 @@ function playGame(opensTarget: number, cut: number, seed: number): [PlayerOutcom
         const idx = p.grid.findIndex((c) => !c.opened);
         if (idx >= 0) engine.openEnvelope(p.id, idx, t);
       }
+    } else if (s.phase === 'EVENT') {
+      // §9 : tempérament neutre — choix uniforme parmi les trois réponses
+      for (const p of s.players) {
+        if (p.eventAnswered || !p.eventKey) continue;
+        const choice = (['accept', 'negotiate', 'refuse'] as const)[Math.floor(rand() * 3)];
+        engine.answerEvent(p.id, choice, t);
+      }
     } else if (s.phase === 'ROUND_END') {
       for (const p of s.players) {
         if (p.ready) continue;
@@ -139,5 +146,5 @@ for (const [name, [opensTarget, cut]] of Object.entries(STRATS)) {
 }
 
 console.log(
-  '\nCible oracle v3b K1 mode « bank » (sim_v3b_entry_mult.py) : survie ≈ 60 / 36 / 18 / 5 % ; sc_med ≈ 24 k / 47 k / 108 k / 0 (p90 casse-cou ≈ 428 k).',
+  '\nCible oracle v3b K1 mode « events » (sim_v3b_entry_mult.py) : survie ≈ 60 / 36 / 18 / 5 % ; sc_med ≈ 18 k / 43 k / 89 k / 0 (p90 casse-cou ≈ 385 k).',
 );

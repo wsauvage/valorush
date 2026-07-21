@@ -10,7 +10,7 @@ import '@fontsource/courier-prime/400.css';
 import '@fontsource/courier-prime/700.css';
 import './style.css';
 
-import { DEFAULT_CONFIG, transferStep } from './engine/config';
+import { DEFAULT_CONFIG, transferStep, type EventChoice } from './engine/config';
 import { GameEngine } from './engine/engine';
 import type { PlayerId, PlayerState } from './engine/types';
 import { sfx, unlockAudio } from './ui/audio';
@@ -53,6 +53,8 @@ let rulesOpen = false;
 let rulesSeen = false;
 /** Intérêts du coffre produits au dernier passage de trimestre (affichés au countdown). */
 let lastYieldGain = 0;
+/** Issue du dernier événement §9 de chaque joueur (feedback sur la carte). */
+let lastEventOutcome: [{ loss: number; text: string } | null, { loss: number; text: string } | null] = [null, null];
 /** Résultats d'ouverture par joueur/cellule pour re-rendre les cellules déjà ouvertes. */
 type CellResult = { type: string; mult: number; gain: number };
 let cellResults: [Map<number, CellResult>, Map<number, CellResult>] = [new Map(), new Map()];
@@ -94,7 +96,7 @@ const spineBest = document.getElementById('spine-best')!;
 
 function signature(): string {
   const s = engine.state;
-  const ps = s.players.map((p) => `${p.status}:${p.ready}`).join('|');
+  const ps = s.players.map((p) => `${p.status}:${p.ready}:${p.eventAnswered}`).join('|');
   return `${s.phase}|${s.round}|${ps}|${lobbyReady.join()}|${gamesPlayed}|${rulesOpen}`;
 }
 
@@ -111,6 +113,9 @@ function rebuild(): void {
         break;
       case 'ROUND':
         half.innerHTML = renderHud(p) + renderRoundBody(p) + renderVeil(p);
+        break;
+      case 'EVENT':
+        half.innerHTML = renderHud(p) + renderEventCard(p);
         break;
       case 'ROUND_END':
         half.innerHTML = renderHud(p) + renderPanel(p);
@@ -289,6 +294,39 @@ function renderVeil(p: PlayerState): string {
   return '';
 }
 
+function renderEventCard(p: PlayerState): string {
+  if (p.status === 'eliminated' || !p.eventKey) {
+    return `
+      <div class="panel">
+        <div class="dead-note">${COPY.panel.deadNote}</div>
+        <p class="summary">${COPY.event.deadWait}</p>
+      </div>`;
+  }
+  const ev = COPY.event.pool[p.eventKey];
+  const demandPct = CFG.EVENT_POOL.find((e) => e.key === p.eventKey)?.demandPct ?? 0;
+  if (!p.eventAnswered) {
+    return `
+      <div class="panel event-card">
+        <div class="ev-tag">${COPY.event.tag}</div>
+        <h2>${ev.title}</h2>
+        <p class="summary">${ev.pitch(`<b>${euros(demandPct * p.treasury)}</b>`)}</p>
+        <div class="ev-choices">
+          <button class="ev-btn" data-action="event" data-p="${p.id}" data-choice="accept">${COPY.event.accept}</button>
+          <button class="ev-btn" data-action="event" data-p="${p.id}" data-choice="negotiate">${COPY.event.negotiate}</button>
+          <button class="ev-btn" data-action="event" data-p="${p.id}" data-choice="refuse">${COPY.event.refuse}</button>
+        </div>
+      </div>`;
+  }
+  const out = lastEventOutcome[p.id];
+  return `
+    <div class="panel event-card">
+      <div class="ev-tag">${COPY.event.tag}</div>
+      <h2>${ev.title}</h2>
+      <p class="ev-outcome ${out && out.loss > 0 ? 'hit' : 'ok'}">${out?.text ?? ''}</p>
+      <div class="waiting-mate">${COPY.event.waitingMate}</div>
+    </div>`;
+}
+
 function renderPanel(p: PlayerState): string {
   const other = engine.state.players[(1 - p.id) as PlayerId];
   const round = engine.state.round;
@@ -310,9 +348,12 @@ function renderPanel(p: PlayerState): string {
   const reviveMode = other.status === 'eliminated';
   // §7 : incrément en % du solde — la trésorerie est figée pendant le panneau
   const step = transferStep(p.treasury, CFG.INPUT_INCREMENT_PCT);
+  // Rappel de l'issue de l'événement §9 : le dernier à répondre ne l'a pas vue en phase EVENT
+  const evOut = lastEventOutcome[p.id];
   return `
     <div class="panel">
       <h2>${COPY.panel.title(round + 1)}</h2>
+      ${evOut ? `<p class="ev-recap ${evOut.loss > 0 ? 'hit' : 'ok'}">📨 ${evOut.text}</p>` : ''}
       <p class="summary">${COPY.panel.summary(`<b>${euros(p.treasury)}</b>`, delta)}</p>
       <div class="transfer">
         <span class="t-label">${COPY.panel.bankLabel} <small>${COPY.panel.bankHint(nf.format(CFG.BANK_YIELD_PCT * 100))}</small></span>
@@ -477,7 +518,26 @@ function consumeEvents(): void {
       case 'round_start':
         cellResults = [new Map(), new Map()];
         lastYieldGain = 0;
+        lastEventOutcome = [null, null];
         break;
+      case 'event_choice': {
+        const loss = e.treasuryBefore - e.treasuryAfter;
+        const amount = euros(loss);
+        const o = COPY.event.outcomes;
+        let text: string;
+        if (e.choice === 'accept') text = o.accept(amount);
+        else if (e.choice === 'negotiate')
+          text = e.lossPct < e.demandPct * 0.99 ? o.negoLow(amount) : o.negoHigh(amount);
+        else text = e.lossPct === 0 ? o.refuseOk : o.refuseHit(amount);
+        lastEventOutcome[e.player] = { loss, text };
+        if (loss > 0) {
+          sfx.stamp();
+          flashTreasury(live(`treasury-${e.player}`), false);
+        } else {
+          sfx.kaChing();
+        }
+        break;
+      }
       case 'bank_yield':
         lastYieldGain = e.bankAfter - e.bankBefore;
         sfx.kaChing();
@@ -586,6 +646,9 @@ app.addEventListener('pointerdown', (ev) => {
       break;
     case 'ready':
       engine.setReady(p, now);
+      break;
+    case 'event':
+      engine.answerEvent(p, target.dataset.choice as EventChoice, now);
       break;
     case 'adj': {
       const kind = target.dataset.kind as 'bank' | 'give';

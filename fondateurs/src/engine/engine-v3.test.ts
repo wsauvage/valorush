@@ -23,7 +23,7 @@ function openNext(engine: GameEngine, type: string, now: number): void {
   engine.openEnvelope(0, idx, now);
 }
 
-/** Config de test : que des Contrats, pas de fonte — pour isoler la courbe de gain. */
+/** Config de test : que des Contrats, pas de fonte ni d'événements — isole la courbe de gain. */
 function allContractsConfig(over: Partial<GameConfig> = {}): GameConfig {
   return {
     ...DEFAULT_CONFIG,
@@ -31,6 +31,7 @@ function allContractsConfig(over: Partial<GameConfig> = {}): GameConfig {
     FAILLITE_PER_ROUND: [0, 0, 0, 0],
     URSSAF_PER_ROUND: [0, 0, 0, 0],
     MYSTERY_PER_ROUND: [0, 0, 0, 0],
+    EVENTS_PER_GAME: 0,
     ...over,
   };
 }

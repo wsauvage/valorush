@@ -2,7 +2,7 @@
 // Le temps est injecté (tick/actions reçoivent `now` en ms) : le même moteur
 // tourne en temps réel dans l'UI et en temps simulé dans le harnais (§12).
 
-import type { GameConfig } from './config';
+import type { EventChoice, GameConfig } from './config';
 import { mulberry32, pick, shuffleInPlace, type Rng } from './rng';
 import type {
   EliminationCause,
@@ -31,6 +31,8 @@ export class GameEngine {
   /** Compteur d'actions dans le panneau de fin de manche (qui agit en premier). */
   private panelActionCount = 0;
   private panelCancellations: [number, number] = [0, 0];
+  /** §9 : séquence d'événements de chaque joueur (tirée au démarrage, un par trimestre T1-T3). */
+  private eventSeq: [string[], string[]] = [[], []];
 
   constructor(cfg: GameConfig, seed: number, names: [string, string]) {
     this.cfg = cfg;
@@ -64,6 +66,8 @@ export class GameEngine {
       pendingBank: 0,
       pendingGive: 0,
       ready: false,
+      eventKey: null,
+      eventAnswered: false,
     };
   }
 
@@ -84,6 +88,12 @@ export class GameEngine {
     if (this.state.phase !== 'LOBBY') return;
     this.startedAt = now;
     this.startedAtEpochMs = Date.now();
+    // §9 : chacun tire sa séquence d'événements (EVENTS_PER_GAME parmi le pool, sans remise)
+    for (const p of this.state.players) {
+      const keys = this.cfg.EVENT_POOL.map((e) => e.key);
+      shuffleInPlace(keys, this.rng);
+      this.eventSeq[p.id] = keys.slice(0, this.cfg.EVENTS_PER_GAME);
+    }
     this.log({ t: 'game_start', ts: 0, seed: this.seed, names: [this.state.players[0].name, this.state.players[1].name] });
     this.beginCountdown(now);
   }
@@ -305,15 +315,77 @@ export class GameEngine {
       this.endGame(now, 'double_elimination');
     } else if (lastRound) {
       this.endGame(now, 'completed');
+    } else if (s.round < this.cfg.EVENTS_PER_GAME) {
+      this.beginEventPhase(now);
     } else {
-      s.phase = 'ROUND_END';
-      this.panelActionCount = 0;
-      this.panelCancellations = [0, 0];
-      for (const p of s.players) {
-        p.pendingBank = 0;
-        p.pendingGive = 0;
-        p.ready = false;
+      this.beginRoundEnd();
+    }
+  }
+
+  // ------------------------------------------------- événements d'assertivité §9
+
+  private beginEventPhase(now: number): void {
+    const s = this.state;
+    s.phase = 'EVENT';
+    for (const p of s.players) {
+      if (p.status === 'eliminated') {
+        p.eventKey = null;
+        p.eventAnswered = true; // pas de solde, pas de demande
+      } else {
+        p.eventKey = this.eventSeq[p.id][s.round] ?? null;
+        p.eventAnswered = p.eventKey === null;
+        this.choiceOfferedAt[p.id] = now;
       }
+    }
+    // Pool trop petit ou séquence vide : personne n'a d'événement → allocation directe.
+    if (s.players.every((p) => p.eventAnswered)) this.beginRoundEnd();
+  }
+
+  answerEvent(id: PlayerId, choice: EventChoice, now: number): void {
+    const s = this.state;
+    const p = s.players[id];
+    if (s.phase !== 'EVENT' || p.eventAnswered || p.eventKey === null) return;
+    const demandPct = this.cfg.EVENT_POOL.find((e) => e.key === p.eventKey)?.demandPct ?? 0;
+    const outcomes = this.cfg.EVENT_OUTCOMES[choice];
+    let r = this.rng();
+    let factor = outcomes[outcomes.length - 1].factor;
+    for (const o of outcomes) {
+      if (r < o.p) {
+        factor = o.factor;
+        break;
+      }
+      r -= o.p;
+    }
+    const lossPct = Math.min(factor * demandPct, this.cfg.EVENT_MAX_CONSEQUENCE_PCT);
+    const before = p.treasury;
+    p.treasury = before * (1 - lossPct);
+    p.eventAnswered = true;
+    this.log({
+      t: 'event_choice',
+      ts: this.rel(now),
+      round: s.round,
+      player: id,
+      eventKey: p.eventKey,
+      demandPct,
+      choice,
+      lossPct,
+      treasuryBefore: before,
+      treasuryAfter: p.treasury,
+      latencyMs: now - this.choiceOfferedAt[id],
+    });
+    if (s.players.every((q) => q.eventAnswered)) this.beginRoundEnd();
+  }
+
+  private beginRoundEnd(): void {
+    const s = this.state;
+    s.phase = 'ROUND_END';
+    this.panelActionCount = 0;
+    this.panelCancellations = [0, 0];
+    for (const p of s.players) {
+      p.pendingBank = 0;
+      p.pendingGive = 0;
+      p.ready = false;
+      p.eventKey = null;
     }
   }
 

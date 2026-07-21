@@ -27,12 +27,18 @@ npm run sim        # harnais de simulation §12 (20 000 parties/profil)
 npm run build      # type-check + build de production dans dist/
 ```
 
-## État du projet (21/07/2026)
+## État du projet (21/07/2026, fin de journée — branche `v2`)
 
-- ✅ **Prototype jouable validé** : boucle complète 2 joueurs (3 manches, 4 types
-  d'enveloppes, fonte, STOP, banque/renflouement/réanimation, rejeu ×3),
-  moteur calibré contre l'oracle Python, log comportemental §9 exporté en JSON.
-- ✅ **DA « Bureau du fondateur »** : 18 sprites générés sur mesure (voir
-  [assets.md](assets.md)), wording centralisé et réécrit (ton Vocaneo).
+- ✅ **V2 jouable : l'avenant v3 est intégralement implémenté**
+  ([`../AVENANT_v3.md`](../AVENANT_v3.md)) : 4 trimestres, grille 4×4,
+  multiplicateur croissant sur l'entrée de trimestre (courbe K1 recalibrée
+  après playtest), événements d'assertivité (E), boutique à paires miroir
+  (A+C), rendement bancaire +10 % (C), Mystère nommés, page de règles,
+  incréments en % du solde. 36 tests moteur (vitest), double harnais de
+  calibration (oracle Python + moteur réel).
+- ✅ **DA « Bureau du fondateur »** : 32 sprites générés sur mesure (voir
+  [assets.md](assets.md)), passe UX « échelle borne » (textes et largeurs).
+- ✅ Git : `main` = V1 figée, `v2` = branche courante. Dernier récap :
+  [sessions/2026-07-21-v3-avenant-complet.md](sessions/2026-07-21-v3-avenant-complet.md).
 - 🔜 Module « app web » (onboarding, profil OCEAN, reveal, classements,
   persistance, RGPD) — voir [roadmap.md](roadmap.md).

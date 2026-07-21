@@ -17,7 +17,9 @@
 ```
 startup/
 ├── CAHIER_DES_CHARGES.md        ← référence produit (ne pas dériver sans décision)
-├── sim_entrepreneur_F.py        ← oracle Python (composition F validée)
+├── sim_entrepreneur_F.py        ← oracle Python V1 (historique)
+├── sim_v3_full.py                ← oracle avenant v3 (courbe composée, obsolète)
+├── sim_v3b_entry_mult.py         ← ORACLE COURANT (× sur l'entrée de trimestre, 4 modes)
 ├── docs/                        ← cette documentation
 └── fondateurs/                  ← l'application
     ├── index.html
@@ -25,6 +27,7 @@ startup/
     │   ├── STYLE.md             ← guide de style (à citer dans chaque prompt)
     │   ├── MANIFEST.md          ← liste canonique des sprites
     │   ├── jobs.json            ← jobs fal de la 1ʳᵉ fournée (rejouable)
+    │   ├── jobs-v3.json         ← jobs fal des 14 sprites v3 (rejouable)
     │   ├── raw/                 ← générations brutes archivées (ancre)
     │   └── cutouts/             ← sorties détourées avant post-traitement
     ├── public/art/              ← sprites finaux (PNG transparents ≤512px) + LICENSES.md
@@ -33,7 +36,8 @@ startup/
     │   └── fetch-art.mjs        ← poll fal → détourage → trim/resize
     └── src/
         ├── engine/              ← MOTEUR PUR (aucun import DOM, temps injecté)
-        │   ├── config.ts        ← TOUS les paramètres §6 (+ COUNTDOWN, TRANSFER_STEP)
+        │   ├── config.ts        ← TOUS les paramètres §6 + avenant v3 (MULT_CURVE, EVENT_*, SHOP_*, …)
+        │   ├── *.test.ts        ← 36 tests moteur (vitest, npm test)
         │   ├── types.ts         ← état, événements, GameLog (le contrat JSON)
         │   ├── rng.ts           ← mulberry32 seedable, shuffle, pick
         │   └── engine.ts        ← classe GameEngine (les règles §5)
@@ -51,6 +55,8 @@ npm run dev          # dev server HMR, http://localhost:5173 (+ IP réseau)
 npm run build        # tsc --noEmit puis vite build → dist/ (statique, offline)
 npm run preview      # sert dist/ pour vérification
 npm run sim          # simulation 20 000 parties/profil (arg : npm run sim -- 60000)
+npm test             # 36 tests moteur (vitest)
+python3 ../sim_v3b_entry_mult.py   # oracle Python (depuis la racine du repo)
 node scripts/fetch-art.mjs art/jobs.json   # pipeline assets (docs/assets.md)
 ```
 
@@ -106,21 +112,24 @@ Règles de conception du moteur :
 
 ## Harnais de simulation (`npm run sim`)
 
-Rejoue N parties avec 4 bots archétypaux (seuil de confort + probabilité de
-couper ses pertes après URSSAF, mêmes définitions que l'oracle Python),
-cadence de décision 1 s, **avec le vrai `GameEngine`**. Résultats de référence
-(N=20 000, à ±0,5 pt) vs oracle §6 :
+Rejoue N parties avec 4 bots archétypaux (**enveloppes visées par manche** +
+probabilité de couper ses pertes après URSSAF — mêmes définitions que l'oracle
+`sim_v3b_entry_mult.py`, la survie ne dépendant que du nombre d'ouvertures),
+cadence de décision 1 s, **avec le vrai `GameEngine`** (événements §9 répondus
+au hasard, boutique achetée dans ~50 % des cas). Résultats de référence
+full-system v3 (N=15 000) vs oracle mode « full » :
 
-| Profil | Survie moteur TS | Cible oracle |
+| Profil (ouvertures/manche) | Survie moteur TS | Cible oracle |
 |---|---|---|
-| prudent | 66 % | ≈68 % |
-| équilibré | 41 % | ≈42 % |
-| offensif | 21 % | ≈21 % |
-| casse-cou | 8 % | ≈8 % |
+| prudent (2) | ≈58 % | ≈60 % |
+| équilibré (4) | ≈37 % | ≈36 % |
+| offensif (6) | ≈21 % | ≈18 % |
+| casse-cou (9) | ≈6 % | ≈5 % |
 
-~90-98 % des morts par Faillite (l'écart léger chez le prudent vient de la
-fonte continue au ms vs pas de 1 s de l'oracle — assumé, plus réaliste).
-**Après tout changement de règle ou de config, relancer la sim et comparer.**
+Les profils risqués font légèrement mieux que l'oracle : il ignore les
+bénéfices réels des items de boutique (les filets sauvent des vies).
+**Après tout changement de règle ou de config : `npm test`, puis relancer
+l'oracle ET la sim, et comparer.**
 
 ## Pièges connus
 

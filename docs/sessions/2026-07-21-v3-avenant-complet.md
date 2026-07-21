@@ -1,9 +1,31 @@
-# Session 21/07/2026 (soir) — Avenant v3, lot 1 : socle 4 trimestres
+# Session 21/07/2026 (soir/nuit) — Avenant v3 : implémentation COMPLÈTE
 
 Récap de session pour reprise à contexte vierge. **Lire d'abord
 `docs/README.md`** puis `AVENANT_v3.md` (racine) : la V3 y est spécifiée en
 delta par rapport au POC validé. Branche de travail : **`v2`** (git initialisé
 cette session ; `main` = V1 figée du prototype).
+
+## TL;DR de fin de session (état livré, validé par William « très bien pour une v2 »)
+
+- **Les 12 points de l'avenant v3 sont implémentés et jouables** (lots 1-4 +
+  §8), avec 2 corrections majeures issues du playtest de William : sémantique
+  du multiplicateur (× sur l'**entrée de trimestre**, courbe K1 plafond ×50)
+  et incréments en % du solde. Détail par lot ci-dessous.
+- **Qualité** : 36 tests moteur vitest (`npm test`), tout paramètre en config,
+  équilibrage validé par double harnais (`sim_v3b_entry_mult.py` = oracle
+  4 modes, `npm run sim` = moteur réel) — concordance full-system.
+- **DA** : 14 nouveaux sprites (32 au total) via le pipeline documenté
+  (`art/jobs-v3.json` rejouable), intégrés partout (événements, boutique,
+  Mystère nommés, règles) + passe UX « échelle borne » (textes, largeurs).
+- **Docs à jour** : `docs/README.md` (état), `docs/gameplay.md` (règles v3),
+  `docs/technique.md` (arbo, harnais, commandes), `art/MANIFEST.md`.
+- **Prochain geste : playtest à deux sur borne**, puis module profil/OCEAN
+  (§14 — les logs contiennent déjà tous les signaux E/A/C/N/O).
+
+---
+
+Le déroulé chronologique complet de la session suit (lots, décisions,
+équilibrages, playtest) :
 
 ## Où on en est
 

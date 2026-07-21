@@ -1,32 +1,47 @@
 # Gameplay — règles implémentées & calibration
 
-Référence : cahier des charges §4-§6. Ce document décrit ce que le **prototype
-actuel** fait réellement, et les écarts restants.
+Référence : cahier des charges §4-§6 **+ `../AVENANT_v3.md`** (intégralement
+implémenté). Ce document décrit ce que le jeu fait réellement (branche `v2`).
 
-## La boucle (implémentée)
+## La boucle (implémentée — v3)
 
-1. **Lobby** : les deux joueurs tapent « ON MONTE LA BOÎTE » → compte à rebours
-   3-2-1 → manche 1. Trésorerie de départ : 10 000 € chacun.
-2. **Manche** : la trésorerie de chaque joueur **actif** fond de 300/600/900 €/s
-   (manches 1/2/3). Pas de limite de temps dure (décision validée : la fonte
-   cale le rythme, `ROUND_SECONDS` reste indicatif).
-3. **Ouvrir une enveloppe** (12 par joueur et par manche, composition §6) :
-   - **Contrat** ×1,5 — la carte de base (9/8/8 par manche) ;
-   - **URSSAF** ×0,5 — survivable (1/2/2) ;
-   - **Faillite** → 0, éliminé pour la manche (1/1/1) ;
-   - **Mystère** (1/1/1) — tirage : 8 % Faillite, 12 % URSSAF, sinon gain parmi
-     [1,4 / 1,6 / 1,8 / 2,0 / 2,2] (espérance globale ×1,5).
+1. **Lobby** : les deux joueurs tapent « ON MONTE LA BOÎTE » → **page de règles**
+   (skippable, re-proposée à chaque nouvelle session de borne) → compte à
+   rebours → trimestre 1. Trésorerie de départ : 10 000 € chacun.
+2. **Trimestre** (4 par partie, T1→T4 = une année) : la trésorerie de chaque
+   joueur **actif** fond de 250/400/550/700 €/s. Pas de limite de temps dure
+   (la fonte cale le rythme, `ROUND_SECONDS` reste indicatif).
+3. **Ouvrir une enveloppe** (16 par joueur et par trimestre, grille 4×4) :
+   - **Contrat** — le n°k de la manche amène la valorisation du trimestre à
+     ×M_k de l'**entrée de trimestre** (`MULT_CURVE` : ×1,5 ×2 ×3 ×5 ×8 …
+     plafond ×50) ; gain additif (M_k − M_{k−1}) × entrée. Le rang n'avance
+     que sur les Contrats. Bandeau « CONTRAT : ×N / Prochaine : ×M » à l'écran.
+   - **URSSAF** ×0,5 — survivable (1/2/2/3 par trimestre) ;
+   - **Faillite** → 0, éliminé pour la manche (1/1/1/1) ;
+   - **Mystère** (1/1/1/1) — tirage d'un **événement nommé** (`MYSTERY_EVENTS`,
+     moyenne ×1,43) : concours ×2 (22 %), presse ×1,8 (22 %), subvention ×1,7
+     (20 %), bug ×1,2 (14 %), mauvais payeur ×0,5 (9 %), prud'hommes ×0,5
+     (9 %), contrôle URSSAF = Faillite (4 % ≈ une carte normale).
 4. **STOP** : disponible seulement après ≥1 ouverture non fatale dans la manche
    (garantit ≥1 signal O/manche, §9.2). STOP gèle la fonte. STOP **forcé** si
    il ne reste que des Faillites certaines.
-5. **Fin de manche** : le panneau n'apparaît que quand **les deux** ont fini.
-   Vivant : Prêt / Renflouer (peut **réanimer** un associé à 0) / Mettre au
-   coffre — montants ajustables par pas de 500 € (+ MAX), annulables jusqu'au
-   Prêt, commités quand les deux sont Prêts. Éliminé : Prêt seulement.
-6. **Report** : trésorerie N+1 = fin de N − banqué − donné + reçu. Jamais de
-   reset à 10 000 entre manches. Banque commune cumulative.
-7. **Fin de partie** : après la manche 3 ou sur double élimination (fin
-   anticipée). Rejeu jusqu'à 3 parties/session, meilleure valorisation retenue.
+5. **Fin de T1-T3, phase ÉVÉNEMENT (§9 avenant — mesure E)** : chaque joueur
+   reçoit sur son écran une demande **illégitime** (3 tirées sur 5 par partie,
+   en % du solde) et répond **Accepter / Négocier / Refuser** ; conséquence
+   aléatoire non anticipable, plafonnée à 20 % du solde, jamais létale
+   (`EVENT_OUTCOMES`). L'issue est rappelée dans le panneau d'allocation.
+6. **Panneau d'allocation** (quand les deux ont fini) : Mettre au coffre
+   (+10 %/trimestre, §11) / Renflouer (peut **réanimer** un associé à 0) /
+   **Boutique** (§10) : un item max ou rien, prix 15 % du solde arrondi au
+   millier, effet le trimestre suivant — Rolex / Séminaire (+15 % sur les
+   gains de Contrats, soi / l'associé, cumulables) et Assurance / Garantie
+   (filet : réanimé du montant payé au lieu d'être éliminé, une fois).
+   Incréments des sélecteurs = 10 % du solde (§7). Éliminé : Prêt seulement.
+7. **Report** : trésorerie N+1 = fin de N − banqué − donné − boutique + reçu ;
+   banque commune ×1,10 à chaque passage (intérêts répartis au pro-rata des
+   contributions). Jamais de reset à 10 000 entre trimestres.
+8. **Fin de partie** : après T4 ou sur double élimination. Rejeu jusqu'à
+   3 parties/session, meilleure valorisation retenue.
 
 ## Les deux scores (affichés en permanence)
 
@@ -43,10 +58,17 @@ Chaque événement du `GameLog` porte un timestamp ms. En particulier :
 
 - `open` : latence de décision (depuis l'offre du choix), « une Mystère était
   disponible et non choisie » (signal O), « ouverture après un revers »
-  (= chasser, signal N), n° d'ouverture dans la manche (risk_push).
+  (= chasser, signal N), n° d'ouverture dans la manche (risk_push),
+  `mysteryKey` (événement nommé tiré).
 - `stop` : latence, forcé ou non, après revers ou non (= couper ses pertes).
 - `transfer` : bank/give, montant, **réanimation**, ordre d'action
   (coop_initiative), nombre d'annulations.
+- `event_choice` (§9 avenant) : événement, demande %, choix
+  accepter/négocier/refuser, perte subie, latence — **le signal E brut**.
+- `shop_buy` : item, prix, **bénéficiaire** (soi/l'associé — signal A pur) ;
+  `shop_save` : filet déclenché. ⚠️ Rolex/Séminaire faussent le risk_push du
+  trimestre suivant → corriger dans le mapping (§10 avenant).
+- `bank_yield` : intérêts du coffre (taux, avant/après).
 - `eliminated` : cause (FAILLITE/FONTE) ; `ready` : ordre des deux joueurs.
 
 Les métriques dérivées §9.2 (risk_push, loss_reaction, bank_ratio, give_ratio,
@@ -55,10 +77,16 @@ log uniquement**.
 
 ## Configuration (`src/engine/config.ts`)
 
-Tous les paramètres §6 y sont, plus deux ajouts UI :
-`COUNTDOWN_SECONDS` (3) et `TRANSFER_STEP` (500 €). Toute retouche d'équilibrage
-se fait là, puis se **valide par `npm run sim`** (cibles : survie 68/42/21/8 %,
-morts ~96 % Faillite, EV 1ᵉʳ open ≈ 1,29/1,21/1,21).
+Tous les paramètres §6 + avenant v3 y sont : `MULT_CURVE`, `MYSTERY_EVENTS`,
+`EVENT_*` (pool, distributions, plafond), `SHOP_*` (prix, bonus),
+`BANK_YIELD_PCT`, `INPUT_INCREMENT_PCT`, `COUNTDOWN_SECONDS`. Toute retouche
+d'équilibrage se fait là, puis se **valide** par les deux harnais :
+`python3 sim_v3b_entry_mult.py` (oracle, racine du repo) et `npm run sim`
+(moteur réel). Cibles full-system : survie ≈ 60/36/18/5 % pour 2/4/6/9
+ouvertures par manche, sc_med ≈ 15 k/39 k/78 k, p90 casse-cou ≈ 350-400 k.
+La survie ne dépend **que** du nombre d'ouvertures (Faillite fixe 1/16) ;
+la courbe ne règle que la magnitude des gains. Tests moteur : `npm test`
+(36 tests vitest).
 
 ## Écarts restants vs cahier des charges (assumés à ce stade)
 

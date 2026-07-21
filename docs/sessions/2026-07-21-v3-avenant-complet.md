@@ -178,6 +178,18 @@ William a testé et trouvé deux problèmes, corrigés dans la foulée :
   les cartes boutique (emoji supprimés), sprite de l'événement nommé sur la
   carte-résultat Mystère, icônes sprites sur la page de règles.
 
+## Suspicion de bug playtest (21/07 tard) — statut : probablement le filet §10
+
+William a vu une partie continuer après une faillite alors que l'autre
+joueur était déjà mort (T3). **Le moteur est hors de cause** : 2 tests de
+repro (`double-elim.test.ts`) prouvent que la double élimination termine
+bien la partie, y compris avec un mort plus ancien. Seul chemin possible :
+un **filet Assurance/Garantie** acheté le trimestre d'avant (réanimation =
+comportement spécifié) dont le feedback était invisible → corrigé par un
+message de sauvetage en gros (coach vert, 5 s). William ne se souvient pas
+s'il avait acheté un filet ; **si ça se reproduit : finir la partie et
+exporter le LOG JSON** (les `shop_buy`/`shop_save` trancheront).
+
 ## Prochains gestes
 
 - Playtest complet à deux sur borne (tous les mécanismes v3 sont en place).

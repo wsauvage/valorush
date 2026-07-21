@@ -10,7 +10,7 @@ import '@fontsource/courier-prime/400.css';
 import '@fontsource/courier-prime/700.css';
 import './style.css';
 
-import { DEFAULT_CONFIG } from './engine/config';
+import { DEFAULT_CONFIG, transferStep } from './engine/config';
 import { GameEngine } from './engine/engine';
 import type { PlayerId, PlayerState } from './engine/types';
 import { sfx, unlockAudio } from './ui/audio';
@@ -304,6 +304,8 @@ function renderPanel(p: PlayerState): string {
   const gain = p.treasury - p.roundEntryTreasury;
   const delta = `${gain >= 0 ? '+' : '−'}${euros(Math.abs(gain))}`;
   const reviveMode = other.status === 'eliminated';
+  // §7 : incrément en % du solde — la trésorerie est figée pendant le panneau
+  const step = transferStep(p.treasury, CFG.INPUT_INCREMENT_PCT);
   return `
     <div class="panel">
       <h2>${COPY.panel.title(round + 1)}</h2>
@@ -311,18 +313,18 @@ function renderPanel(p: PlayerState): string {
       <div class="transfer">
         <span class="t-label">${COPY.panel.bankLabel} <small>${COPY.panel.bankHint}</small></span>
         <div class="stepper">
-          <button data-action="adj" data-p="${p.id}" data-kind="bank" data-delta="-${CFG.TRANSFER_STEP}">−</button>
+          <button data-action="adj" data-p="${p.id}" data-kind="bank" data-delta="-${step}">−</button>
           <span class="val" data-live="pbank-${p.id}"></span>
-          <button data-action="adj" data-p="${p.id}" data-kind="bank" data-delta="${CFG.TRANSFER_STEP}">+</button>
+          <button data-action="adj" data-p="${p.id}" data-kind="bank" data-delta="${step}">+</button>
           <button class="max" data-action="adjmax" data-p="${p.id}" data-kind="bank">MAX</button>
         </div>
       </div>
       <div class="transfer${reviveMode ? ' revive' : ''}">
         <span class="t-label">${reviveMode ? COPY.panel.reviveLabel(other.name) : COPY.panel.giveLabel(other.name)}</span>
         <div class="stepper">
-          <button data-action="adj" data-p="${p.id}" data-kind="give" data-delta="-${CFG.TRANSFER_STEP}">−</button>
+          <button data-action="adj" data-p="${p.id}" data-kind="give" data-delta="-${step}">−</button>
           <span class="val" data-live="pgive-${p.id}"></span>
-          <button data-action="adj" data-p="${p.id}" data-kind="give" data-delta="${CFG.TRANSFER_STEP}">+</button>
+          <button data-action="adj" data-p="${p.id}" data-kind="give" data-delta="${step}">+</button>
           <button class="max" data-action="adjmax" data-p="${p.id}" data-kind="give">MAX</button>
         </div>
       </div>

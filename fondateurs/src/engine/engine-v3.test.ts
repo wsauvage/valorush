@@ -47,9 +47,9 @@ describe('config v3 (§13)', () => {
     expect(DEFAULT_CONFIG.MYSTERY_PER_ROUND).toEqual([1, 1, 1, 1]);
   });
 
-  test('courbe de multiplicateurs du §13, 16 valeurs', () => {
+  test('courbe de multiplicateurs K1 (plafond ×50, recalibrée playtest — sim_v3b_entry_mult.py)', () => {
     expect(DEFAULT_CONFIG.MULT_CURVE).toEqual([
-      1.5, 2, 3, 5, 8, 12, 20, 30, 50, 80, 120, 200, 300, 500, 800, 1200,
+      1.5, 2, 3, 5, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 50,
     ]);
   });
 });
@@ -90,42 +90,44 @@ describe('grille (§2)', () => {
   });
 });
 
-describe('multiplicateur croissant (§3)', () => {
-  test('les Contrats successifs appliquent la courbe : ×1,5 puis ×2 puis ×3', () => {
+describe('multiplicateur croissant (§3, sémantique « valorisation du trimestre »)', () => {
+  // Le ×M du contrat n°k est indexé sur l'ENTRÉE de trimestre : le gain d'un
+  // contrat vaut (M_k − M_{k−1}) × entrée. Décision playtest 21/07 : le composé
+  // du §13 explosait (×360 en 5 contrats).
+
+  test('les Contrats amènent la trésorerie à ×M de l’entrée : 15 000, 20 000, 30 000', () => {
     const { engine, now } = startedEngine(allContractsConfig());
     const p = engine.state.players[0];
-    const start = p.treasury;
-    openNext(engine, 'CONTRAT', now);
-    expect(p.treasury).toBeCloseTo(start * 1.5);
-    openNext(engine, 'CONTRAT', now);
-    expect(p.treasury).toBeCloseTo(start * 1.5 * 2);
-    openNext(engine, 'CONTRAT', now);
-    expect(p.treasury).toBeCloseTo(start * 1.5 * 2 * 3);
+    openNext(engine, 'CONTRAT', now); // ×1,5 → +0,5 × entrée
+    expect(p.treasury).toBeCloseTo(15000);
+    openNext(engine, 'CONTRAT', now); // ×2 → +0,5 × entrée
+    expect(p.treasury).toBeCloseTo(20000);
+    openNext(engine, 'CONTRAT', now); // ×3 → +1 × entrée
+    expect(p.treasury).toBeCloseTo(30000);
   });
 
-  test('une URSSAF ne fait pas avancer le rang (sémantique oracle)', () => {
+  test('une URSSAF divise la caisse mais ne casse ni le rang ni les gains suivants', () => {
     const cfg = allContractsConfig({ URSSAF_PER_ROUND: [1, 1, 1, 1] });
     const { engine, now } = startedEngine(cfg);
     const p = engine.state.players[0];
-    const start = p.treasury;
-    openNext(engine, 'CONTRAT', now); // rang 1 : ×1,5
-    openNext(engine, 'URSSAF', now); // ×0,5 — rang inchangé
-    openNext(engine, 'CONTRAT', now); // rang 2 : ×2
-    expect(p.treasury).toBeCloseTo(start * 1.5 * 0.5 * 2);
+    openNext(engine, 'CONTRAT', now); // 15 000
+    openNext(engine, 'URSSAF', now); // ÷2 → 7 500
+    expect(p.treasury).toBeCloseTo(7500);
+    openNext(engine, 'CONTRAT', now); // rang 2 : +(2−1,5) × 10 000 = +5 000
+    expect(p.treasury).toBeCloseTo(12500);
   });
 
-  test('au-delà de la courbe : clamp sur la dernière valeur', () => {
+  test('au-delà de la courbe : le dernier palier de gain se répète', () => {
     const cfg = allContractsConfig({ MULT_CURVE: [1.5, 2] });
     const { engine, now } = startedEngine(cfg);
     const p = engine.state.players[0];
-    const start = p.treasury;
-    openNext(engine, 'CONTRAT', now);
-    openNext(engine, 'CONTRAT', now);
-    openNext(engine, 'CONTRAT', now); // courbe épuisée → reste ×2
-    expect(p.treasury).toBeCloseTo(start * 1.5 * 2 * 2);
+    openNext(engine, 'CONTRAT', now); // 15 000
+    openNext(engine, 'CONTRAT', now); // 20 000
+    openNext(engine, 'CONTRAT', now); // delta répété (+5 000) → 25 000
+    expect(p.treasury).toBeCloseTo(25000);
   });
 
-  test('le rang repart à 1 à chaque manche', () => {
+  test('le rang et l’entrée repartent à chaque trimestre', () => {
     const { engine, now } = startedEngine(allContractsConfig());
     for (const p of engine.state.players) {
       const idx = p.grid.findIndex((c) => !c.opened && c.type === 'CONTRAT');
@@ -138,12 +140,12 @@ describe('multiplicateur croissant (§3)', () => {
     engine.tick(t2);
     expect(engine.state.round).toBe(1);
     const p = engine.state.players[0];
-    const entry = p.treasury;
-    openNext(engine, 'CONTRAT', t2);
-    expect(p.treasury).toBeCloseTo(entry * 1.5); // et non ×2
+    const entry = p.treasury; // 15 000
+    openNext(engine, 'CONTRAT', t2); // rang 1 : +0,5 × nouvelle entrée
+    expect(p.treasury).toBeCloseTo(entry * 1.5);
   });
 
-  test("l'événement open loggue le multiplicateur appliqué", () => {
+  test("l'événement open loggue le ×M cumulé (celui qu'on affiche)", () => {
     const { engine, now } = startedEngine(allContractsConfig());
     openNext(engine, 'CONTRAT', now);
     openNext(engine, 'CONTRAT', now);

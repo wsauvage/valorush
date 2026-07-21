@@ -174,12 +174,19 @@ export class GameEngine {
     cell.opened = true;
     const before = p.treasury;
     const outcome = this.resolveOutcome(cell.type, p);
-    if (cell.type === 'CONTRAT') p.contractsThisRound += 1;
     const mysteryAvailable =
       cell.type !== 'MYSTERE' && p.grid.some((c) => !c.opened && c.type === 'MYSTERE');
     const wasAfterSetback = p.afterSetback;
 
-    p.treasury = before * outcome.mult;
+    if (cell.type === 'CONTRAT') {
+      // §3 (décision playtest 21/07) : le contrat n°k amène la valorisation du
+      // trimestre vers ×M_k de l'ENTRÉE — gain additif (M_k − M_{k−1}) × entrée,
+      // pas de composition sur la trésorerie courante (elle explosait).
+      p.treasury = before + this.contractDelta(p.contractsThisRound) * p.roundEntryTreasury;
+      p.contractsThisRound += 1;
+    } else {
+      p.treasury = before * outcome.mult;
+    }
     p.opensThisRound += 1;
 
     this.log({
@@ -214,10 +221,18 @@ export class GameEngine {
     return outcome;
   }
 
-  /** Multiplicateur du prochain Contrat pour ce joueur (rang courant sur la courbe, clampé). */
+  /** ×M (vs entrée de trimestre) atteint par le prochain Contrat — affichage et log. */
   contractMult(id: PlayerId): number {
     const curve = this.cfg.MULT_CURVE;
     return curve[Math.min(this.state.players[id].contractsThisRound, curve.length - 1)];
+  }
+
+  /** Gain du contrat de rang k (0-based), en multiples de l'entrée de trimestre :
+   *  M_k − M_{k−1} (avec M_{−1} = 1) ; au-delà de la courbe, le dernier palier se répète. */
+  private contractDelta(k: number): number {
+    const c = this.cfg.MULT_CURVE;
+    if (k < c.length) return c[k] - (k === 0 ? 1 : c[k - 1]);
+    return c.length >= 2 ? c[c.length - 1] - c[c.length - 2] : c[0] - 1;
   }
 
   private resolveOutcome(type: EnvelopeType, p: PlayerState): OpenOutcome {

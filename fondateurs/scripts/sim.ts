@@ -1,18 +1,21 @@
 // Harnais de simulation §12 — rejoue N parties avec des bots archétypaux en
 // utilisant EXACTEMENT le moteur du jeu (pas de réimplémentation divergente).
-// Oracle de comparaison : sim_v3_full.py (SOCLE SEUL — les couches v3 arrivent aux lots 2-4).
+// Oracle de comparaison : sim_v3b_entry_mult.py (multiplicateur sur l'entrée de
+// trimestre ; couches v3 non simulées ici — lots 2-4).
 //
 // Usage : npm run sim [-- N]
 
 import { DEFAULT_CONFIG } from '../src/engine/config';
 import { GameEngine } from '../src/engine/engine';
 
-// (seuil de confort avant STOP, probabilité de couper ses pertes après une URSSAF)
+// (enveloppes visées par manche, probabilité de couper ses pertes après une URSSAF).
+// La survie ne dépend que du nombre d'ouvertures (Faillite fixe 1/16) : c'est le
+// bon invariant comportemental depuis la sémantique « entrée de trimestre ».
 const STRATS: Record<string, [number, number]> = {
-  prudent: [1.4, 0.8],
-  equilibre: [2.9, 0.5],
-  offensif: [8.0, 0.25],
-  'casse-cou': [40.0, 0.1],
+  prudent: [2, 0.8],
+  equilibre: [4, 0.5],
+  offensif: [6, 0.25],
+  'casse-cou': [9, 0.1],
 };
 
 /** Cadence de décision des bots : 1 s par décision (même hypothèse que l'oracle Python). */
@@ -25,7 +28,7 @@ interface PlayerOutcome {
   score: number;
 }
 
-function playGame(comfort: number, cut: number, seed: number): [PlayerOutcome, PlayerOutcome] {
+function playGame(opensTarget: number, cut: number, seed: number): [PlayerOutcome, PlayerOutcome] {
   const engine = new GameEngine(DEFAULT_CONFIG, seed, ['A', 'B']);
   let t = 0;
   engine.startGame(t);
@@ -42,13 +45,12 @@ function playGame(comfort: number, cut: number, seed: number): [PlayerOutcome, P
     if (s.phase === 'ROUND') {
       for (const p of s.players) {
         if (p.status !== 'active') continue;
-        const target = comfort * p.roundEntryTreasury;
         // après un revers : couper ses pertes avec probabilité `cut`
         if (p.afterSetback && p.canStop && rand() < cut) {
           engine.stop(p.id, t);
           continue;
         }
-        if (p.treasury >= target && p.canStop) {
+        if (p.opensThisRound >= opensTarget && p.canStop) {
           engine.stop(p.id, t);
           continue;
         }
@@ -100,10 +102,10 @@ console.log(
     'sc_p90'.padStart(9),
 );
 
-for (const [name, [comfort, cut]] of Object.entries(STRATS)) {
+for (const [name, [opensTarget, cut]] of Object.entries(STRATS)) {
   const outcomes: PlayerOutcome[] = [];
   for (let i = 0; i < N; i++) {
-    const [a, b] = playGame(comfort, cut, (Math.random() * 2 ** 31) | 0);
+    const [a, b] = playGame(opensTarget, cut, (Math.random() * 2 ** 31) | 0);
     outcomes.push(a, b);
   }
   const n = outcomes.length;
@@ -137,5 +139,5 @@ for (const [name, [comfort, cut]] of Object.entries(STRATS)) {
 }
 
 console.log(
-  '\nCible avenant v3 SOCLE SEUL (sim_v3_full.py) : prudent ≈ 62 %, équilibré ≈ 43 %, offensif ≈ 36 %, casse-cou ≈ 22 % ; sc_med ≈ 33 k / 135 k / 193 k / 807 k.',
+  '\nCible oracle v3b K1 sans couches (sim_v3b_entry_mult.py) : survie ≈ 60 / 36 / 18 / 5 % ; sc_med ≈ 15 k / 38 k / 78 k / 0 (p90 casse-cou ≈ 356 k).',
 );

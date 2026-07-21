@@ -16,8 +16,9 @@ export interface GameConfig {
   GRID_COLS: number;
   ENVELOPES: number;
 
-  /** Multiplicateur d'un Contrat selon le rang du Contrat ouvert dans la manche (§3 avenant v3).
-   *  Le rang n'avance que sur les Contrats (sémantique validée par sim_v3_full.py). */
+  /** §3 avenant v3, sémantique révisée au playtest du 21/07 : M_k = valorisation du trimestre
+   *  (vs trésorerie d'ENTRÉE) atteinte par le k-ième Contrat de la manche. Le gain d'un contrat
+   *  vaut (M_k − M_{k−1}) × entrée ; le rang n'avance que sur les Contrats. */
   MULT_CURVE: number[];
   URSSAF_MULT: number;
 
@@ -39,7 +40,13 @@ export interface GameConfig {
   GIVE_MULTIPLIER: number;
 
   COUNTDOWN_SECONDS: number;
-  TRANSFER_STEP: number; // pas des sélecteurs Renflouer/Banquer (UI)
+  /** §7 avenant v3 : pas des sélecteurs Renflouer/Banquer = % du solde courant. */
+  INPUT_INCREMENT_PCT: number;
+}
+
+/** Pas d'incrément d'un sélecteur (§7) : % du solde, arrondi à la centaine, plancher 100 €. */
+export function transferStep(treasury: number, pct: number): number {
+  return Math.max(100, Math.round((treasury * pct) / 100) * 100);
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -51,7 +58,9 @@ export const DEFAULT_CONFIG: GameConfig = {
   GRID_COLS: 4,
   ENVELOPES: 16,
 
-  MULT_CURVE: [1.5, 2, 3, 5, 8, 12, 20, 30, 50, 80, 120, 200, 300, 500, 800, 1200],
+  // Courbe K1 « plafond ×50 » (recalibrée playtest 21/07, oracle sim_v3b_entry_mult.py).
+  // ×M = valorisation du trimestre vs entrée ; la courbe §13 d'origine, composée, explosait.
+  MULT_CURVE: [1.5, 2, 3, 5, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 50],
   URSSAF_MULT: 0.5,
 
   FAILLITE_PER_ROUND: [1, 1, 1, 1],
@@ -76,5 +85,5 @@ export const DEFAULT_CONFIG: GameConfig = {
   GIVE_MULTIPLIER: 1.0,
 
   COUNTDOWN_SECONDS: 3,
-  TRANSFER_STEP: 500,
+  INPUT_INCREMENT_PCT: 0.1,
 };

@@ -126,6 +126,15 @@ export const COPY = {
     incoming: (name: string, amount: string) => `💚 ${name} te prépare ${amount}…`,
   },
 
+  /** §10 : le filet (Assurance/Garantie) vient de sauver le joueur — à afficher en GROS,
+   *  sinon une faillite qui continue ressemble à un bug (retour playtest 21/07). */
+  shopSave: {
+    fromFaillite: (amount: string) =>
+      `🛟 SAUVÉ ! Ton filet t’évite la faillite — réanimé à ${amount}.`,
+    fromMelt: (amount: string) =>
+      `🛟 SAUVÉ ! Ton filet éponge les charges — réanimé à ${amount}.`,
+  },
+
   /** §9 : événements d'assertivité. Boutons volontairement au MÊME poids visuel
    *  (ne pas biaiser la mesure). La demande est toujours illégitime. */
   event: {

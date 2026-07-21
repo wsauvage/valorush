@@ -87,6 +87,8 @@ let rulesSeen = false;
 let lastYieldGain = 0;
 /** Issue du dernier événement §9 de chaque joueur (feedback sur la carte). */
 let lastEventOutcome: [{ loss: number; text: string } | null, { loss: number; text: string } | null] = [null, null];
+/** Filet §10 déclenché : message de sauvetage affiché en gros pendant quelques secondes. */
+let savedNote: [{ text: string; until: number } | null, { text: string; until: number } | null] = [null, null];
 /** Résultats d'ouverture par joueur/cellule pour re-rendre les cellules déjà ouvertes. */
 type CellResult = { type: string; mult: number; gain: number; mysteryKey?: string };
 let cellResults: [Map<number, CellResult>, Map<number, CellResult>] = [new Map(), new Map()];
@@ -533,12 +535,18 @@ function updateLive(): void {
     const coach = live(`coach-${p.id}`);
     if (coach) {
       let msg = '';
-      if (p.status === 'active') {
+      let saved = false;
+      const note = savedNote[p.id];
+      if (note && performance.now() < note.until && p.status === 'active') {
+        msg = note.text; // §10 : le sauvetage par le filet prime sur tout
+        saved = true;
+      } else if (p.status === 'active') {
         if (p.opensThisRound === 0) msg = COPY.coach.firstOpen;
         else if (p.afterSetback) msg = COPY.coach.afterSetback;
         else msg = COPY.coach.cruising;
       }
       if (coach.textContent !== msg) coach.textContent = msg;
+      coach.classList.toggle('saved', saved);
     }
     // panneau — boutique §10 : sélection et accessibilité en direct
     if (s.phase === 'ROUND_END' && p.status !== 'eliminated') {
@@ -600,6 +608,7 @@ function consumeEvents(): void {
         cellResults = [new Map(), new Map()];
         lastYieldGain = 0;
         lastEventOutcome = [null, null];
+        savedNote = [null, null];
         break;
       case 'event_choice': {
         const loss = e.treasuryBefore - e.treasuryAfter;
@@ -623,10 +632,13 @@ function consumeEvents(): void {
         lastYieldGain = e.bankAfter - e.bankBefore;
         sfx.kaChing();
         break;
-      case 'shop_save':
+      case 'shop_save': {
         sfx.revive();
         flashTreasury(live(`treasury-${e.player}`), true);
+        const label = e.cause === 'FAILLITE' ? COPY.shopSave.fromFaillite : COPY.shopSave.fromMelt;
+        savedNote[e.player] = { text: label(euros(e.amount)), until: performance.now() + 5000 };
         break;
+      }
       case 'open': {
         cellResults[e.player].set(e.index, {
           type: e.type,

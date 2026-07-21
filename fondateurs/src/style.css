@@ -324,6 +324,13 @@ button {
   color: var(--pencil);
 }
 
+/* §10 : sauvetage par le filet — doit sauter aux yeux (sinon on croit à un bug) */
+.coach.saved {
+  color: var(--money);
+  font-size: 2.1rem;
+  animation: pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
 /* bandeau multiplicateur (§3 avenant v3) : le × courant en gros, le prochain en écho */
 .mult-line {
   display: flex;

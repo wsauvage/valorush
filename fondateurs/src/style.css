@@ -925,8 +925,11 @@ button {
 }
 
 .rules-card .rule .r-icon {
-  font-size: 1.9rem;
-  text-align: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  object-fit: contain;
+  justify-self: center;
+  filter: drop-shadow(0 3px 4px rgba(43, 30, 14, 0.25));
 }
 
 .rules-card .rule b {
@@ -952,6 +955,14 @@ button {
   letter-spacing: 0.16em;
   color: var(--stamp-red);
   text-align: center;
+}
+
+.event-card .ev-img {
+  height: 130px;
+  object-fit: contain;
+  margin: 0 auto;
+  filter: drop-shadow(0 8px 10px rgba(43, 30, 14, 0.35));
+  animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
 .event-card .ev-choices {
@@ -1015,16 +1026,30 @@ button {
 
 .shop-item {
   display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  align-items: flex-start;
+  flex-direction: row;
+  gap: 0.6rem;
+  align-items: center;
   text-align: left;
   border: 2px solid rgba(44, 38, 29, 0.4);
   border-radius: 0.6rem;
   background: var(--paper-card);
   color: var(--ink);
-  padding: 0.55rem 0.7rem;
+  padding: 0.45rem 0.6rem;
   font-size: 0.95rem;
+}
+
+.shop-item > img {
+  width: 2.7rem;
+  height: 2.7rem;
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(0 3px 4px rgba(43, 30, 14, 0.25));
+}
+
+.shop-item-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
 }
 
 .shop-item b {

@@ -25,7 +25,39 @@ const ALL_SPRITES = [
   'stamp-imprint', 'explosion-cartoon', 'paper-crumpled', 'banknotes-bundle', 'coins-stack',
   'rubber-stamp-tool', 'safe', 'postit-yellow', 'folder-kraft', 'trophy', 'desk-plant',
   'coffee-mug', 'calculator', 'lightbulb',
+  // v3 : événements §9, boutique §10, Mystère nommés §8
+  'porsche-toy', 'letter-official', 'star-cracked', 'wall-half',
+  'rolex-watch', 'flipchart', 'shield', 'lifebuoy',
+  'newspaper', 'giftbox', 'bug-cartoon', 'wallet-empty', 'justice-scale', 'siren-alarm',
 ];
+
+/** §9 : illustration de chaque événement d'assertivité. */
+const EVENT_ART: Record<string, string> = {
+  investisseur: 'porsche-toy',
+  tva: 'letter-official',
+  avis: 'star-cracked',
+  freelance: 'wall-half',
+  comptable: 'calculator',
+};
+
+/** §10 : sprite de chaque item de boutique. */
+const SHOP_ART: Record<ShopItem, string> = {
+  rolex: 'rolex-watch',
+  seminaire: 'flipchart',
+  assurance: 'shield',
+  garantie: 'lifebuoy',
+};
+
+/** §8 : sprite de chaque événement Mystère nommé. */
+const MYSTERY_ART: Record<string, string> = {
+  concours: 'trophy',
+  presse: 'newspaper',
+  subvention: 'giftbox',
+  bug: 'bug-cartoon',
+  payeur: 'wallet-empty',
+  prudhommes: 'justice-scale',
+  controle: 'siren-alarm',
+};
 for (const s of ALL_SPRITES) {
   const img = new Image();
   img.src = ART(s);
@@ -166,8 +198,8 @@ function renderLobby(id: PlayerId): string {
 function renderRules(): string {
   const items = COPY.rules.items
     .map(
-      ([icon, name, desc]) =>
-        `<div class="rule"><span class="r-icon">${icon}</span><b>${name}</b><span>${desc}</span></div>`,
+      ([sprite, name, desc]) =>
+        `<div class="rule"><img class="r-icon" src="${ART(sprite)}" alt="" draggable="false"><b>${name}</b><span>${desc}</span></div>`,
     )
     .join('');
   return `
@@ -238,21 +270,22 @@ function renderCell(id: PlayerId, index: number): string {
   let sprite = '';
   let big = '';
   let lbl = '';
-  // §8 : une Mystère affiche le NOM de l'événement tiré (repli sur les libellés génériques)
+  // §8 : une Mystère affiche le NOM et le sprite de l'événement tiré (repli générique)
   const mysteryName = r.type === 'MYSTERE' ? (r.mysteryKey && COPY.mystery[r.mysteryKey]) : undefined;
+  const mysterySprite = r.mysteryKey ? MYSTERY_ART[r.mysteryKey] : undefined;
   if (r.mult === 0) {
     cls = 'faillite';
-    sprite = 'explosion-cartoon';
+    sprite = r.type === 'MYSTERE' ? (mysterySprite ?? 'explosion-cartoon') : 'explosion-cartoon';
     big = '';
     lbl = r.type === 'MYSTERE' ? (mysteryName ?? COPY.cards.mystereFaillite) : COPY.cards.faillite;
   } else if (r.mult === CFG.URSSAF_MULT) {
     cls = 'urssaf';
-    sprite = '';
+    sprite = r.type === 'MYSTERE' ? (mysterySprite ?? '') : '';
     big = mult(r.mult);
     lbl = r.type === 'MYSTERE' ? (mysteryName ?? COPY.cards.mystereUrssaf) : COPY.cards.urssaf;
   } else if (r.type === 'MYSTERE') {
     cls = 'mystere-gain';
-    sprite = 'coins-stack';
+    sprite = mysterySprite ?? 'coins-stack';
     big = mult(r.mult);
     lbl = mysteryName ?? COPY.cards.mystereGain;
   } else {
@@ -306,10 +339,14 @@ function renderEventCard(p: PlayerState): string {
   }
   const ev = COPY.event.pool[p.eventKey];
   const demandPct = CFG.EVENT_POOL.find((e) => e.key === p.eventKey)?.demandPct ?? 0;
+  const art = EVENT_ART[p.eventKey]
+    ? `<img class="ev-img" src="${ART(EVENT_ART[p.eventKey])}" alt="" draggable="false">`
+    : '';
   if (!p.eventAnswered) {
     return `
       <div class="panel event-card">
         <div class="ev-tag">${COPY.event.tag}</div>
+        ${art}
         <h2>${ev.title}</h2>
         <p class="summary">${ev.pitch(`<b>${euros(demandPct * p.treasury)}</b>`)}</p>
         <div class="ev-choices">
@@ -323,6 +360,7 @@ function renderEventCard(p: PlayerState): string {
   return `
     <div class="panel event-card">
       <div class="ev-tag">${COPY.event.tag}</div>
+      ${art}
       <h2>${ev.title}</h2>
       <p class="ev-outcome ${out && out.loss > 0 ? 'hit' : 'ok'}">${out?.text ?? ''}</p>
       <div class="waiting-mate">${COPY.event.waitingMate}</div>
@@ -403,7 +441,8 @@ function renderShop(p: PlayerState): string {
   const cards = SHOP_ITEMS.map(
     (item) => `
       <button class="shop-item" data-action="shop" data-p="${p.id}" data-item="${item}" data-live="shop-${item}-${p.id}">
-        <b>${it[item].name}</b><span>${descs[item]}</span>
+        <img src="${ART(SHOP_ART[item])}" alt="" draggable="false">
+        <div class="shop-item-txt"><b>${it[item].name}</b><span>${descs[item]}</span></div>
       </button>`,
   ).join('');
   return `

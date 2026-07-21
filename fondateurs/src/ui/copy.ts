@@ -16,11 +16,12 @@ export const COPY = {
 
   rules: {
     title: 'LES RÈGLES, EN 20 SECONDES',
+    /** [sprite, nom, description] — le sprite vient de public/art/. */
     items: [
-      ['✉️', 'CONTRAT', 'tu encaisses — et chaque contrat du trimestre rapporte plus : ×1,5 puis ×2, ×3, ×5…'],
-      ['📮', 'URSSAF', 'contrôle : ta caisse est divisée par 2.'],
-      ['💥', 'FAILLITE', 'caisse à zéro. Ton associé pourra te réanimer.'],
-      ['❓', 'MYSTÈRE', 'une surprise. Souvent bonne. Souvent.'],
+      ['envelope-kraft-closed', 'CONTRAT', 'tu encaisses — et chaque contrat du trimestre rapporte plus : ×1,5 puis ×2, ×3, ×5…'],
+      ['rubber-stamp-tool', 'URSSAF', 'contrôle : ta caisse est divisée par 2.'],
+      ['explosion-cartoon', 'FAILLITE', 'caisse à zéro. Ton associé pourra te réanimer.'],
+      ['envelope-mystery', 'MYSTÈRE', 'une surprise. Souvent bonne. Souvent.'],
     ] as [string, string, string][],
     melt: '🔥 Tes charges brûlent la caisse en continu — tape STOP pour sécuriser tes gains.',
     bank: (pct: string) =>
@@ -101,19 +102,19 @@ export const COPY = {
     shopTitle: (price: string) => `🛒 INVESTIR — ${price} <small>(un seul, ou rien — effet au prochain trimestre)</small>`,
     shopItems: {
       rolex: {
-        name: '⌚ ROLEX',
+        name: 'ROLEX',
         desc: (pct: string) => `+${pct} % sur TES contrats`,
       },
       seminaire: {
-        name: '🎓 SÉMINAIRE D’ÉQUIPE',
+        name: 'SÉMINAIRE D’ÉQUIPE',
         desc: (pct: string, name: string) => `+${pct} % sur les contrats de ${name}`,
       },
       assurance: {
-        name: '🛡️ ASSURANCE PRO',
+        name: 'ASSURANCE PRO',
         desc: (amount: string) => `si TU tombes à 0 : réanimé de ${amount}`,
       },
       garantie: {
-        name: '🛟 GARANTIE BANCAIRE',
+        name: 'GARANTIE BANCAIRE',
         desc: (amount: string, name: string) => `si ${name} tombe à 0 : réanimé de ${amount}`,
       },
     },

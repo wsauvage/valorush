@@ -37,6 +37,40 @@ d'abord, puis chaque groupe chaîné sur son meilleur sprite).
 | 17 | `calculator.png` | Calculatrice de bureau rétro | Déco lobby |
 | 18 | `lightbulb.png` | Ampoule idée rayonnante | Reveal / accroche |
 
+## Groupe 4 — Événements d'assertivité §9 (illustrations de carte, v3)
+
+| # | Fichier | Description | Notes |
+|---|---|---|---|
+| 19 | `porsche-toy.png` | Petite voiture de sport rouge jouet | L'investisseur capricieux |
+| 20 | `letter-official.png` | Lettre administrative crème, tampons rectangulaires vides | L'erreur de TVA |
+| 21 | `star-cracked.png` | Grande étoile dorée fissurée | Le chantage à l'avis |
+| 22 | `wall-half.png` | Mur de briques à moitié monté, truelle posée | Le freelance qui se sert |
+| — | (`calculator.png`) | réutilisé | Le comptable qui gonfle |
+
+## Groupe 5 — Boutique §10 (v3)
+
+| # | Fichier | Description | Notes |
+|---|---|---|---|
+| 23 | `rolex-watch.png` | Montre de luxe dorée, cadran vierge | Rolex |
+| 24 | `flipchart.png` | Paperboard en bois, courbe verte ascendante | Séminaire d'équipe |
+| 25 | `shield.png` | Bouclier vert profond à liseré doré | Assurance pro |
+| 26 | `lifebuoy.png` | Bouée rouge et crème avec cordage | Garantie bancaire |
+
+## Groupe 6 — Événements Mystère nommés §8 (v3)
+
+| # | Fichier | Description | Notes |
+|---|---|---|---|
+| 27 | `newspaper.png` | Journal plié, lignes suggérées illisibles | Article viral |
+| 28 | `giftbox.png` | Boîte cadeau dorée, ruban rouge | Subvention surprise |
+| 29 | `bug-cartoon.png` | Scarabée cartoon brun-rouge malicieux | Bug de facturation |
+| 30 | `wallet-empty.png` | Portefeuille cuir ouvert et vide, mite | Client mauvais payeur |
+| 31 | `justice-scale.png` | Balance de justice en laiton | Prud'hommes perdus |
+| 32 | `siren-alarm.png` | Gyrophare rouge rayonnant | Contrôle URSSAF surprise |
+| — | (`trophy.png`) | réutilisé | Concours d'innovation |
+
+Jobs de génération v3 rejouables : `art/jobs-v3.json` (planche de contrôle :
+`art/contact-sheet-v3.png`).
+
 ## Hors périmètre (volontairement)
 
 - Aucun personnage animé → pas de cycles de frames (gros poste de coût évité).

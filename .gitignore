@@ -4,3 +4,4 @@ dist/
 .DS_Store
 *.log
 .claude/skills/game-assets-enhancement
+*.apk

@@ -82,7 +82,7 @@ export interface GameState {
 // ---------------------------------------------------------------------------
 
 export type GameEvent =
-  | { t: 'game_start'; ts: number; seed: number; names: [string, string] }
+  | { t: 'game_start'; ts: number; seed: number; names: [string, string]; startupName: string }
   | { t: 'round_start'; ts: number; round: number; entries: [number, number] }
   | {
       t: 'open';

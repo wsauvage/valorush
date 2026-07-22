@@ -21,6 +21,7 @@ export class GameEngine {
   readonly state: GameState;
   readonly events: GameEvent[] = [];
   readonly seed: number;
+  readonly startupName: string;
 
   private rng: Rng;
   private startedAt: number | null = null;
@@ -34,9 +35,10 @@ export class GameEngine {
   /** §9 : séquence d'événements de chaque joueur (tirée au démarrage, un par trimestre T1-T3). */
   private eventSeq: [string[], string[]] = [[], []];
 
-  constructor(cfg: GameConfig, seed: number, names: [string, string]) {
+  constructor(cfg: GameConfig, seed: number, names: [string, string], startupName = '') {
     this.cfg = cfg;
     this.seed = seed;
+    this.startupName = startupName;
     this.rng = mulberry32(seed);
     this.state = {
       phase: 'LOBBY',
@@ -97,7 +99,7 @@ export class GameEngine {
       shuffleInPlace(keys, this.rng);
       this.eventSeq[p.id] = keys.slice(0, this.cfg.EVENTS_PER_GAME);
     }
-    this.log({ t: 'game_start', ts: 0, seed: this.seed, names: [this.state.players[0].name, this.state.players[1].name] });
+    this.log({ t: 'game_start', ts: 0, seed: this.seed, names: [this.state.players[0].name, this.state.players[1].name], startupName: this.startupName });
     this.beginCountdown(now);
   }
 

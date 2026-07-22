@@ -116,7 +116,8 @@ function newSeed(): number {
 }
 
 function resetGame(): void {
-  engine = new GameEngine(CFG, newSeed(), [...COPY.defaultNames]);
+  const names: [string, string] = [engine.state.players[0].name, engine.state.players[1].name];
+  engine = new GameEngine(CFG, newSeed(), names, startupName);
   eventCursor = 0;
   cellResults = [new Map(), new Map()];
 }
@@ -676,7 +677,12 @@ function updateLive(): void {
     s.phase === 'LOBBY'
       ? COPY.spine.game(gamesPlayed + 1)
       : COPY.spine.round(Math.min(s.round + 1, CFG.ROUNDS), CFG.ROUNDS);
-  spineBest.textContent = bestValuation > 0 ? COPY.spine.best(euros(bestValuation)) : COPY.spine.idle;
+  spineBest.textContent =
+    s.phase !== 'LOBBY' && startupName
+      ? startupName
+      : bestValuation > 0
+        ? COPY.spine.best(euros(bestValuation))
+        : COPY.spine.idle;
 
   // compte à rebours
   if (s.phase === 'COUNTDOWN' && s.countdownEndsAt !== null) {
@@ -910,7 +916,17 @@ app.addEventListener('pointerdown', (ev) => {
       gamesPlayed = 0;
       bestValuation = 0;
       bestValuationGame = 0;
-      resetGame();
+      uiScreen = 'attract';
+      setupFocus = 'p0';
+      setupValues = { p0: '', p1: '', startup: '' };
+      startupName = '';
+      onbStep = [1, 1];
+      onbReady = [false, false];
+      onbDemoOpenedAt = [0, 0];
+      onboardingSeen = false;
+      engine = new GameEngine(CFG, newSeed(), [...COPY.defaultNames]);
+      eventCursor = 0;
+      cellResults = [new Map(), new Map()];
       break;
     case 'download':
       downloadLog();

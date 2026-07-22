@@ -944,6 +944,91 @@ button {
   background: var(--money);
 }
 
+/* ---------- setup : saisie collaborative + clavier custom ---------- */
+.setup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  height: 100%;
+  padding: 2rem;
+}
+
+.setup h2 {
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.setup-fields {
+  display: flex;
+  gap: 1rem;
+}
+
+.setup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 240px;
+  padding: 0.8rem 1.1rem;
+  border-radius: 0.8rem;
+  border: 3px solid rgba(44, 38, 29, 0.35);
+  background: var(--paper-card);
+  color: var(--ink);
+  text-align: left;
+}
+
+.setup-field small {
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.setup-field span {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  min-height: 2rem;
+}
+
+.setup-field.f-p1.focused { border-color: var(--p1); }
+.setup-field.f-p2.focused { border-color: var(--p2); }
+.setup-field.f-startup.focused { border-color: var(--gold); }
+
+.kb {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.kb-row {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.kb-key {
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 0.55rem;
+  border: 2px solid rgba(44, 38, 29, 0.4);
+  background: var(--paper-card);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+}
+
+.kb-key:active {
+  transform: translateY(2px);
+  background: color-mix(in srgb, var(--gold) 18%, var(--paper-card));
+}
+
+.kb-wide { width: 7.6rem; }
+.kb-ok { background: color-mix(in srgb, var(--money) 18%, var(--paper-card)); }
+
+.setup-go { font-size: 1.9rem; padding: 1.2rem 2.6rem; background: var(--money); }
+
 /* page de règles (§6 avenant v3) : même papier que le rapport de fin */
 .rules-card {
   width: 1240px;

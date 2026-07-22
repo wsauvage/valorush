@@ -211,9 +211,35 @@ function renderAttract(): string {
     </div>`;
 }
 
-/** Provisoire — réécrit en Task 5. */
+const KB_ROWS = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN-'];
+
 function renderSetup(): string {
-  return `<div class="panel"></div>`;
+  const field = (key: SetupField, label: string, cls: string): string => `
+    <button class="setup-field ${cls}${setupFocus === key ? ' focused' : ''}" data-action="setup-focus" data-field="${key}">
+      <small>${label}</small>
+      <span>${setupValues[key] || '&nbsp;'}</span>
+    </button>`;
+  const keys = KB_ROWS.map(
+    (row) => `<div class="kb-row">${[...row].map((k) => `<button class="kb-key" data-action="kb" data-k="${k}">${k}</button>`).join('')}</div>`,
+  ).join('');
+  return `
+    <div class="setup">
+      <h2>${COPY.setup.title}</h2>
+      <div class="setup-fields">
+        ${field('p0', COPY.setup.fieldP1, 'f-p1')}
+        ${field('p1', COPY.setup.fieldP2, 'f-p2')}
+        ${field('startup', COPY.setup.fieldStartup, 'f-startup')}
+      </div>
+      <div class="kb">
+        ${keys}
+        <div class="kb-row">
+          <button class="kb-key kb-wide" data-action="kb" data-k="space">␣</button>
+          <button class="kb-key kb-wide" data-action="kb" data-k="back">⌫</button>
+          <button class="kb-key kb-wide kb-ok" data-action="kb" data-k="ok">OK</button>
+        </div>
+      </div>
+      <button class="cta setup-go" data-action="setup-go">${COPY.setup.go}</button>
+    </div>`;
 }
 
 /** Provisoire — réécrit en Task 6. */
@@ -748,6 +774,30 @@ app.addEventListener('pointerdown', (ev) => {
       sfx.tap();
       uiScreen = 'setup';
       break;
+    case 'setup-focus':
+      sfx.tap();
+      setupFocus = target.dataset.field as SetupField;
+      break;
+    case 'kb': {
+      sfx.tap();
+      const k = target.dataset.k!;
+      const cur = setupValues[setupFocus];
+      if (k === 'back') setupValues[setupFocus] = cur.slice(0, -1);
+      else if (k === 'ok') setupFocus = setupFocus === 'p0' ? 'p1' : 'startup';
+      else if (cur.length < 12) setupValues[setupFocus] = cur + (k === 'space' ? ' ' : k);
+      break;
+    }
+    case 'setup-go': {
+      sfx.tap();
+      const n0 = setupValues.p0.trim() || COPY.defaultNames[0];
+      const n1 = setupValues.p1.trim() || COPY.defaultNames[1];
+      startupName = setupValues.startup.trim() || COPY.setup.defaultStartup;
+      engine = new GameEngine(CFG, newSeed(), [n0, n1], startupName);
+      eventCursor = 0;
+      cellResults = [new Map(), new Map()];
+      uiScreen = 'onboarding';
+      break;
+    }
     case 'open':
       engine.openEnvelope(p, Number(target.dataset.idx), now);
       break;

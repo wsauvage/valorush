@@ -242,9 +242,59 @@ function renderSetup(): string {
     </div>`;
 }
 
-/** Provisoire — réécrit en Task 6. */
-function renderOnboarding(_id: PlayerId): string {
-  return `<div class="panel"></div>`;
+function renderOnboarding(id: PlayerId): string {
+  const other = engine.state.players[(1 - id) as PlayerId];
+  if (onbReady[id]) {
+    return `
+      <div class="panel onb">
+        <div class="waiting">${COPY.onboarding.waiting(other.name)}</div>
+      </div>`;
+  }
+  const step = onbStep[id];
+  const dots = [1, 2, 3, 4, 5]
+    .map((n) => `<span class="onb-dot${n === step ? ' on' : ''}"></span>`)
+    .join('');
+  const skip = `<button class="onb-skip" data-action="onb-skip" data-p="${id}">${COPY.onboarding.skip}</button>`;
+  const next = `<button class="ready-btn" data-action="onb-next" data-p="${id}">${COPY.onboarding.next}</button>`;
+  const o = COPY.onboarding;
+  let body = '';
+  if (step === 1) {
+    body = `<h2>${o.step1.title}</h2><p class="onb-body">${o.step1.body}</p>${next}`;
+  } else if (step === 2) {
+    const opened = onbDemoOpenedAt[id] > 0;
+    body = `
+      <h2>${o.step2.title}</h2>
+      <p class="onb-body">${o.step2.body}</p>
+      ${
+        opened
+          ? `<div class="onb-demo-card">${o.demoCard} <b>×1,5</b></div>`
+          : `<button class="onb-demo" data-action="onb-demo" data-p="${id}">
+               <img src="${ART('envelope-kraft-closed')}" alt="" draggable="false">
+             </button>
+             <p class="onb-hint">${o.demoHint}</p>`
+      }`;
+  } else if (step === 3) {
+    const rows = o.step3.items
+      .map(
+        ([sprite, name, desc]) =>
+          `<div class="rule"><img class="r-icon" src="${ART(sprite)}" alt="" draggable="false"><b>${name}</b><span>${desc}</span></div>`,
+      )
+      .join('');
+    body = `<h2>${o.step3.title}</h2><div class="onb-rules">${rows}</div><p class="onb-body">${o.step3.stop}</p>${next}`;
+  } else if (step === 4) {
+    body = `
+      <h2>${o.step4.title}</h2>
+      <p class="onb-body">${o.step4.epargner(nf.format(CFG.BANK_YIELD_PCT * 100))}</p>
+      <p class="onb-body">${o.step4.investir(nf.format(CFG.SHOP_BONUS_PCT * 100))}</p>
+      ${next}`;
+  } else {
+    body = `
+      <h2>${o.step5.title}</h2>
+      <p class="onb-body">${o.step5.body}</p>
+      <p class="onb-body onb-goal">${o.step5.goal}</p>
+      <button class="ready-btn" data-action="onb-ready" data-p="${id}">${o.ready}</button>`;
+  }
+  return `<div class="panel onb"><div class="onb-dots">${dots}</div>${body}${skip}</div>`;
 }
 
 function renderHud(p: PlayerState): string {
@@ -798,6 +848,19 @@ app.addEventListener('pointerdown', (ev) => {
       uiScreen = 'onboarding';
       break;
     }
+    case 'onb-next':
+      sfx.tap();
+      onbStep[p] = Math.min(5, onbStep[p] + 1);
+      break;
+    case 'onb-demo':
+      sfx.kaChing();
+      onbDemoOpenedAt[p] = now;
+      break;
+    case 'onb-skip':
+    case 'onb-ready':
+      sfx.tap();
+      onbReady[p] = true;
+      break;
     case 'open':
       engine.openEnvelope(p, Number(target.dataset.idx), now);
       break;
@@ -897,6 +960,24 @@ fitStage();
 function frame(): void {
   engine.tick(performance.now());
   consumeEvents();
+  // Démo d'enveloppe (étape 2) : l'ouverture montre le gain puis avance seule.
+  for (const id of [0, 1] as PlayerId[]) {
+    if (
+      uiScreen === 'onboarding' &&
+      onbStep[id] === 2 &&
+      onbDemoOpenedAt[id] > 0 &&
+      performance.now() > onbDemoOpenedAt[id] + 1800
+    ) {
+      onbStep[id] = 3;
+      onbDemoOpenedAt[id] = 0;
+    }
+  }
+  // Les deux prêts → la partie démarre.
+  if (uiScreen === 'onboarding' && onbReady[0] && onbReady[1]) {
+    uiScreen = 'game';
+    onboardingSeen = true;
+    engine.startGame(performance.now());
+  }
   const sig = signature();
   if (sig !== lastSignature) {
     lastSignature = sig;

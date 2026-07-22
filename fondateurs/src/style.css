@@ -830,6 +830,62 @@ button {
   animation: blink 1.2s steps(2) infinite;
 }
 
+/* ---------- onboarding : 5 étapes par demi-écran ---------- */
+.onb { text-align: center; align-items: center; }
+
+.onb-dots { display: flex; gap: 0.55rem; justify-content: center; }
+
+.onb-dot {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background: rgba(44, 38, 29, 0.25);
+}
+
+.onb-dot.on { background: var(--gold); }
+
+.onb-body {
+  font-size: 1.45rem;
+  line-height: 1.45;
+  max-width: 44ch;
+  margin: 0 auto;
+}
+
+.onb-goal { font-weight: 700; }
+
+.onb-rules { display: flex; flex-direction: column; gap: 0.8rem; text-align: left; }
+
+.onb-demo { background: none; border: none; animation: onb-pulse 1.2s ease-in-out infinite; }
+
+.onb-demo img { width: 150px; }
+
+@keyframes onb-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+
+.onb-demo-card {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--money);
+  padding: 1.2rem 2rem;
+  border: 3px solid var(--money);
+  border-radius: 0.9rem;
+  background: var(--paper-card);
+}
+
+.onb-hint { font-family: var(--font-hand); font-size: 1.6rem; color: var(--pencil); font-weight: 700; }
+
+.onb-skip {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 1.1rem;
+  text-decoration: underline;
+}
+
+.onb .waiting { font-size: 1.6rem; }
+
 .panel .incoming {
   text-align: center;
   font-family: var(--font-hand);
@@ -1053,7 +1109,8 @@ button {
   margin-bottom: 0.4rem;
 }
 
-.rules-card .rule {
+.rules-card .rule,
+.onb-rules .rule {
   display: grid;
   grid-template-columns: 4.2rem 16rem 1fr;
   align-items: center;
@@ -1061,7 +1118,8 @@ button {
   font-size: 1.45rem;
 }
 
-.rules-card .rule .r-icon {
+.rules-card .rule .r-icon,
+.onb-rules .rule .r-icon {
   width: 3.7rem;
   height: 3.7rem;
   object-fit: contain;
@@ -1069,7 +1127,8 @@ button {
   filter: drop-shadow(0 3px 4px rgba(43, 30, 14, 0.25));
 }
 
-.rules-card .rule b {
+.rules-card .rule b,
+.onb-rules .rule b {
   font-family: var(--font-display);
   letter-spacing: 0.06em;
   font-size: 1.65rem;

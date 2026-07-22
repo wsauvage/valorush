@@ -831,8 +831,30 @@ button {
   animation: blink 1.2s steps(2) infinite;
 }
 
-/* ---------- onboarding : 5 étapes par demi-écran ---------- */
-.onb { text-align: center; align-items: center; }
+/* ---------- onboarding : 5 scènes visuelles par demi-écran ---------- */
+.onb { text-align: center; align-items: center; gap: 1.3rem; }
+
+/* entrée en scène : titre puis visuel puis légende, en cascade */
+.onb > h2,
+.onb > .onb-scene,
+.onb > .onb-mults,
+.onb > .onb-risks,
+.onb > .onb-choices,
+.onb > .onb-equation,
+.onb > .onb-demo,
+.onb > .onb-demo-card,
+.onb > .onb-caption,
+.onb > .onb-hint {
+  animation: onb-in 0.3s ease-out backwards;
+}
+
+.onb > h2 { animation-delay: 0.05s; }
+.onb > .onb-caption { animation-delay: 0.25s; }
+
+@keyframes onb-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 .onb-dots { display: flex; gap: 0.55rem; justify-content: center; }
 
@@ -843,22 +865,82 @@ button {
   background: rgba(44, 38, 29, 0.25);
 }
 
-.onb-dot.on { background: var(--gold); }
+.onb-dot.on { background: var(--gold); transform: scale(1.25); }
+.onb-dot.done { background: color-mix(in srgb, var(--gold) 45%, transparent); }
 
-.onb-body {
-  font-size: 1.45rem;
-  line-height: 1.45;
-  max-width: 44ch;
+/* la légende manuscrite : la seule vraie phrase de chaque étape */
+.onb-caption {
+  font-family: var(--font-hand);
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--pencil);
+  max-width: 30ch;
+  line-height: 1.2;
   margin: 0 auto;
 }
 
-.onb-goal { font-weight: 700; }
+.onb-goal { color: var(--ink); }
 
-.onb-rules { display: flex; flex-direction: column; gap: 0.8rem; text-align: left; }
+/* — étape 1 : le compteur qui fond — */
+.onb-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.onb-sprite {
+  width: 130px;
+  filter: drop-shadow(0 6px 8px rgba(43, 30, 14, 0.3));
+}
+
+.onb-counter { font-size: 3.6rem; }
+
+.onb-melt-chip {
+  font-family: var(--font-money);
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: #fff;
+  background: var(--warn);
+  padding: 0.25rem 0.9rem;
+  border-radius: 99px;
+  animation: onb-chip 1s ease-in-out infinite;
+}
+
+@keyframes onb-chip {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+.onb-melt-bar { width: 320px; }
+
+.onb-melt-bar i { animation: onb-drain 12s linear infinite; }
+
+@keyframes onb-drain {
+  from { width: 100%; }
+  to { width: 12%; }
+}
+
+/* — étape 2 : multiplicateurs + enveloppe démo — */
+.onb-mults {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  color: var(--gold);
+}
+
+.onb-mult { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7); }
+.onb-mult.m0 { font-size: 1.5rem; }
+.onb-mult.m1 { font-size: 1.9rem; }
+.onb-mult.m2 { font-size: 2.4rem; }
+.onb-mult.m3 { font-size: 3rem; }
+
+.onb-mult-arrow { color: var(--muted); font-size: 1.2rem; }
 
 .onb-demo { background: none; border: none; animation: onb-pulse 1.2s ease-in-out infinite; }
 
-.onb-demo img { width: 150px; }
+.onb-demo img { width: 170px; }
 
 @keyframes onb-pulse {
   0%, 100% { transform: scale(1); }
@@ -873,9 +955,157 @@ button {
   border: 3px solid var(--money);
   border-radius: 0.9rem;
   background: var(--paper-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  animation: onb-card-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.onb-hint { font-family: var(--font-hand); font-size: 1.6rem; color: var(--pencil); font-weight: 700; }
+@keyframes onb-card-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.onb-gain {
+  font-family: var(--font-money);
+  font-size: 2.6rem;
+  animation: onb-gain-rise 0.6s ease-out 0.2s backwards;
+}
+
+@keyframes onb-gain-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.onb-hint { font-family: var(--font-hand); font-size: 1.7rem; color: var(--pencil); font-weight: 700; }
+
+/* — étape 3 : les risques, l'effet en symbole — */
+.onb-risks { display: flex; gap: 1rem; justify-content: center; }
+
+.onb-risk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  width: 200px;
+  padding: 1.1rem 0.8rem;
+  border-radius: 0.9rem;
+  border: 2px solid rgba(44, 38, 29, 0.25);
+  background: var(--paper-card);
+}
+
+.onb-risk img { width: 96px; height: 96px; object-fit: contain; }
+
+.onb-risk b {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.05em;
+}
+
+.onb-effect {
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.onb-risk.urssaf .onb-effect,
+.onb-risk.faillite .onb-effect { color: var(--stamp-red); }
+.onb-risk.mystere .onb-effect { color: var(--navy); }
+.onb-effect.ok { color: var(--money); }
+.onb-effect.gold { color: var(--gold); }
+
+/* réplique miniature du vrai bouton STOP */
+.onb-stop-pill {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: #fff;
+  background: linear-gradient(180deg, var(--stamp-red), var(--stamp-red-2));
+  padding: 0.35rem 1rem;
+  border-radius: 0.6rem;
+  letter-spacing: 0.04em;
+  transform: rotate(-1.5deg);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+}
+
+/* — étape 4 : épargner vs investir — */
+.onb-choices { display: flex; gap: 1.2rem; justify-content: center; }
+
+.onb-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: 250px;
+  padding: 1.3rem 1rem;
+  border-radius: 1rem;
+  background: var(--paper-card);
+}
+
+.onb-choice.epargne { border: 3px solid var(--money); }
+.onb-choice.investir { border: 3px solid var(--gold); }
+
+.onb-choice img { width: 110px; height: 110px; object-fit: contain; }
+
+.onb-choice b {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  letter-spacing: 0.05em;
+}
+
+.onb-choice small {
+  font-family: var(--font-hand);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--pencil);
+}
+
+/* — étape 5 : l'équation de la valorisation — */
+.onb-equation {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  justify-content: center;
+}
+
+.onb-eq-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.8rem 0.7rem;
+  border-radius: 0.8rem;
+  border: 2px solid rgba(44, 38, 29, 0.25);
+  background: var(--paper-card);
+  min-width: 108px;
+}
+
+.onb-eq-item.me { border-color: var(--p); }
+.onb-eq-item.mate { border-color: rgba(44, 38, 29, 0.25); }
+
+.onb-eq-item.valo {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 30%, transparent);
+}
+
+.onb-eq-item img { width: 72px; height: 72px; object-fit: contain; }
+
+.onb-eq-item small {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  max-width: 13ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.onb-eq-op {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  color: var(--muted);
+}
 
 .onb-skip {
   background: none;

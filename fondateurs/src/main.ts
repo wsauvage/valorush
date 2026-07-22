@@ -256,46 +256,94 @@ function renderOnboarding(id: PlayerId): string {
   }
   const step = onbStep[id];
   const dots = [1, 2, 3, 4, 5]
-    .map((n) => `<span class="onb-dot${n === step ? ' on' : ''}"></span>`)
+    .map((n) => `<span class="onb-dot${n === step ? ' on' : n < step ? ' done' : ''}"></span>`)
     .join('');
   const skip = `<button class="onb-skip" data-action="onb-skip" data-p="${id}">${COPY.onboarding.skip}</button>`;
   const next = `<button class="ready-btn" data-action="onb-next" data-p="${id}">${COPY.onboarding.next}</button>`;
   const o = COPY.onboarding;
   let body = '';
   if (step === 1) {
-    body = `<h2>${o.step1.title}</h2><p class="onb-body">${o.step1.body}</p>${next}`;
+    // Scène : le vrai compteur du jeu qui fond en direct (piloté par updateLive).
+    body = `
+      <h2>${o.step1.title}</h2>
+      <div class="onb-scene">
+        <img class="onb-sprite" src="${ART('banknotes-bundle')}" alt="" draggable="false">
+        <div class="treasury onb-counter" data-live="onb-melt-${id}">${euros(CFG.STARTING_CAPITAL / 2)}</div>
+        <div class="onb-melt-chip">−${nf.format(CFG.MELT_PER_SECOND[0])} €/s</div>
+        <div class="melt-bar onb-melt-bar"><i></i></div>
+      </div>
+      <p class="onb-caption">${o.step1.caption}</p>
+      ${next}`;
   } else if (step === 2) {
+    // Scène : la chaîne de multiplicateurs + la vraie enveloppe à ouvrir.
     const opened = onbDemoOpenedAt[id] > 0;
+    const mults = CFG.MULT_CURVE.slice(0, 4)
+      .map((m, i) => `<span class="onb-mult m${i}">${mult(m)}</span>`)
+      .join('<span class="onb-mult-arrow">➜</span>');
     body = `
       <h2>${o.step2.title}</h2>
-      <p class="onb-body">${o.step2.body}</p>
+      <div class="onb-mults">${mults}</div>
       ${
         opened
-          ? `<div class="onb-demo-card">${o.demoCard} <b>${mult(CFG.MULT_CURVE[0])}</b></div>`
+          ? `<div class="onb-demo-card">${o.demoCard} <b>${mult(CFG.MULT_CURVE[0])}</b>
+               <span class="onb-gain">+${euros((CFG.STARTING_CAPITAL / 2) * (CFG.MULT_CURVE[0] - 1))}</span>
+             </div>`
           : `<button class="onb-demo" data-action="onb-demo" data-p="${id}">
                <img src="${ART('envelope-kraft-closed')}" alt="" draggable="false">
              </button>
              <p class="onb-hint">${o.demoHint}</p>`
-      }`;
+      }
+      <p class="onb-caption">${o.step2.caption}</p>`;
   } else if (step === 3) {
-    const rows = o.step3.items
+    // Scène : 3 cartes risque, l'effet en gros symbole plutôt qu'en phrase.
+    const cards = o.step3.risks
       .map(
-        ([sprite, name, desc]) =>
-          `<div class="rule"><img class="r-icon" src="${ART(sprite)}" alt="" draggable="false"><b>${name}</b><span>${desc}</span></div>`,
+        ([sprite, name, effect, cls]) => `
+          <div class="onb-risk ${cls}">
+            <img src="${ART(sprite)}" alt="" draggable="false">
+            <b>${name}</b>
+            <span class="onb-effect">${effect}</span>
+          </div>`,
       )
       .join('');
-    body = `<h2>${o.step3.title}</h2><div class="onb-rules">${rows}</div><p class="onb-body">${o.step3.stop}</p>${next}`;
+    body = `
+      <h2>${o.step3.title}</h2>
+      <div class="onb-risks">${cards}</div>
+      <p class="onb-caption">${o.step3.stopPre} <span class="onb-stop-pill">${COPY.stopBtn}</span></p>
+      ${next}`;
   } else if (step === 4) {
+    // Scène : les deux choix de fin de trimestre en face à face.
     body = `
       <h2>${o.step4.title}</h2>
-      <p class="onb-body">${o.step4.epargner(nf.format(CFG.BANK_YIELD_PCT * 100))}</p>
-      <p class="onb-body">${o.step4.investir(nf.format(CFG.SHOP_BONUS_PCT * 100))}</p>
+      <div class="onb-choices">
+        <div class="onb-choice epargne">
+          <img src="${ART('safe')}" alt="" draggable="false">
+          <b>${o.step4.epargnerName}</b>
+          <span class="onb-effect ok">+${nf.format(CFG.BANK_YIELD_PCT * 100)} %</span>
+          <small>${o.step4.epargnerNote}</small>
+        </div>
+        <div class="onb-choice investir">
+          <img src="${ART('rolex-watch')}" alt="" draggable="false">
+          <b>${o.step4.investirName}</b>
+          <span class="onb-effect gold">+${nf.format(CFG.SHOP_BONUS_PCT * 100)} %</span>
+          <small>${o.step4.investirNote}</small>
+        </div>
+      </div>
       ${next}`;
   } else {
+    // Scène : l'équation de la valorisation, lisible sans lire.
     body = `
       <h2>${o.step5.title}</h2>
-      <p class="onb-body">${o.step5.body}</p>
-      <p class="onb-body onb-goal">${o.step5.goal}</p>
+      <div class="onb-equation">
+        <div class="onb-eq-item me"><img src="${ART('coins-stack')}" alt="" draggable="false"><small>${o.step5.you}</small></div>
+        <span class="onb-eq-op">+</span>
+        <div class="onb-eq-item mate"><img src="${ART('coins-stack')}" alt="" draggable="false"><small>${other.name}</small></div>
+        <span class="onb-eq-op">+</span>
+        <div class="onb-eq-item"><img src="${ART('safe')}" alt="" draggable="false"><small>${o.step5.savings}</small></div>
+        <span class="onb-eq-op">=</span>
+        <div class="onb-eq-item valo"><img src="${ART('trophy')}" alt="" draggable="false"><small>${o.step5.valo}</small></div>
+      </div>
+      <p class="onb-caption onb-goal">${o.step5.goal}</p>
       <button class="ready-btn" data-action="onb-ready" data-p="${id}">${o.ready}</button>`;
   }
   return `<div class="panel onb"><div class="onb-dots">${dots}</div>${body}${skip}</div>`;
@@ -597,6 +645,16 @@ function live(id: string): HTMLElement | null {
 
 function updateLive(): void {
   const s = engine.state;
+  // Tutoriel étape 1 : le compteur fond sous les yeux du joueur (boucle 5 000 → 2 000).
+  if (uiScreen === 'onboarding') {
+    for (const id of [0, 1] as PlayerId[]) {
+      const el = live(`onb-melt-${id}`);
+      if (el) {
+        const elapsed = (performance.now() % 12000) / 1000;
+        el.textContent = euros(CFG.STARTING_CAPITAL / 2 - elapsed * CFG.MELT_PER_SECOND[0]);
+      }
+    }
+  }
   for (const p of s.players) {
     const t = live(`treasury-${p.id}`);
     if (t) {

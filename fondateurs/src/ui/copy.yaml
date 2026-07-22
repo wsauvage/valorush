@@ -33,34 +33,41 @@ setup:
   go: "C’EST PARTI"
 
 # Tutoriel : 5 étapes, chaque joueur avance seul sur son demi-écran.
+# Tutoriel visuel : chaque étape est une scène (sprites + symboles + animation),
+# le texte se limite à un titre court et une légende manuscrite d'une ligne.
 onboarding:
   skip: "Passer le tutoriel"
   next: "SUIVANT"
   ready: "PRÊT À JOUER"
   waiting: "✓ Prêt ! On attend {name}…"
-  demoHint: "Essaie : tape sur l’enveloppe"
+  demoHint: "Essaie : tape sur l’enveloppe !"
   demoCard: "CONTRAT SIGNÉ !"
   step1:
     title: "TON COMPTE COURANT"
-    body: "Chaque associé a un compte courant : vous démarrez avec 10 000 €, la moitié chacun. Les charges (loyer, salaires…) le font fondre en continu."
+    caption: "Les charges le font fondre en continu."
   step2:
-    title: "GAGNE DE L’ARGENT"
-    body: "Ouvre ton courrier et décroche des contrats. Chaque contrat rapporte un pourcentage de ton compte courant : ×1,5 puis ×2, ×3… Plus ton compte est rempli, plus chaque contrat rapporte gros."
+    title: "SIGNE DES CONTRATS"
+    caption: "Chaque contrat rapporte un pourcentage de ton compte : plus il est plein, plus tu gagnes."
   step3:
     title: "MÉFIE-TOI"
-    items:
-      - ["rubber-stamp-tool", "URSSAF", "ton compte courant est divisé par 2."]
-      - ["explosion-cartoon", "FAILLITE", "compte courant à zéro. Ton associé pourra te réanimer."]
-      - ["envelope-mystery", "MYSTÈRE", "une surprise."]
-    stop: "À tout moment, tape STOP : ton compte est figé jusqu’à la fin du trimestre."
+    # [sprite, nom, effet affiché en gros, classe couleur]
+    risks:
+      - ["rubber-stamp-tool", "URSSAF", "÷ 2", "urssaf"]
+      - ["explosion-cartoon", "FAILLITE", "0 €", "faillite"]
+      - ["envelope-mystery", "MYSTÈRE", "?", "mystere"]
+    stopPre: "À tout moment, mets-toi à l’abri :"
   step4:
-    title: "À LA FIN DE CHAQUE TRIMESTRE, CHOISIS"
-    epargner: "ÉPARGNER : à l’abri sur le compte épargne commun, +{pct} % par trimestre."
-    investir: "INVESTIR : +{pct} % sur tes contrats, valable uniquement au prochain trimestre."
+    title: "FIN DE TRIMESTRE : CHOISIS"
+    epargnerName: "ÉPARGNER"
+    epargnerNote: "à l’abri, rapporte chaque trimestre"
+    investirName: "INVESTIR"
+    investirNote: "au prochain trimestre seulement"
   step5:
     title: "LA VALORISATION"
-    body: "La valorisation de votre startup = ton compte courant + celui de ton associé + votre compte épargne. Tout compte."
-    goal: "Le but : finir l’année avec la meilleure valorisation, à deux."
+    you: "TOI"
+    savings: "ÉPARGNE"
+    valo: "VALO"
+    goal: "La plus haute possible, à deux."
 
 hud:
   indiv: "COMPTE COURANT"

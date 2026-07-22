@@ -67,6 +67,7 @@ d'abord, puis chaque groupe chaîné sur son meilleur sprite).
 | 31 | `justice-scale.png` | Balance de justice en laiton | Prud'hommes perdus |
 | 32 | `siren-alarm.png` | Gyrophare rouge rayonnant | Contrôle URSSAF surprise |
 | — | (`trophy.png`) | réutilisé | Concours d'innovation |
+| 33 | `valorush-emblem.png` | Flèche-fusée or qui décolle, étincelles | Emblème du logo VALORUSH (lobby) — jobs : `art/jobs-logo.json` |
 
 Jobs de génération v3 rejouables : `art/jobs-v3.json` (planche de contrôle :
 `art/contact-sheet-v3.png`).

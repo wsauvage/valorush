@@ -29,6 +29,8 @@ const ALL_SPRITES = [
   'porsche-toy', 'letter-official', 'star-cracked', 'wall-half',
   'rolex-watch', 'flipchart', 'shield', 'lifebuoy',
   'newspaper', 'giftbox', 'bug-cartoon', 'wallet-empty', 'justice-scale', 'siren-alarm',
+  // logo VALORUSH : emblème sans texte, le wordmark reste typographique
+  'valorush-emblem',
 ];
 
 /** §9 : illustration de chaque événement d'assertivité. */
@@ -86,7 +88,13 @@ let rulesSeen = false;
 /** Intérêts du coffre produits au dernier passage de trimestre (affichés au countdown). */
 let lastYieldGain = 0;
 /** Issue du dernier événement §9 de chaque joueur (feedback sur la carte). */
-let lastEventOutcome: [{ loss: number; text: string } | null, { loss: number; text: string } | null] = [null, null];
+type EventOutcomeNote = { loss: number; text: string; key: string | null };
+let lastEventOutcome: [EventOutcomeNote | null, EventOutcomeNote | null] = [null, null];
+/** §9 : l'issue s'affiche sur l'écran de l'événement ; on la maintient quelques
+ *  secondes après le passage en ROUND_END pour que le dernier répondeur la voie. */
+let eventHoldUntil: [number, number] = [0, 0];
+const eventHoldActive = (id: PlayerId): boolean =>
+  performance.now() < eventHoldUntil[id] && lastEventOutcome[id] !== null;
 /** Filet §10 déclenché : message de sauvetage affiché en gros pendant quelques secondes. */
 let savedNote: [{ text: string; until: number } | null, { text: string; until: number } | null] = [null, null];
 /** Résultats d'ouverture par joueur/cellule pour re-rendre les cellules déjà ouvertes. */
@@ -130,7 +138,9 @@ const spineBest = document.getElementById('spine-best')!;
 
 function signature(): string {
   const s = engine.state;
-  const ps = s.players.map((p) => `${p.status}:${p.ready}:${p.eventAnswered}`).join('|');
+  const ps = s.players
+    .map((p) => `${p.status}:${p.ready}:${p.eventAnswered}:${eventHoldActive(p.id)}`)
+    .join('|');
   return `${s.phase}|${s.round}|${ps}|${lobbyReady.join()}|${gamesPlayed}|${rulesOpen}`;
 }
 
@@ -152,7 +162,8 @@ function rebuild(): void {
         half.innerHTML = renderHud(p) + renderEventCard(p);
         break;
       case 'ROUND_END':
-        half.innerHTML = renderHud(p) + renderPanel(p);
+        half.innerHTML =
+          renderHud(p) + (eventHoldActive(p.id) ? renderEventHold(p) : renderPanel(p));
         break;
       case 'GAME_OVER':
         half.innerHTML = renderHud(p) + `<div class="lobby"></div>`;
@@ -181,7 +192,7 @@ function renderLobby(id: PlayerId): string {
   const ready = lobbyReady[id];
   return `
     <div class="lobby">
-      <img class="lobby-hero" src="${ART('envelope-kraft-closed')}" alt="" draggable="false">
+      <img class="lobby-hero" src="${ART('valorush-emblem')}" alt="" draggable="false">
       <div class="logo">${COPY.lobby.titleA}<em>${COPY.lobby.titleB}</em></div>
       <p class="tagline">${COPY.lobby.tagline}</p>
       ${
@@ -245,7 +256,7 @@ function renderRoundBody(p: PlayerState): string {
     <div class="treasury-wrap">
       <div class="treasury" data-live="treasury-${p.id}"></div>
       <div class="melt-line">
-        <span class="melt-rate">−${nf.format(CFG.MELT_PER_SECOND[engine.state.round])} €/s 🔥</span>
+        <span class="melt-rate">−${nf.format(CFG.MELT_PER_SECOND[engine.state.round])} €/s</span>
         <span class="melt-bar"><i data-live="melt-${p.id}"></i></span>
       </div>
     </div>
@@ -331,6 +342,23 @@ function renderVeil(p: PlayerState): string {
   return '';
 }
 
+/** §9 : l'issue reste affichée quelques secondes en ROUND_END (l'engine a déjà
+ *  effacé eventKey, d'où le recours aux données mémorisées par l'UI). */
+function renderEventHold(p: PlayerState): string {
+  const out = lastEventOutcome[p.id]!;
+  const ev = out.key ? COPY.event.pool[out.key] : null;
+  const art = out.key && EVENT_ART[out.key]
+    ? `<img class="ev-img" src="${ART(EVENT_ART[out.key])}" alt="" draggable="false">`
+    : '';
+  return `
+    <div class="panel event-card">
+      <div class="ev-tag">${COPY.event.tag}</div>
+      ${art}
+      ${ev ? `<h2>${ev.title}</h2>` : ''}
+      <p class="ev-outcome ${out.loss > 0 ? 'hit' : 'ok'}">${out.text}</p>
+    </div>`;
+}
+
 function renderEventCard(p: PlayerState): string {
   if (p.status === 'eliminated' || !p.eventKey) {
     return `
@@ -390,12 +418,9 @@ function renderPanel(p: PlayerState): string {
   const reviveMode = other.status === 'eliminated';
   // §7 : incrément en % du solde — la trésorerie est figée pendant le panneau
   const step = transferStep(p.treasury, CFG.INPUT_INCREMENT_PCT);
-  // Rappel de l'issue de l'événement §9 : le dernier à répondre ne l'a pas vue en phase EVENT
-  const evOut = lastEventOutcome[p.id];
   return `
     <div class="panel">
       <h2>${COPY.panel.title(round + 1)}</h2>
-      ${evOut ? `<p class="ev-recap ${evOut.loss > 0 ? 'hit' : 'ok'}">📨 ${evOut.text}</p>` : ''}
       <p class="summary">${COPY.panel.summary(`<b>${euros(p.treasury)}</b>`, delta)}</p>
       <div class="transfer">
         <span class="t-label">${COPY.panel.bankLabel} <small>${COPY.panel.bankHint(nf.format(CFG.BANK_YIELD_PCT * 100))}</small></span>
@@ -425,7 +450,9 @@ function renderPanel(p: PlayerState): string {
     </div>`;
 }
 
-const SHOP_ITEMS: ShopItem[] = ['rolex', 'seminaire', 'assurance', 'garantie'];
+// Boutique simplifiée (playtest 22/07) : seule la paire miroir de gains est proposée.
+// L'engine garde le support assurance/garantie (§10) si on veut les réactiver.
+const SHOP_ITEMS: ShopItem[] = ['rolex', 'seminaire'];
 
 function renderShop(p: PlayerState): string {
   if (!CFG.SHOP_ENABLED) return '';
@@ -619,7 +646,8 @@ function consumeEvents(): void {
         else if (e.choice === 'negotiate')
           text = e.lossPct < e.demandPct * 0.99 ? o.negoLow(amount) : o.negoHigh(amount);
         else text = e.lossPct === 0 ? o.refuseOk : o.refuseHit(amount);
-        lastEventOutcome[e.player] = { loss, text };
+        lastEventOutcome[e.player] = { loss, text, key: e.eventKey ?? null };
+        eventHoldUntil[e.player] = performance.now() + 2600;
         if (loss > 0) {
           sfx.stamp();
           flashTreasury(live(`treasury-${e.player}`), false);

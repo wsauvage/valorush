@@ -1,8 +1,10 @@
-# FONDATEURS — Documentation
+# VALORUSH — Documentation
 
 Jeu d'animation de stand pour **Vocaneo** (Delta Festival, Marseille) : deux
 cofondateurs, un écran tactile splitté, ~90 secondes pour révéler un profil de
-personnalité + un style d'entrepreneur. Référence produit :
+personnalité + un style d'entrepreneur. **Nom officiel : VALORUSH** (décision
+du 22/07 — « FONDATEURS » était le nom de travail, encore présent dans les
+anciens documents). Référence produit :
 [`../CAHIER_DES_CHARGES.md`](../CAHIER_DES_CHARGES.md) (unique source de vérité
 sur les règles et les principes non négociables).
 
@@ -27,18 +29,27 @@ npm run sim        # harnais de simulation §12 (20 000 parties/profil)
 npm run build      # type-check + build de production dans dist/
 ```
 
-## État du projet (21/07/2026, fin de journée — branche `v2`)
+## État du projet (22/07/2026 — branche `v3`)
 
-- ✅ **V2 jouable : l'avenant v3 est intégralement implémenté**
-  ([`../AVENANT_v3.md`](../AVENANT_v3.md)) : 4 trimestres, grille 4×4,
-  multiplicateur croissant sur l'entrée de trimestre (courbe K1 recalibrée
-  après playtest), événements d'assertivité (E), boutique à paires miroir
-  (A+C), rendement bancaire +10 % (C), Mystère nommés, page de règles,
-  incréments en % du solde. 36 tests moteur (vitest), double harnais de
-  calibration (oracle Python + moteur réel).
-- ✅ **DA « Bureau du fondateur »** : 32 sprites générés sur mesure (voir
-  [assets.md](assets.md)), passe UX « échelle borne » (textes et largeurs).
-- ✅ Git : `main` = V1 figée, `v2` = branche courante. Dernier récap :
-  [sessions/2026-07-21-v3-avenant-complet.md](sessions/2026-07-21-v3-avenant-complet.md).
-- 🔜 Module « app web » (onboarding, profil OCEAN, reveal, classements,
-  persistance, RGPD) — voir [roadmap.md](roadmap.md).
+- ✅ **Avenant v3 intégralement implémenté** ([`../AVENANT_v3.md`](../AVENANT_v3.md)) :
+  4 trimestres, grille 4×4, multiplicateur croissant, événements
+  d'assertivité (E), rendement bancaire +10 % (C), Mystère nommés.
+  40 tests moteur (vitest), double harnais de calibration.
+- ✅ **Identité VALORUSH** : logo (emblème flèche-fusée généré + wordmark
+  typographique), wording centralisé dans `src/ui/copy.yaml` (relecture et
+  traduction sans toucher au code), vocabulaire bancaire parlant partout
+  (**Compte courant / Compte épargne / Épargner**).
+- ✅ **Parcours d'entrée complet** : ATTRACT plein écran (accroche profil
+  entrepreneurial) → SETUP collaboratif (pseudos + nom de startup, clavier
+  AZERTY custom) → **onboarding visuel 5 étapes par joueur** (scènes animées,
+  démo d'enveloppe réelle, « Passer le tutoriel ») → partie. Le nom de la
+  startup vit dans la colonne centrale, au game over et dans le log.
+- ✅ **Simplifications UX** : boutique réduite aux 2 cartes de gains
+  (Assurance/Garantie retirées de l'UI, engine intact), issue des événements
+  §9 affichée sur l'écran de l'événement lui-même.
+- ✅ **DA « Bureau du fondateur »** : 33 sprites générés sur mesure (voir
+  [assets.md](assets.md)).
+- ✅ Git : `main` = V1 figée, `v2` = avenant v3, `v3` = branche courante.
+  Dernier récap : [sessions/2026-07-22-valorush-parcours-entree.md](sessions/2026-07-22-valorush-parcours-entree.md).
+- 🔜 Profil OCEAN, reveal, classements, persistance, RGPD — voir
+  [roadmap.md](roadmap.md).

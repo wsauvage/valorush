@@ -6,16 +6,19 @@ charges (Definition of Done).
 
 ## 1. Fondations de chantier (½ journée)
 
-- [ ] `git init` + commit du prototype validé (point de retour sûr)
+- [x] `git init` + commit du prototype validé (point de retour sûr)
 - [ ] Découpe en modules effective : `src/app/` (app web) à côté de
       `src/game/`, moteur inchangé — le jeu reste isolé derrière le `GameLog`
 - [ ] Idle timeout de session (45 s → retour accueil, §7)
 
 ## 2. Module app web — onboarding & session (1 jour)
 
-- [ ] Écran ATTRACT (boucle d'attraction animée + CTA + accès classements)
-- [ ] ONBOARDING : pseudos (clavier tactile custom, AZERTY réduit), photo
-      caméra optionnelle avec dégradation propre (§13)
+- [x] Écran ATTRACT — fait le 22/07 en version statique soignée (accroche
+      profil + CTA) ; restent la boucle d'attraction animée et l'accès
+      classements
+- [x] Pseudos + nom de startup : SETUP commun avec clavier AZERTY custom
+      (22/07) ; tutoriel visuel 5 étapes par joueur avec skip
+- [ ] Photo caméra optionnelle avec dégradation propre (§13)
 - [ ] Gestion de session : 1-3 parties, abandon/idle → reset propre
 
 ## 3. Profiler OCEAN + reveal (1-1,5 jour)

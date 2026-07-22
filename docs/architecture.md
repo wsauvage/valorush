@@ -65,7 +65,7 @@ journée pour la calibration (§12). Bouton « ⬇ LOG JSON » sur l'écran de b
 ## Machine à états implémentée
 
 ```
-LOBBY ──(2× tap CTA)──▶ COUNTDOWN(3s) ──▶ ROUND ──▶ ROUND_END ─┐
+LOBBY ──(attract ▸ setup ▸ onboarding ×2, côté UI)──▶ COUNTDOWN(3s) ──▶ ROUND ──▶ ROUND_END ─┐
   ▲                          ▲   (les 2 joueurs finis)          │ (2× Prêt,
   │                          └──────────────────────────────────┘  transferts
   │                                                                commités)

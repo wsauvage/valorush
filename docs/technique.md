@@ -9,6 +9,7 @@
 | UI du jeu | Vanilla TS + DOM/CSS (pas de framework) | — |
 | Polices (embarquées, offline) | @fontsource : Alfa Slab One (display), Archivo 500/700 (UI), Caveat 700 (manuscrit), Courier Prime 400/700 (montants, chiffres tabulaires) | ^5 |
 | Traitement d'images (pipeline art) | sharp | dev |
+| Wording en YAML | @rollup/plugin-yaml (import de `copy.yaml` via `fondateurs/vite.config.ts`) | dev |
 | Exécution scripts TS | tsx (`npm run sim`) | dev |
 | Sons | Web Audio synthétisé (`src/ui/audio.ts`) — zéro asset | — |
 
@@ -37,14 +38,17 @@ startup/
     └── src/
         ├── engine/              ← MOTEUR PUR (aucun import DOM, temps injecté)
         │   ├── config.ts        ← TOUS les paramètres §6 + avenant v3 (MULT_CURVE, EVENT_*, SHOP_*, …)
-        │   ├── *.test.ts        ← 36 tests moteur (vitest, npm test)
+        │   ├── *.test.ts        ← 40 tests moteur (vitest, npm test)
         │   ├── types.ts         ← état, événements, GameLog (le contrat JSON)
         │   ├── rng.ts           ← mulberry32 seedable, shuffle, pick
         │   └── engine.ts        ← classe GameEngine (les règles §5)
         ├── ui/
         │   ├── audio.ts         ← sfx synthétisés (ka-ching, tampon, explosion…)
-        │   └── copy.ts          ← TOUT le wording (ton : tutoiement Vocaneo)
-        ├── main.ts              ← boucle rAF, rendu par phase, entrées tactiles
+        │   ├── copy.yaml        ← TOUT le wording (relecture/traduction ici)
+        │   └── copy.ts          ← pont typé vers copy.yaml (mêmes clés, interpolation {var})
+        ├── main.ts              ← boucle rAF, rendu par phase, entrées tactiles,
+        │                          parcours d'entrée (uiScreen : attract/setup/onboarding)
+        ├── yaml.d.ts            ← déclaration du module *.yaml
         └── style.css            ← toute la DA « Bureau du fondateur »
 ```
 
@@ -55,7 +59,7 @@ npm run dev          # dev server HMR, http://localhost:5173 (+ IP réseau)
 npm run build        # tsc --noEmit puis vite build → dist/ (statique, offline)
 npm run preview      # sert dist/ pour vérification
 npm run sim          # simulation 20 000 parties/profil (arg : npm run sim -- 60000)
-npm test             # 36 tests moteur (vitest)
+npm test             # 40 tests moteur (vitest)
 python3 ../sim_v3b_entry_mult.py   # oracle Python (depuis la racine du repo)
 node scripts/fetch-art.mjs art/jobs.json   # pipeline assets (docs/assets.md)
 ```
@@ -63,7 +67,9 @@ node scripts/fetch-art.mjs art/jobs.json   # pipeline assets (docs/assets.md)
 ## API du moteur (`GameEngine`)
 
 ```ts
-const engine = new GameEngine(config, seed, [name1, name2]);
+const engine = new GameEngine(config, seed, [name1, name2], startupName?);
+// startupName (optionnel) : saisi à l'écran SETUP, exposé en propriété
+// publique et loggé dans l'événement game_start.
 
 engine.startGame(now)                    // LOBBY → COUNTDOWN (log game_start)
 engine.tick(now)                         // fonte + transitions ; à appeler en continu
@@ -94,7 +100,11 @@ Règles de conception du moteur :
 ## Conventions UI (`main.ts`)
 
 - **Rendu par phase** : `rebuild()` régénère le DOM d'une moitié quand la
-  *signature* (`phase|round|statuts|ready|lobby|gamesPlayed`) change.
+  *signature* (`phase|round|statuts|ready|parcours d'entrée|gamesPlayed`)
+  change. Le parcours d'entrée (attract → setup → onboarding) est un état UI
+  (`uiScreen` + saisies + étapes/prêts d'onboarding) au-dessus de la phase
+  `LOBBY` du moteur ; ATTRACT et SETUP se rendent dans l'overlay plein écran
+  (`.overlay.entry`, fond papier opaque), l'onboarding dans les demi-écrans.
 - **Valeurs vivantes** : éléments marqués `data-live="…"` mis à jour chaque
   frame sans reconstruire (trésorerie, scores, jauge de fonte, compte à
   rebours, montants du panneau).

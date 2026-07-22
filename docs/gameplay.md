@@ -1,13 +1,23 @@
 # Gameplay — règles implémentées & calibration
 
 Référence : cahier des charges §4-§6 **+ `../AVENANT_v3.md`** (intégralement
-implémenté). Ce document décrit ce que le jeu fait réellement (branche `v2`).
+implémenté). Ce document décrit ce que le jeu fait réellement (branche `v3`).
+
+Vocabulaire à l'écran (décision 22/07) : le compteur individuel s'appelle
+**Compte courant**, la banque commune **Compte épargne**, l'action **Épargner**.
 
 ## La boucle (implémentée — v3)
 
-1. **Lobby** : les deux joueurs tapent « ON MONTE LA BOÎTE » → **page de règles**
-   (skippable, re-proposée à chaque nouvelle session de borne) → compte à
-   rebours → trimestre 1. Trésorerie de départ : 10 000 € chacun.
+1. **Parcours d'entrée** : écran ATTRACT commun (accroche « Tu veux savoir si
+   tu es fait pour l'entrepreneuriat ? » + CTA) → écran SETUP commun
+   (pseudos des deux fondateurs + nom de la startup, clavier AZERTY custom,
+   défauts jamais bloquants) → l'écran se splitte et chaque joueur déroule un
+   **onboarding visuel de 5 étapes** à son rythme (compteur qui fond en
+   direct, démo d'enveloppe réelle, risques en symboles, Épargner vs
+   Investir, équation de la valorisation ; « Passer le tutoriel » partout)
+   → quand les deux sont PRÊT À JOUER : compte à rebours → trimestre 1.
+   Trésorerie de départ : 10 000 € (la moitié par compte courant). REJOUER
+   conserve pseudos/startup et saute le parcours ; NOUVELLE SESSION y revient.
 2. **Trimestre** (4 par partie, T1→T4 = une année) : la trésorerie de chaque
    joueur **actif** fond de 250/400/550/700 €/s. Pas de limite de temps dure
    (la fonte cale le rythme, `ROUND_SECONDS` reste indicatif).
@@ -29,13 +39,16 @@ implémenté). Ce document décrit ce que le jeu fait réellement (branche `v2`)
    reçoit sur son écran une demande **illégitime** (3 tirées sur 5 par partie,
    en % du solde) et répond **Accepter / Négocier / Refuser** ; conséquence
    aléatoire non anticipable, plafonnée à 20 % du solde, jamais létale
-   (`EVENT_OUTCOMES`). L'issue est rappelée dans le panneau d'allocation.
-6. **Panneau d'allocation** (quand les deux ont fini) : Mettre au coffre
+   (`EVENT_OUTCOMES`). **L'issue s'affiche sur l'écran de l'événement
+   lui-même** (maintenue ~2,6 s pour le dernier répondeur), plus dans le
+   panneau.
+6. **Panneau d'allocation** (quand les deux ont fini) : Épargner
    (+10 %/trimestre, §11) / Renflouer (peut **réanimer** un associé à 0) /
-   **Boutique** (§10) : un item max ou rien, prix 15 % du solde arrondi au
-   millier, effet le trimestre suivant — Rolex / Séminaire (+15 % sur les
-   gains de Contrats, soi / l'associé, cumulables) et Assurance / Garantie
-   (filet : réanimé du montant payé au lieu d'être éliminé, une fois).
+   **Investir** (§10) : un item max ou rien, prix 15 % du solde arrondi au
+   millier, effet le trimestre suivant — **2 cartes proposées** : Rolex /
+   Séminaire (+15 % sur les gains de Contrats, soi / l'associé, cumulables).
+   Assurance / Garantie (filet) sont **retirées de l'UI** depuis le 22/07
+   (simplification) mais l'engine les supporte toujours si on les réactive.
    Incréments des sélecteurs = 10 % du solde (§7). Éliminé : Prêt seulement.
 7. **Report** : trésorerie N+1 = fin de N − banqué − donné − boutique + reçu ;
    banque commune ×1,10 à chaque passage (intérêts répartis au pro-rata des
@@ -45,12 +58,12 @@ implémenté). Ce document décrit ce que le jeu fait réellement (branche `v2`)
 
 ## Les deux scores (affichés en permanence)
 
-- **Ta part** (score individuel) = ta contribution personnelle au coffre + ta
-  trésorerie vivante.
-- **Valorisation** (score d'équipe) = coffre commun + les deux trésoreries.
-- La contribution personnelle au coffre est affichée discrètement (« au
-  coffre »). Le dilemme individuel/collectif est le cœur de la mesure A — ne
-  pas l'aplatir.
+- **Compte courant** (score individuel, HUD) = contribution personnelle à
+  l'épargne + trésorerie vivante.
+- **Valorisation** (score d'équipe) = compte épargne + les deux comptes
+  courants.
+- La contribution personnelle est affichée discrètement (« épargné »). Le
+  dilemme individuel/collectif est le cœur de la mesure A — ne pas l'aplatir.
 
 ## Signaux comportementaux déjà loggés (§9)
 
@@ -86,15 +99,15 @@ d'équilibrage se fait là, puis se **valide** par les deux harnais :
 ouvertures par manche, sc_med ≈ 15 k/39 k/78 k, p90 casse-cou ≈ 350-400 k.
 La survie ne dépend **que** du nombre d'ouvertures (Faillite fixe 1/16) ;
 la courbe ne règle que la magnitude des gains. Tests moteur : `npm test`
-(36 tests vitest).
+(40 tests vitest).
 
 ## Écarts restants vs cahier des charges (assumés à ce stade)
 
 | Sujet | Cahier | Prototype |
 |---|---|---|
-| Pseudos (ONBOARDING §7) | clavier tactile | noms fixes « FONDATEUR 1/2 » |
+| Pseudos (ONBOARDING §7) | clavier tactile | ✅ fait (SETUP commun, clavier AZERTY custom + nom de startup) |
 | Photo caméra | optionnelle | absente |
-| ATTRACT (boucle d'attraction) | animation + CTA + leaderboards consultables | lobby statique simple |
+| ATTRACT (boucle d'attraction) | animation + CTA + leaderboards consultables | écran statique soigné (accroche profil) ; boucle animée et leaderboards à venir |
 | REVEAL (OCEAN, style, compat) | fin de session | placeholder (« arrive à la fin de la session ») |
 | Partie de référence + repli (§8) | profil sur partie 1, repli éligibilité | log complet mais sélection non implémentée |
 | Classements du jour | équipe + individuel | record de session seulement (post-it) |

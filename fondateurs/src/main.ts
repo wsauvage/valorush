@@ -267,7 +267,7 @@ function renderOnboarding(id: PlayerId): string {
       <p class="onb-body">${o.step2.body}</p>
       ${
         opened
-          ? `<div class="onb-demo-card">${o.demoCard} <b>×1,5</b></div>`
+          ? `<div class="onb-demo-card">${o.demoCard} <b>${mult(CFG.MULT_CURVE[0])}</b></div>`
           : `<button class="onb-demo" data-action="onb-demo" data-p="${id}">
                <img src="${ART('envelope-kraft-closed')}" alt="" draggable="false">
              </button>

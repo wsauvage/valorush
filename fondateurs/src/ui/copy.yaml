@@ -194,14 +194,20 @@ event:
       title: "LE COMPTABLE QUI GONFLE"
       pitch: "Ton comptable a augmenté ses honoraires sans prévenir : {amount} de plus sur la facture."
   accept: "J’ACCEPTE"
-  negotiate: "JE NÉGOCIE"
+  # Retour playtest 22/07 : la contre-offre est affichée pour rendre le choix concret.
+  negotiate: "JE NÉGOCIE : je propose {amount}"
   refuse: "JE REFUSE"
+  continue: "CONTINUER"
+  # Issue en deux temps (retour playtest 22/07) : un verdict court en gros,
+  # puis le montant seul, énorme et coloré (rouge = plein tarif, orange =
+  # négocié, vert = rien payé). Toujours factuel : pas de jugement.
   outcomes:
-    accept: "Tu paies sans discuter. −{amount}"
-    negoLow: "Demande revue à la baisse : −{amount}"
-    negoHigh: "Demande maintenue : −{amount}"
-    refuseOk: "C’était du bluff. Tu ne paies rien."
-    refuseHit: "Représailles : −{amount}"
+    accept: "PAYÉ SANS DISCUTER"
+    negoLow: "NÉGOCIATION ACCEPTÉE"
+    negoHigh: "NÉGOCIATION REFUSÉE"
+    refuseOk: "C’ÉTAIT DU BLUFF"
+    refuseHit: "REPRÉSAILLES !"
+    nothing: "Tu ne paies rien."
   waitingMate: "✓ Réglé. On attend ton associé…"
   deadWait: "Ton associé gère un coup dur. L’allocation arrive."
 

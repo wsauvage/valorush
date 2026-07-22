@@ -66,11 +66,14 @@ for (const s of ALL_SPRITES) {
 }
 
 const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
-const euros = (n: number): string => `${nf.format(Math.max(0, Math.round(n)))} €`;
+// Espace insécable avant € : le symbole ne part jamais seul à la ligne.
+const euros = (n: number): string => `${nf.format(Math.max(0, Math.round(n)))} €`;
 const mult = (m: number): string => `×${m.toLocaleString('fr-FR')}`;
 /** Gain affiché arrondi au millier (§3 : le joueur raisonne sur le ×, pas sur les centimes). */
 const eurosRounded = (n: number): string =>
   euros(Math.abs(n) >= 1000 ? Math.round(n / 1000) * 1000 : n);
+/** Montants des coups durs §9 arrondis à la centaine (retour playtest 22/07). */
+const euros100 = (n: number): string => euros(Math.round(n / 100) * 100);
 
 // ------------------------------------------------------------- état de session
 
@@ -98,13 +101,32 @@ let onboardingSeen = false;
 /** Intérêts du coffre produits au dernier passage de trimestre (affichés au countdown). */
 let lastYieldGain = 0;
 /** Issue du dernier événement §9 de chaque joueur (feedback sur la carte). */
-type EventOutcomeNote = { loss: number; text: string; key: string | null };
+/** Issue d'un coup dur §9 : verdict court + montant coloré par gravité
+ *  (full = plein tarif en rouge, reduced = négocié en orange, none = rien en vert). */
+type EventOutcomeNote = {
+  loss: number;
+  label: string;
+  tone: 'full' | 'reduced' | 'none';
+  key: string | null;
+};
 let lastEventOutcome: [EventOutcomeNote | null, EventOutcomeNote | null] = [null, null];
 /** §9 : l'issue s'affiche sur l'écran de l'événement ; on la maintient quelques
  *  secondes après le passage en ROUND_END pour que le dernier répondeur la voie. */
-let eventHoldUntil: [number, number] = [0, 0];
+/** Verdict d'un coup dur : label court + montant énorme coloré par gravité. */
+function renderEventVerdict(out: EventOutcomeNote): string {
+  return `
+    <div class="ev-verdict ${out.tone}">
+      <span class="ev-verdict-label">${out.label}</span>
+      <b class="ev-amount">${out.tone === 'none' ? euros(0) : `−${euros100(out.loss)}`}</b>
+      ${out.tone === 'none' ? `<small>${COPY.event.outcomes.nothing}</small>` : ''}
+    </div>`;
+}
+
+/** §9 : l'issue reste affichée en ROUND_END jusqu'au tap CONTINUER (pas de timer,
+ *  retour playtest 22/07 : l'utilisateur n'avait pas le temps de lire). */
+let eventHold: [boolean, boolean] = [false, false];
 const eventHoldActive = (id: PlayerId): boolean =>
-  performance.now() < eventHoldUntil[id] && lastEventOutcome[id] !== null;
+  eventHold[id] && lastEventOutcome[id] !== null;
 /** Filet §10 déclenché : message de sauvetage affiché en gros pendant quelques secondes. */
 let savedNote: [{ text: string; until: number } | null, { text: string; until: number } | null] = [null, null];
 /** Résultats d'ouverture par joueur/cellule pour re-rendre les cellules déjà ouvertes. */
@@ -490,7 +512,8 @@ function renderEventHold(p: PlayerState): string {
       <div class="ev-tag">${COPY.event.tag}</div>
       ${art}
       ${ev ? `<h2>${ev.title}</h2>` : ''}
-      <p class="ev-outcome ${out.loss > 0 ? 'hit' : 'ok'}">${out.text}</p>
+      ${renderEventVerdict(out)}
+      <button class="ready-btn" data-action="ev-continue" data-p="${p.id}">${COPY.event.continue}</button>
     </div>`;
 }
 
@@ -508,15 +531,18 @@ function renderEventCard(p: PlayerState): string {
     ? `<img class="ev-img" src="${ART(EVENT_ART[p.eventKey])}" alt="" draggable="false">`
     : '';
   if (!p.eventAnswered) {
+    const demand = demandPct * p.treasury;
+    // La contre-offre affichée = l'issue favorable de la négociation (facteur config).
+    const offer = demand * CFG.EVENT_OUTCOMES.negotiate[0].factor;
     return `
       <div class="panel event-card">
         <div class="ev-tag">${COPY.event.tag}</div>
         ${art}
         <h2>${ev.title}</h2>
-        <p class="summary">${ev.pitch(`<b>${euros(demandPct * p.treasury)}</b>`)}</p>
+        <p class="summary">${ev.pitch(`<b>${euros100(demand)}</b>`)}</p>
         <div class="ev-choices">
           <button class="ev-btn" data-action="event" data-p="${p.id}" data-choice="accept">${COPY.event.accept}</button>
-          <button class="ev-btn" data-action="event" data-p="${p.id}" data-choice="negotiate">${COPY.event.negotiate}</button>
+          <button class="ev-btn" data-action="event" data-p="${p.id}" data-choice="negotiate">${COPY.event.negotiate(`<b class="ev-offer">${euros100(offer)}</b>`)}</button>
           <button class="ev-btn" data-action="event" data-p="${p.id}" data-choice="refuse">${COPY.event.refuse}</button>
         </div>
       </div>`;
@@ -527,7 +553,7 @@ function renderEventCard(p: PlayerState): string {
       <div class="ev-tag">${COPY.event.tag}</div>
       ${art}
       <h2>${ev.title}</h2>
-      <p class="ev-outcome ${out && out.loss > 0 ? 'hit' : 'ok'}">${out?.text ?? ''}</p>
+      ${out ? renderEventVerdict(out) : ''}
       <div class="waiting-mate">${COPY.event.waitingMate}</div>
     </div>`;
 }
@@ -785,19 +811,27 @@ function consumeEvents(): void {
         cellResults = [new Map(), new Map()];
         lastYieldGain = 0;
         lastEventOutcome = [null, null];
+        eventHold = [false, false];
         savedNote = [null, null];
         break;
       case 'event_choice': {
         const loss = e.treasuryBefore - e.treasuryAfter;
-        const amount = euros(loss);
         const o = COPY.event.outcomes;
-        let text: string;
-        if (e.choice === 'accept') text = o.accept(amount);
-        else if (e.choice === 'negotiate')
-          text = e.lossPct < e.demandPct * 0.99 ? o.negoLow(amount) : o.negoHigh(amount);
-        else text = e.lossPct === 0 ? o.refuseOk : o.refuseHit(amount);
-        lastEventOutcome[e.player] = { loss, text, key: e.eventKey ?? null };
-        eventHoldUntil[e.player] = performance.now() + 2600;
+        let label: string;
+        let tone: EventOutcomeNote['tone'];
+        if (e.choice === 'accept') {
+          label = o.accept;
+          tone = 'full';
+        } else if (e.choice === 'negotiate') {
+          const reduced = e.lossPct < e.demandPct * 0.99;
+          label = reduced ? o.negoLow : o.negoHigh;
+          tone = reduced ? 'reduced' : 'full';
+        } else {
+          label = e.lossPct === 0 ? o.refuseOk : o.refuseHit;
+          tone = e.lossPct === 0 ? 'none' : 'full';
+        }
+        lastEventOutcome[e.player] = { loss, label, tone, key: e.eventKey ?? null };
+        eventHold[e.player] = true;
         if (loss > 0) {
           sfx.stamp();
           flashTreasury(live(`treasury-${e.player}`), false);
@@ -940,6 +974,9 @@ app.addEventListener('pointerdown', (ev) => {
       onbStep[p] = 1;
       onbDemoOpened[p] = false;
       break;
+    case 'ev-continue':
+      sfx.tap();
+      eventHold[p] = false;
       break;
     case 'onb-skip':
     case 'onb-ready':

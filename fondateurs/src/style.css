@@ -1492,19 +1492,42 @@ button {
   box-shadow: 0 1px 0 rgba(44, 38, 29, 0.35);
 }
 
-.event-card .ev-outcome {
-  font-family: var(--font-hand);
-  font-size: 2.3rem;
+/* montant proposé sur le bouton négocier : orange = montant négocié */
+.ev-btn .ev-offer { color: var(--warn); }
+
+/* verdict du coup dur : label court, puis le montant seul, énorme et coloré */
+.ev-verdict {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  animation: onb-card-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ev-verdict-label {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
+.ev-verdict .ev-amount {
+  font-family: var(--font-money);
   font-weight: 700;
-  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 3.4rem;
+  line-height: 1.1;
 }
 
-.event-card .ev-outcome.hit {
-  color: var(--stamp-red);
-}
+.ev-verdict.full .ev-amount { color: var(--stamp-red); }
+.ev-verdict.reduced .ev-amount { color: var(--warn); }
+.ev-verdict.none .ev-amount { color: var(--money); }
 
-.event-card .ev-outcome.ok {
-  color: var(--money);
+.ev-verdict small {
+  font-family: var(--font-hand);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--pencil);
 }
 
 /* §10 : boutique dans le panneau d'allocation */

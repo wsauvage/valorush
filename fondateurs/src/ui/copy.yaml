@@ -13,25 +13,52 @@
 
 defaultNames: ["FONDATEUR 1", "FONDATEUR 2"]
 
-lobby:
+# Écran d'attraction : plein écran commun, vitrine du stand.
+attract:
   titleA: "VALO"
   titleB: "RUSH"
-  tagline: "Vous montez votre boîte à deux. 10 000 € en caisse, des charges qui la font fondre. Vous avez un an pour la valoriser au maximum… et découvrir quels entrepreneurs vous êtes."
+  tagline: "Montez une startup à deux. Faites grimper sa valorisation. Découvrez quels entrepreneurs vous êtes."
+  hook: "10 000 € de départ, 4 trimestres, tous les choix comptent."
   cta: "ON MONTE LA BOÎTE"
-  waiting: "✓ Prêt ! On attend ton associé…"
 
-rules:
-  title: "LES RÈGLES, EN 20 SECONDES"
-  # [sprite, nom, description] : le sprite vient de public/art/, ne pas le traduire.
-  items:
-    - ["envelope-kraft-closed", "CONTRAT", "un client te paie, et chaque contrat du trimestre rapporte plus que le précédent : ×1,5, puis ×2, ×3, ×5…"]
-    - ["rubber-stamp-tool", "URSSAF", "contrôle : ta caisse est divisée par 2."]
-    - ["explosion-cartoon", "FAILLITE", "caisse à zéro. Ton associé pourra te réanimer."]
-    - ["envelope-mystery", "MYSTÈRE", "une surprise. Souvent bonne. Souvent."]
-  melt: "Les charges (loyer, salaires…) grignotent ta caisse en continu. Tape STOP pour sécuriser tes gains."
-  bank: "Entre les trimestres, l’argent épargné rapporte +{pct} % et fait grimper votre valorisation."
-  goal: "Le but : finir l’année avec la valorisation la plus haute possible. La valorisation, c’est tout ce que vaut votre boîte, à deux."
-  cta: "J’AI COMPRIS, ON Y VA"
+# Paramétrage de la partie : écran commun, clavier tactile custom.
+setup:
+  title: "PARAMÉTREZ VOTRE PARTIE"
+  fieldP1: "FONDATEUR 1"
+  fieldP2: "FONDATEUR 2"
+  fieldStartup: "NOM DE VOTRE STARTUP"
+  defaultStartup: "VOTRE BOÎTE"
+  go: "C’EST PARTI"
+
+# Tutoriel : 5 étapes, chaque joueur avance seul sur son demi-écran.
+onboarding:
+  skip: "Passer le tutoriel"
+  next: "SUIVANT"
+  ready: "PRÊT À JOUER"
+  waiting: "✓ Prêt ! On attend {name}…"
+  demoHint: "Essaie : tape sur l’enveloppe"
+  demoCard: "CONTRAT SIGNÉ !"
+  step1:
+    title: "TON COMPTE COURANT"
+    body: "Chaque associé a un compte courant : vous démarrez avec 10 000 €, la moitié chacun. Les charges (loyer, salaires…) le font fondre en continu."
+  step2:
+    title: "GAGNE DE L’ARGENT"
+    body: "Ouvre ton courrier et décroche des contrats. Chaque contrat rapporte un pourcentage de ton compte courant : ×1,5 puis ×2, ×3… Plus ton compte est rempli, plus chaque contrat rapporte gros."
+  step3:
+    title: "MÉFIE-TOI"
+    items:
+      - ["rubber-stamp-tool", "URSSAF", "ton compte courant est divisé par 2."]
+      - ["explosion-cartoon", "FAILLITE", "compte courant à zéro. Ton associé pourra te réanimer."]
+      - ["envelope-mystery", "MYSTÈRE", "une surprise."]
+    stop: "À tout moment, tape STOP : ton compte est figé jusqu’à la fin du trimestre."
+  step4:
+    title: "À LA FIN DE CHAQUE TRIMESTRE, CHOISIS"
+    epargner: "ÉPARGNER : à l’abri sur le compte épargne commun, +{pct} % par trimestre."
+    investir: "INVESTIR : +{pct} % sur tes contrats, valable uniquement au prochain trimestre."
+  step5:
+    title: "LA VALORISATION"
+    body: "La valorisation de votre startup = ton compte courant + celui de ton associé + votre compte épargne. Tout compte."
+    goal: "Le but : finir l’année avec la meilleure valorisation, à deux."
 
 hud:
   indiv: "COMPTE COURANT"
@@ -166,8 +193,8 @@ spine:
   best: "record session\n{amount}"
 
 gameOver:
-  titleCompleted: "VOTRE BOÎTE A TENU L’ANNÉE"
-  titleSunk: "LA BOÎTE A COULÉ"
+  titleCompleted: "{startup} A TENU L’ANNÉE"
+  titleSunk: "{startup} A COULÉ"
   valoLabel: "VALORISATION : CE QUE VAUT VOTRE BOÎTE"
   survived: "a tenu jusqu’au bout"
   dead: "en faillite (T{round})"

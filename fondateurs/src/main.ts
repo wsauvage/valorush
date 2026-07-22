@@ -79,12 +79,22 @@ let eventCursor = 0;
 let gamesPlayed = 0;
 let bestValuation = 0;
 let bestValuationGame = 0;
-let lobbyReady: [boolean, boolean] = [false, false];
 let lastSignature = '';
 let lastCountdown = -1;
-/** Page de règles (§6 avenant v3) : affichée avant la 1ʳᵉ partie de la session. */
-let rulesOpen = false;
-let rulesSeen = false;
+
+// ------------------------------------------------------------- parcours d'entrée
+type UiScreen = 'attract' | 'setup' | 'onboarding' | 'game';
+type SetupField = 'p0' | 'p1' | 'startup';
+let uiScreen: UiScreen = 'attract';
+let setupFocus: SetupField = 'p0';
+let setupValues: Record<SetupField, string> = { p0: '', p1: '', startup: '' };
+let startupName = '';
+/** Étape courante (1-5) et état prêt de chaque joueur dans le tutoriel. */
+let onbStep: [number, number] = [1, 1];
+let onbReady: [boolean, boolean] = [false, false];
+/** Enveloppe démo (étape 2) : timestamp d'ouverture, avance auto ensuite. */
+let onbDemoOpenedAt: [number, number] = [0, 0];
+let onboardingSeen = false;
 /** Intérêts du coffre produits au dernier passage de trimestre (affichés au countdown). */
 let lastYieldGain = 0;
 /** Issue du dernier événement §9 de chaque joueur (feedback sur la carte). */
@@ -141,7 +151,8 @@ function signature(): string {
   const ps = s.players
     .map((p) => `${p.status}:${p.ready}:${p.eventAnswered}:${eventHoldActive(p.id)}`)
     .join('|');
-  return `${s.phase}|${s.round}|${ps}|${lobbyReady.join()}|${gamesPlayed}|${rulesOpen}`;
+  const entry = `${uiScreen}|${setupFocus}|${Object.values(setupValues).join('')}|${onbStep.join()}|${onbReady.join()}|${onbDemoOpenedAt.map((t0) => t0 > 0).join()}|${onboardingSeen}`;
+  return `${s.phase}|${s.round}|${ps}|${entry}|${gamesPlayed}`;
 }
 
 function rebuild(): void {
@@ -150,7 +161,7 @@ function rebuild(): void {
     const half = halves[p.id];
     switch (s.phase) {
       case 'LOBBY':
-        half.innerHTML = renderLobby(p.id);
+        half.innerHTML = uiScreen === 'onboarding' ? renderOnboarding(p.id) : `<div class="lobby"></div>`;
         break;
       case 'COUNTDOWN':
         half.innerHTML = renderHud(p) + renderInterlude(p);
@@ -170,9 +181,10 @@ function rebuild(): void {
         break;
     }
   }
-  overlay.hidden = !(rulesOpen || s.phase === 'COUNTDOWN' || s.phase === 'GAME_OVER');
-  if (rulesOpen) {
-    overlay.innerHTML = renderRules();
+  const entryOverlay = s.phase === 'LOBBY' && (uiScreen === 'attract' || uiScreen === 'setup');
+  overlay.hidden = !(entryOverlay || s.phase === 'COUNTDOWN' || s.phase === 'GAME_OVER');
+  if (entryOverlay) {
+    overlay.innerHTML = uiScreen === 'attract' ? renderAttract() : renderSetup();
     return;
   }
   if (s.phase === 'COUNTDOWN') {
@@ -188,42 +200,25 @@ function rebuild(): void {
   if (s.phase === 'GAME_OVER') overlay.innerHTML = renderGameOver();
 }
 
-function renderLobby(id: PlayerId): string {
-  const ready = lobbyReady[id];
+function renderAttract(): string {
   return `
-    <div class="lobby">
-      <img class="lobby-hero" src="${ART('valorush-emblem')}" alt="" draggable="false">
-      <div class="logo">${COPY.lobby.titleA}<em>${COPY.lobby.titleB}</em></div>
-      <p class="tagline">${COPY.lobby.tagline}</p>
-      ${
-        ready
-          ? `<div class="waiting">${COPY.lobby.waiting}</div>`
-          : `<button class="cta" data-action="lobby" data-p="${id}">${COPY.lobby.cta}</button>`
-      }
-      <div class="lobby-props">
-        <img src="${ART('desk-plant')}" alt="" draggable="false">
-        <img src="${ART('coffee-mug')}" alt="" draggable="false">
-        <img src="${ART('calculator')}" alt="" draggable="false">
-      </div>
+    <div class="attract">
+      <img class="attract-hero" src="${ART('valorush-emblem')}" alt="" draggable="false">
+      <div class="logo attract-logo">${COPY.attract.titleA}<em>${COPY.attract.titleB}</em></div>
+      <p class="attract-tagline">${COPY.attract.tagline}</p>
+      <p class="attract-hook">${COPY.attract.hook}</p>
+      <button class="cta attract-cta" data-action="attract-go">${COPY.attract.cta}</button>
     </div>`;
 }
 
-function renderRules(): string {
-  const items = COPY.rules.items
-    .map(
-      ([sprite, name, desc]) =>
-        `<div class="rule"><img class="r-icon" src="${ART(sprite)}" alt="" draggable="false"><b>${name}</b><span>${desc}</span></div>`,
-    )
-    .join('');
-  return `
-    <div class="rules-card">
-      <h1>${COPY.rules.title}</h1>
-      ${items}
-      <p class="rule-line">${COPY.rules.melt}</p>
-      <p class="rule-line">${COPY.rules.bank(nf.format(CFG.BANK_YIELD_PCT * 100))}</p>
-      <p class="rule-line">${COPY.rules.goal}</p>
-      <button class="cta" data-action="rules-go">${COPY.rules.cta}</button>
-    </div>`;
+/** Provisoire — réécrit en Task 5. */
+function renderSetup(): string {
+  return `<div class="panel"></div>`;
+}
+
+/** Provisoire — réécrit en Task 6. */
+function renderOnboarding(_id: PlayerId): string {
+  return `<div class="panel"></div>`;
 }
 
 function renderHud(p: PlayerState): string {
@@ -501,7 +496,7 @@ function renderGameOver(): string {
   return `
     <div class="go-card">
       <img class="go-img" src="${ART(sunk ? 'explosion-cartoon' : 'trophy')}" alt="" draggable="false">
-      <h1 class="${sunk ? 'sunk' : ''}">${sunk ? COPY.gameOver.titleSunk : COPY.gameOver.titleCompleted}</h1>
+      <h1 class="${sunk ? 'sunk' : ''}">${sunk ? COPY.gameOver.titleSunk(startupName) : COPY.gameOver.titleCompleted(startupName)}</h1>
       <div class="go-valo"><small>${COPY.gameOver.valoLabel}</small><b>${euros(engine.teamScore())}</b></div>
       <div class="go-players">${playersHtml}</div>
       ${bestValuation > 0 ? `<div class="go-note">${COPY.gameOver.best(euros(bestValuation), bestValuationGame)}</div>` : ''}
@@ -749,20 +744,9 @@ app.addEventListener('pointerdown', (ev) => {
   const p = Number(target.dataset.p ?? -1) as PlayerId;
 
   switch (action) {
-    case 'lobby':
+    case 'attract-go':
       sfx.tap();
-      lobbyReady[p] = true;
-      if (lobbyReady[0] && lobbyReady[1]) {
-        // §6 : page de règles avant la 1ʳᵉ partie de la session, skippée ensuite
-        if (!rulesSeen) rulesOpen = true;
-        else engine.startGame(now);
-      }
-      break;
-    case 'rules-go':
-      sfx.tap();
-      rulesSeen = true;
-      rulesOpen = false;
-      engine.startGame(now);
+      uiScreen = 'setup';
       break;
     case 'open':
       engine.openEnvelope(p, Number(target.dataset.idx), now);
@@ -813,8 +797,6 @@ app.addEventListener('pointerdown', (ev) => {
       gamesPlayed = 0;
       bestValuation = 0;
       bestValuationGame = 0;
-      lobbyReady = [false, false];
-      rulesSeen = false; // nouveaux joueurs à la borne → règles re-proposées
       resetGame();
       break;
     case 'download':

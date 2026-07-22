@@ -11,22 +11,43 @@ const t = (tpl: string, vars: Record<string, string | number>): string =>
 export const COPY = {
   defaultNames: raw.defaultNames as [string, string],
 
-  lobby: {
-    titleA: raw.lobby.titleA as string,
-    titleB: raw.lobby.titleB as string,
-    tagline: raw.lobby.tagline as string,
-    cta: raw.lobby.cta as string,
-    waiting: raw.lobby.waiting as string,
+  attract: {
+    titleA: raw.attract.titleA as string,
+    titleB: raw.attract.titleB as string,
+    tagline: raw.attract.tagline as string,
+    hook: raw.attract.hook as string,
+    cta: raw.attract.cta as string,
   },
 
-  rules: {
-    title: raw.rules.title as string,
-    /** [sprite, nom, description] — le sprite vient de public/art/. */
-    items: raw.rules.items as [string, string, string][],
-    melt: raw.rules.melt as string,
-    bank: (pct: string) => t(raw.rules.bank, { pct }),
-    goal: raw.rules.goal as string,
-    cta: raw.rules.cta as string,
+  setup: {
+    title: raw.setup.title as string,
+    fieldP1: raw.setup.fieldP1 as string,
+    fieldP2: raw.setup.fieldP2 as string,
+    fieldStartup: raw.setup.fieldStartup as string,
+    defaultStartup: raw.setup.defaultStartup as string,
+    go: raw.setup.go as string,
+  },
+
+  onboarding: {
+    skip: raw.onboarding.skip as string,
+    next: raw.onboarding.next as string,
+    ready: raw.onboarding.ready as string,
+    demoHint: raw.onboarding.demoHint as string,
+    demoCard: raw.onboarding.demoCard as string,
+    waiting: (name: string) => t(raw.onboarding.waiting, { name }),
+    step1: { title: raw.onboarding.step1.title as string, body: raw.onboarding.step1.body as string },
+    step2: { title: raw.onboarding.step2.title as string, body: raw.onboarding.step2.body as string },
+    step3: {
+      title: raw.onboarding.step3.title as string,
+      items: raw.onboarding.step3.items as [string, string, string][],
+      stop: raw.onboarding.step3.stop as string,
+    },
+    step4: {
+      title: raw.onboarding.step4.title as string,
+      epargner: (pct: string) => t(raw.onboarding.step4.epargner, { pct }),
+      investir: (pct: string) => t(raw.onboarding.step4.investir, { pct }),
+    },
+    step5: { title: raw.onboarding.step5.title as string, body: raw.onboarding.step5.body as string, goal: raw.onboarding.step5.goal as string },
   },
 
   hud: {
@@ -156,8 +177,8 @@ export const COPY = {
   },
 
   gameOver: {
-    titleCompleted: raw.gameOver.titleCompleted as string,
-    titleSunk: raw.gameOver.titleSunk as string,
+    titleCompleted: (startup: string) => t(raw.gameOver.titleCompleted, { startup }),
+    titleSunk: (startup: string) => t(raw.gameOver.titleSunk, { startup }),
     valoLabel: raw.gameOver.valoLabel as string,
     survived: raw.gameOver.survived as string,
     dead: (round: number) => t(raw.gameOver.dead, { round }),

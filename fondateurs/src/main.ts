@@ -233,6 +233,7 @@ function renderAttract(): string {
     <div class="attract">
       <img class="attract-hero" src="${ART('valorush-emblem')}" alt="" draggable="false">
       <div class="logo attract-logo">${COPY.attract.titleA}<em>${COPY.attract.titleB}</em></div>
+      <div class="attract-byline">${COPY.attract.byline} <img src="/art/vocaneo-logo.svg" alt="Vocaneo" draggable="false"></div>
       <p class="attract-hook">${COPY.attract.hook}</p>
       <p class="attract-tagline">${COPY.attract.tagline}</p>
       <button class="cta attract-cta" data-action="attract-go">${COPY.attract.cta}</button>

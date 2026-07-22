@@ -20,6 +20,8 @@ attract:
   # L'accroche vitrine : la promesse du profil d'abord, les règles du jeu après.
   hook: "Tu veux savoir si tu es fait pour l’entrepreneuriat ?"
   tagline: "Montez votre startup à deux, faites grimper sa valorisation, et repartez avec votre profil d’entrepreneur."
+  # Suivi du logo Vocaneo (wordmark SVG) sur l'écran d'accueil.
+  byline: "by"
   sub: "10 000 € de départ, 4 trimestres, tous les choix comptent."
   cta: "ON MONTE LA BOÎTE"
 

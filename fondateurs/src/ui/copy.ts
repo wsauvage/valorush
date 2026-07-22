@@ -16,6 +16,7 @@ export const COPY = {
     titleB: raw.attract.titleB as string,
     hook: raw.attract.hook as string,
     tagline: raw.attract.tagline as string,
+    byline: raw.attract.byline as string,
     sub: raw.attract.sub as string,
     cta: raw.attract.cta as string,
   },

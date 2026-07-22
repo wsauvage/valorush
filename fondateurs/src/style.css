@@ -960,6 +960,14 @@ button {
 }
 
 /* ---------- parcours d'entrée : attract plein écran ---------- */
+
+/* Écrans d'entrée : fond papier opaque dans la DA (le voile sombre + blur
+   de .overlay est réservé au countdown et au game over). */
+.overlay.entry {
+  background: linear-gradient(180deg, var(--paper), var(--paper-2));
+  backdrop-filter: none;
+}
+
 .attract {
   display: flex;
   flex-direction: column;
@@ -980,17 +988,25 @@ button {
   font-size: 6.5rem;
 }
 
-.attract-tagline {
+/* L'accroche : la question qui arrête le passant, en gros et en encre. */
+.attract-hook {
   font-family: var(--font-hand);
-  font-size: 2.4rem;
+  font-size: 3.2rem;
   font-weight: 700;
-  color: var(--pencil);
-  max-width: 34ch;
-  line-height: 1.25;
+  color: var(--ink);
+  max-width: 26ch;
+  line-height: 1.15;
 }
 
-.attract-hook {
-  font-size: 1.5rem;
+.attract-tagline {
+  font-size: 1.6rem;
+  color: var(--pencil);
+  max-width: 44ch;
+  line-height: 1.4;
+}
+
+.attract-sub {
+  font-size: 1.25rem;
   color: var(--muted);
   letter-spacing: 0.03em;
 }

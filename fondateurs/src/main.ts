@@ -184,6 +184,8 @@ function rebuild(): void {
   }
   const entryOverlay = s.phase === 'LOBBY' && (uiScreen === 'attract' || uiScreen === 'setup');
   overlay.hidden = !(entryOverlay || s.phase === 'COUNTDOWN' || s.phase === 'GAME_OVER');
+  // Écrans d'entrée : fond papier opaque (le voile sombre est réservé au countdown/fin).
+  overlay.classList.toggle('entry', entryOverlay);
   if (entryOverlay) {
     overlay.innerHTML = uiScreen === 'attract' ? renderAttract() : renderSetup();
     return;
@@ -206,9 +208,10 @@ function renderAttract(): string {
     <div class="attract">
       <img class="attract-hero" src="${ART('valorush-emblem')}" alt="" draggable="false">
       <div class="logo attract-logo">${COPY.attract.titleA}<em>${COPY.attract.titleB}</em></div>
-      <p class="attract-tagline">${COPY.attract.tagline}</p>
       <p class="attract-hook">${COPY.attract.hook}</p>
+      <p class="attract-tagline">${COPY.attract.tagline}</p>
       <button class="cta attract-cta" data-action="attract-go">${COPY.attract.cta}</button>
+      <p class="attract-sub">${COPY.attract.sub}</p>
     </div>`;
 }
 

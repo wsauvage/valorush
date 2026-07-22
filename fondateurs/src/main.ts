@@ -298,11 +298,12 @@ function renderOnboarding(id: PlayerId): string {
     // Scène : 3 cartes risque, l'effet en gros symbole plutôt qu'en phrase.
     const cards = o.step3.risks
       .map(
-        ([sprite, name, effect, cls]) => `
+        ([sprite, name, effect, cls, sub]) => `
           <div class="onb-risk ${cls}">
             <img src="${ART(sprite)}" alt="" draggable="false">
             <b>${name}</b>
             <span class="onb-effect">${effect}</span>
+            <small>${sub}</small>
           </div>`,
       )
       .join('');
@@ -334,10 +335,11 @@ function renderOnboarding(id: PlayerId): string {
     // Scène : l'équation de la valorisation, lisible sans lire.
     body = `
       <h2>${o.step5.title}</h2>
+      <p class="onb-caption">${o.step5.lead}</p>
       <div class="onb-equation">
         <div class="onb-eq-item me"><img src="${ART('coins-stack')}" alt="" draggable="false"><small>${o.step5.you}</small></div>
         <span class="onb-eq-op">+</span>
-        <div class="onb-eq-item mate"><img src="${ART('coins-stack')}" alt="" draggable="false"><small>${other.name}</small></div>
+        <div class="onb-eq-item mate"><img src="${ART('coins-stack')}" alt="" draggable="false"><small>${o.step5.mate}</small></div>
         <span class="onb-eq-op">+</span>
         <div class="onb-eq-item"><img src="${ART('safe')}" alt="" draggable="false"><small>${o.step5.savings}</small></div>
         <span class="onb-eq-op">=</span>

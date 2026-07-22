@@ -40,7 +40,7 @@ export const COPY = {
     step2: { title: raw.onboarding.step2.title as string, caption: raw.onboarding.step2.caption as string },
     step3: {
       title: raw.onboarding.step3.title as string,
-      risks: raw.onboarding.step3.risks as [string, string, string, string][],
+      risks: raw.onboarding.step3.risks as [string, string, string, string, string][],
       stopPre: raw.onboarding.step3.stopPre as string,
     },
     step4: {
@@ -52,7 +52,9 @@ export const COPY = {
     },
     step5: {
       title: raw.onboarding.step5.title as string,
+      lead: raw.onboarding.step5.lead as string,
       you: raw.onboarding.step5.you as string,
+      mate: raw.onboarding.step5.mate as string,
       savings: raw.onboarding.step5.savings as string,
       valo: raw.onboarding.step5.valo as string,
       goal: raw.onboarding.step5.goal as string,

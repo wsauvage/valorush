@@ -50,21 +50,23 @@ onboarding:
     caption: "Chaque contrat rapporte un pourcentage de ton compte : plus il est plein, plus tu gagnes."
   step3:
     title: "MÉFIE-TOI"
-    # [sprite, nom, effet affiché en gros, classe couleur]
+    # [sprite, nom, effet affiché en gros, classe couleur, sous-titre]
     risks:
-      - ["rubber-stamp-tool", "URSSAF", "÷ 2", "urssaf"]
-      - ["explosion-cartoon", "FAILLITE", "0 €", "faillite"]
-      - ["envelope-mystery", "MYSTÈRE", "?", "mystere"]
+      - ["rubber-stamp-tool", "URSSAF", "÷ 2", "urssaf", "ton compte est divisé par 2"]
+      - ["explosion-cartoon", "FAILLITE", "0 €", "faillite", "ton compte tombe à zéro"]
+      - ["envelope-mystery", "MYSTÈRE", "?", "mystere", "c’est une surprise"]
     stopPre: "À tout moment, mets-toi à l’abri :"
   step4:
     title: "FIN DE TRIMESTRE : CHOISIS"
     epargnerName: "ÉPARGNER"
-    epargnerNote: "à l’abri, rapporte chaque trimestre"
+    epargnerNote: "argent à l’abri, rapporte chaque trimestre"
     investirName: "INVESTIR"
-    investirNote: "au prochain trimestre seulement"
+    investirNote: "bonus actif au prochain trimestre seulement"
   step5:
     title: "LA VALORISATION"
-    you: "TOI"
+    lead: "À la fin des 4 trimestres :"
+    you: "TON COMPTE"
+    mate: "SON COMPTE"
     savings: "ÉPARGNE"
     valo: "VALO"
     goal: "La plus haute possible, à deux."

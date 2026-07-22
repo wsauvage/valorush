@@ -805,6 +805,7 @@ button {
 
 .ready-btn {
   height: 5.2rem;
+  padding: 0 2.6rem;
   border: none;
   border-radius: 0.9rem;
   font-family: var(--font-display);
@@ -987,8 +988,8 @@ button {
   flex-direction: column;
   align-items: center;
   gap: 0.45rem;
-  width: 200px;
-  padding: 1.1rem 0.8rem;
+  width: 225px;
+  padding: 1.1rem 0.7rem;
   border-radius: 0.9rem;
   border: 2px solid rgba(44, 38, 29, 0.25);
   background: var(--paper-card);
@@ -1000,6 +1001,14 @@ button {
   font-family: var(--font-display);
   font-size: 1.15rem;
   letter-spacing: 0.05em;
+}
+
+.onb-risk small {
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--pencil);
+  line-height: 1.1;
 }
 
 .onb-effect {

@@ -673,7 +673,8 @@ button {
   box-shadow: 0 1px 0 color-mix(in srgb, var(--p) 50%, #000);
 }
 
-.lobby .waiting {
+.lobby .waiting,
+.onb .waiting {
   font-family: var(--font-hand);
   font-size: 1.9rem;
   color: var(--money);
@@ -998,6 +999,12 @@ button {
   font-size: 2.4rem;
   padding: 1.7rem 3.4rem;
   background: var(--money);
+}
+
+/* .cta est teinté par --p (couleur joueur), absente dans l'overlay plein écran */
+.attract-cta,
+.setup-go {
+  --p: var(--money);
 }
 
 /* ---------- setup : saisie collaborative + clavier custom ---------- */

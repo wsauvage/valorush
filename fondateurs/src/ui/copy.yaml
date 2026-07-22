@@ -44,20 +44,29 @@ onboarding:
   demoCard: "CONTRAT SIGNÉ !"
   step1:
     title: "TON COMPTE COURANT"
+    lead: "Chaque associé dispose d’un compte courant."
     caption: "Les charges le font fondre en continu."
   step2:
     title: "SIGNE DES CONTRATS"
-    caption: "Chaque contrat rapporte un pourcentage de ton compte : plus il est plein, plus tu gagnes."
+    lead: "Pour gagner plus d’argent, ouvre des enveloppes :"
+    # Affiché au reveal de l'enveloppe démo (retour playtest 22/07 : la règle
+    # du pourcentage doit arriver au moment où le joueur voit le gain).
+    revealCaption: "Le montant de chaque nouveau contrat dépend de ton compte courant."
+    revealPunch: "Plus tu as d’argent, plus tu gagnes d’argent !"
   step3:
     title: "MÉFIE-TOI"
+    lead: "Certaines cartes te font perdre de l’argent."
     # [sprite, nom, effet affiché en gros, classe couleur, sous-titre]
     risks:
       - ["rubber-stamp-tool", "URSSAF", "÷ 2", "urssaf", "ton compte est divisé par 2"]
       - ["explosion-cartoon", "FAILLITE", "0 €", "faillite", "ton compte tombe à zéro"]
       - ["envelope-mystery", "MYSTÈRE", "?", "mystere", "c’est une surprise"]
+    # Retour playtest 22/07 : info fondamentale pour jauger le risque, en gros.
+    failliteWarning: "Il y a 1 carte FAILLITE à chaque trimestre !"
     stopPre: "À tout moment, mets-toi à l’abri :"
   step4:
-    title: "FIN DE TRIMESTRE : CHOISIS"
+    title: "FIN DE TRIMESTRE"
+    lead: "Choisis ce que tu veux faire de l’argent accumulé :"
     epargnerName: "ÉPARGNER"
     epargnerNote: "argent à l’abri, rapporte chaque trimestre"
     investirName: "INVESTIR"
@@ -70,6 +79,7 @@ onboarding:
     savings: "ÉPARGNE"
     valo: "VALO"
     goal: "La plus haute possible, à deux."
+  restart: "J’ai rien compris ! (relancer le tutoriel)"
 
 hud:
   indiv: "COMPTE COURANT"

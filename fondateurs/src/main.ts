@@ -92,8 +92,8 @@ let startupName = '';
 /** Étape courante (1-5) et état prêt de chaque joueur dans le tutoriel. */
 let onbStep: [number, number] = [1, 1];
 let onbReady: [boolean, boolean] = [false, false];
-/** Enveloppe démo (étape 2) : timestamp d'ouverture, avance auto ensuite. */
-let onbDemoOpenedAt: [number, number] = [0, 0];
+/** Enveloppe démo (étape 2) : ouverte → reveal de la règle + bouton SUIVANT. */
+let onbDemoOpened: [boolean, boolean] = [false, false];
 let onboardingSeen = false;
 /** Intérêts du coffre produits au dernier passage de trimestre (affichés au countdown). */
 let lastYieldGain = 0;
@@ -152,7 +152,7 @@ function signature(): string {
   const ps = s.players
     .map((p) => `${p.status}:${p.ready}:${p.eventAnswered}:${eventHoldActive(p.id)}`)
     .join('|');
-  const entry = `${uiScreen}|${setupFocus}|${Object.values(setupValues).join('')}|${onbStep.join()}|${onbReady.join()}|${onbDemoOpenedAt.map((t0) => t0 > 0).join()}|${onboardingSeen}`;
+  const entry = `${uiScreen}|${setupFocus}|${Object.values(setupValues).join('')}|${onbStep.join()}|${onbReady.join()}|${onbDemoOpened.join()}|${onboardingSeen}`;
   return `${s.phase}|${s.round}|${ps}|${entry}|${gamesPlayed}`;
 }
 
@@ -266,6 +266,7 @@ function renderOnboarding(id: PlayerId): string {
     // Scène : le vrai compteur du jeu qui fond en direct (piloté par updateLive).
     body = `
       <h2>${o.step1.title}</h2>
+      <p class="onb-caption onb-lead">${o.step1.lead}</p>
       <div class="onb-scene">
         <img class="onb-sprite" src="${ART('banknotes-bundle')}" alt="" draggable="false">
         <div class="treasury onb-counter" data-live="onb-melt-${id}">${euros(CFG.STARTING_CAPITAL / 2)}</div>
@@ -276,24 +277,29 @@ function renderOnboarding(id: PlayerId): string {
       ${next}`;
   } else if (step === 2) {
     // Scène : la chaîne de multiplicateurs + la vraie enveloppe à ouvrir.
-    const opened = onbDemoOpenedAt[id] > 0;
+    const opened = onbDemoOpened[id];
     const mults = CFG.MULT_CURVE.slice(0, 4)
       .map((m, i) => `<span class="onb-mult m${i}">${mult(m)}</span>`)
       .join('<span class="onb-mult-arrow">➜</span>');
+    // Avant l'ouverture : l'invitation seule. Au reveal : la règle du pourcentage
+    // + un bouton SUIVANT (retour playtest 22/07 : le timer ne laissait pas lire).
     body = `
       <h2>${o.step2.title}</h2>
+      <p class="onb-caption onb-lead">${o.step2.lead}</p>
       <div class="onb-mults">${mults}</div>
       ${
         opened
           ? `<div class="onb-demo-card">${o.demoCard} <b>${mult(CFG.MULT_CURVE[0])}</b>
                <span class="onb-gain">+${euros((CFG.STARTING_CAPITAL / 2) * (CFG.MULT_CURVE[0] - 1))}</span>
-             </div>`
+             </div>
+             <p class="onb-caption">${o.step2.revealCaption}<br>
+               <mark class="onb-punch">${o.step2.revealPunch}</mark></p>
+             ${next}`
           : `<button class="onb-demo" data-action="onb-demo" data-p="${id}">
                <img src="${ART('envelope-kraft-closed')}" alt="" draggable="false">
              </button>
              <p class="onb-hint">${o.demoHint}</p>`
-      }
-      <p class="onb-caption">${o.step2.caption}</p>`;
+      }`;
   } else if (step === 3) {
     // Scène : 3 cartes risque, l'effet en gros symbole plutôt qu'en phrase.
     const cards = o.step3.risks
@@ -309,13 +315,16 @@ function renderOnboarding(id: PlayerId): string {
       .join('');
     body = `
       <h2>${o.step3.title}</h2>
+      <p class="onb-caption onb-lead">${o.step3.lead}</p>
       <div class="onb-risks">${cards}</div>
+      <div class="onb-faillite-banner">${o.step3.failliteWarning}</div>
       <p class="onb-caption">${o.step3.stopPre} <span class="onb-stop-pill">${COPY.stopBtn}</span></p>
       ${next}`;
   } else if (step === 4) {
     // Scène : les deux choix de fin de trimestre en face à face.
     body = `
       <h2>${o.step4.title}</h2>
+      <p class="onb-caption onb-lead">${o.step4.lead}</p>
       <div class="onb-choices">
         <div class="onb-choice epargne">
           <img src="${ART('safe')}" alt="" draggable="false">
@@ -346,7 +355,8 @@ function renderOnboarding(id: PlayerId): string {
         <div class="onb-eq-item valo"><img src="${ART('trophy')}" alt="" draggable="false"><small>${o.step5.valo}</small></div>
       </div>
       <p class="onb-caption onb-goal">${o.step5.goal}</p>
-      <button class="ready-btn" data-action="onb-ready" data-p="${id}">${o.ready}</button>`;
+      <button class="ready-btn" data-action="onb-ready" data-p="${id}">${o.ready}</button>
+      <button class="onb-restart" data-action="onb-restart" data-p="${id}">${o.restart}</button>`;
   }
   return `<div class="panel onb"><div class="onb-dots">${dots}</div>${body}${skip}</div>`;
 }
@@ -923,7 +933,13 @@ app.addEventListener('pointerdown', (ev) => {
       break;
     case 'onb-demo':
       sfx.kaChing();
-      onbDemoOpenedAt[p] = now;
+      onbDemoOpened[p] = true;
+      break;
+    case 'onb-restart':
+      sfx.tap();
+      onbStep[p] = 1;
+      onbDemoOpened[p] = false;
+      break;
       break;
     case 'onb-skip':
     case 'onb-ready':
@@ -985,7 +1001,7 @@ app.addEventListener('pointerdown', (ev) => {
       startupName = '';
       onbStep = [1, 1];
       onbReady = [false, false];
-      onbDemoOpenedAt = [0, 0];
+      onbDemoOpened = [false, false];
       onboardingSeen = false;
       engine = new GameEngine(CFG, newSeed(), [...COPY.defaultNames]);
       eventCursor = 0;
@@ -1039,18 +1055,6 @@ fitStage();
 function frame(): void {
   engine.tick(performance.now());
   consumeEvents();
-  // Démo d'enveloppe (étape 2) : l'ouverture montre le gain puis avance seule.
-  for (const id of [0, 1] as PlayerId[]) {
-    if (
-      uiScreen === 'onboarding' &&
-      onbStep[id] === 2 &&
-      onbDemoOpenedAt[id] > 0 &&
-      performance.now() > onbDemoOpenedAt[id] + 1800
-    ) {
-      onbStep[id] = 3;
-      onbDemoOpenedAt[id] = 0;
-    }
-  }
   // Les deux prêts → la partie démarre.
   if (uiScreen === 'onboarding' && onbReady[0] && onbReady[1]) {
     uiScreen = 'game';

@@ -716,6 +716,106 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* panneau d'allocation : plus dense que les autres .panel (duel + calc en plus) */
+.panel.alloc { gap: 0.95rem; }
+.panel.alloc h2 { font-size: 2rem; }
+.panel.alloc .transfer { padding: 0.75rem 1.1rem; gap: 0.45rem; }
+.panel.alloc .stepper button { width: 3.7rem; height: 3.7rem; }
+.panel.alloc .stepper button.max { width: auto; padding: 0 1rem; }
+.panel.alloc .shop-item { padding: 0.75rem 0.9rem; }
+.panel.alloc .ready-btn { height: 4.6rem; }
+
+/* buvard uni pendant le bilan : les lignes de cahier se lisaient comme des
+   séparateurs mal placés entre les cartes */
+.half.bilan {
+  background: linear-gradient(180deg, var(--paper), var(--paper-2));
+}
+
+/* la plaque du solde : cuir sombre et chiffres dorés, comme l'organiseur central —
+   c'est le trophée de la manche, pas une ligne de formulaire */
+.solde-plaque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.9rem 1.2rem 1.05rem;
+  border-radius: 0.9rem;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 220, 160, 0.14), transparent 60%),
+    linear-gradient(180deg, var(--leather), var(--leather-2));
+  border: 2px solid #2c2114;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 190, 0.18),
+    0 8px 18px rgba(43, 30, 14, 0.35);
+}
+
+.solde-plaque small {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #c9b489;
+}
+
+.solde-plaque b {
+  font-family: var(--font-money);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 3.4rem;
+  line-height: 1;
+  color: #ffd873;
+  text-shadow: 0 0 22px rgba(255, 216, 115, 0.35);
+}
+
+.solde-delta {
+  font-family: var(--font-money);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.15rem;
+  padding: 0.12rem 0.85rem;
+  border-radius: 99px;
+  color: #fff6ee;
+}
+
+.solde-delta.up { background: var(--money); }
+.solde-delta.down { background: var(--stamp-red); }
+
+/* le ruban du gagnant de la manche : doré, penché, impossible à rater */
+.ribbon {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 1.7rem;
+  transform: rotate(-1.2deg);
+  border-radius: 0.55rem;
+  background: linear-gradient(180deg, #e7b52e, var(--gold) 55%, #a87b12);
+  border: 2px solid #8a650e;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 200, 0.6),
+    0 4px 0 rgba(90, 64, 8, 0.55),
+    0 8px 16px rgba(43, 30, 14, 0.3);
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  letter-spacing: 0.04em;
+  color: #3a2a05;
+  text-shadow: 0 1px 0 rgba(255, 245, 200, 0.5);
+}
+
+.ribbon img {
+  width: 2.3rem;
+  height: 2.3rem;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgba(90, 64, 8, 0.4));
+}
+
+.ribbon.tie {
+  background: linear-gradient(180deg, var(--paper-card), var(--paper-2));
+  border-color: rgba(44, 38, 29, 0.35);
+  color: var(--ink);
+  text-shadow: none;
+  box-shadow: 0 4px 0 rgba(44, 38, 29, 0.25);
+}
+
 .transfer {
   background: var(--paper-card);
   border: 1px solid rgba(44, 38, 29, 0.18);
@@ -790,6 +890,53 @@ button {
   color: var(--ink);
 }
 
+/* décomposition du solde de départ : un ticket kraft agrafé au bas du bilan */
+.rest-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.6rem 1rem 0.7rem;
+  border-radius: 0.6rem;
+  background: linear-gradient(180deg, var(--kraft), var(--kraft-2));
+  border: 1px dashed rgba(90, 68, 32, 0.55);
+  box-shadow: 0 3px 8px rgba(43, 30, 14, 0.18);
+}
+
+.rest-calc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+}
+
+.rest-calc .rc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05rem;
+}
+
+.rest-calc .rc b {
+  font-family: var(--font-money);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.35rem;
+  color: var(--ink);
+}
+
+.rest-calc .rc small {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.rest-calc .rc.off { opacity: 0.35; }
+
+.rest-calc .rc-op {
+  font-weight: 700;
+  font-size: 1.4rem;
+  color: var(--muted);
+}
+
 .panel .rest {
   text-align: center;
   font-size: 1.25rem;
@@ -799,8 +946,9 @@ button {
 
 .panel .rest b {
   font-family: var(--font-money);
-  color: var(--ink);
+  color: var(--money);
   font-variant-numeric: tabular-nums;
+  font-size: 1.7rem;
 }
 
 .ready-btn {
@@ -1585,6 +1733,18 @@ button {
   font-size: 1.3rem;
   color: var(--ink);
   font-weight: 600;
+}
+
+/* le prix à payer, porté par la carte : acheter = dépenser */
+.shop-pay {
+  font-family: var(--font-money);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.35rem;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--gold) 35%, transparent);
+  padding: 0.2rem 0.9rem;
+  border-radius: 99px;
 }
 
 .shop-item.selected {

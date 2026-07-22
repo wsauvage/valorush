@@ -138,12 +138,20 @@ countdown:
 
 panel:
   title: "FIN DU TRIMESTRE {n}"
-  summary: "Compte courant : {treasury} ({delta} sur le trimestre)"
+  # Bilan de la manche (retour playtest 22/07) : son propre solde en gros sur la
+  # plaque (l'autre solde se lit sur l'autre moitié de la borne), le gagnant de
+  # la manche — celui qui a le plus gagné sur le trimestre — sur un ruban doré.
+  soldeLabel: "TON COMPTE COURANT"
+  soldeDelta: "{delta} sur le trimestre"
+  wonRound: "{name} a gagné la manche !"
+  tieRound: "Égalité sur cette manche !"
   bankLabel: "ÉPARGNER"
   bankHint: "(à l’abri, +{pct} % par trimestre)"
   giveLabel: "RENFLOUER {name}"
   reviveLabel: "RÉANIMER {name}"
-  shopTitle: "INVESTIR : {price} <small>(un seul, effet au prochain trimestre)</small>"
+  shopTitle: "INVESTIR <small>(un seul, effet au prochain trimestre)</small>"
+  # Le prix est porté par chaque carte : le joueur doit comprendre qu'il paie.
+  shopPay: "PAYER {price}"
   shopItems:
     rolex:
       name: "ROLEX"
@@ -159,6 +167,12 @@ panel:
     garantie:
       name: "GARANTIE BANCAIRE"
       desc: "si {name} tombe à 0 : réanimé avec {amount}"
+  # Décomposition du solde de départ du prochain trimestre (retour playtest 22/07) :
+  # compte − épargne − renflouement − investissement, chaque terme étiqueté.
+  calcAccount: "compte"
+  calcBank: "épargne"
+  calcGive: "pour {name}"
+  calcShop: "investi"
   rest: "Tu repars en T{n} avec"
   ready: "PRÊT ➜ TRIMESTRE {n}"
   waitingMate: "✓ On attend ton associé…"

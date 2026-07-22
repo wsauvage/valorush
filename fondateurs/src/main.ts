@@ -203,6 +203,9 @@ function rebuild(): void {
         half.innerHTML = renderHud(p) + `<div class="lobby"></div>`;
         break;
     }
+    // Bilan d'allocation : buvard uni, sans lignes de cahier (retour playtest 22/07 :
+    // les lignes se lisaient comme des séparateurs mal placés entre les cartes).
+    half.classList.toggle('bilan', s.phase === 'ROUND_END' && !eventHoldActive(p.id));
   }
   const entryOverlay = s.phase === 'LOBBY' && (uiScreen === 'attract' || uiScreen === 'setup');
   overlay.hidden = !(entryOverlay || s.phase === 'COUNTDOWN' || s.phase === 'GAME_OVER');
@@ -574,15 +577,25 @@ function renderPanel(p: PlayerState): string {
         }
       </div>`;
   }
-  const gain = p.treasury - p.roundEntryTreasury;
-  const delta = `${gain >= 0 ? '+' : '−'}${euros(Math.abs(gain))}`;
   const reviveMode = other.status === 'eliminated';
   // §7 : incrément en % du solde — la trésorerie est figée pendant le panneau
   const step = transferStep(p.treasury, CFG.INPUT_INCREMENT_PCT);
+  // Bilan de la manche : le gagnant est celui qui a le plus gagné sur le trimestre.
+  // L'autre solde n'est pas dupliqué ici : il se lit sur l'autre moitié de la borne.
+  const gain = p.treasury - p.roundEntryTreasury;
+  const oGain = other.treasury - other.roundEntryTreasury;
+  const meWin = reviveMode || gain > oGain;
+  const tie = !meWin && oGain === gain;
+  const verdict = tie ? COPY.panel.tieRound : COPY.panel.wonRound(meWin ? p.name : other.name);
   return `
-    <div class="panel">
+    <div class="panel alloc">
       <h2>${COPY.panel.title(round + 1)}</h2>
-      <p class="summary">${COPY.panel.summary(`<b>${euros(p.treasury)}</b>`, delta)}</p>
+      <div class="solde-plaque">
+        <small>${COPY.panel.soldeLabel}</small>
+        <b>${euros(p.treasury)}</b>
+        <span class="solde-delta ${gain >= 0 ? 'up' : 'down'}">${COPY.panel.soldeDelta(`${gain >= 0 ? '+' : '−'}${euros(Math.abs(gain))}`)}</span>
+      </div>
+      <div class="ribbon${tie ? ' tie' : ''}"><img src="${ART('trophy')}" alt="" draggable="false">${verdict}</div>
       <div class="transfer">
         <span class="t-label">${COPY.panel.bankLabel} <small>${COPY.panel.bankHint(nf.format(CFG.BANK_YIELD_PCT * 100))}</small></span>
         <div class="stepper">
@@ -602,7 +615,18 @@ function renderPanel(p: PlayerState): string {
         </div>
       </div>
       ${renderShop(p)}
-      <p class="rest">${COPY.panel.rest(round + 2)} <b data-live="rest-${p.id}"></b></p>
+      <div class="rest-box">
+        <div class="rest-calc">
+          <span class="rc"><b>${euros(p.treasury)}</b><small>${COPY.panel.calcAccount}</small></span>
+          <span class="rc-op">−</span>
+          <span class="rc off"><b data-live="rcbank-${p.id}"></b><small>${COPY.panel.calcBank}</small></span>
+          <span class="rc-op">−</span>
+          <span class="rc off"><b data-live="rcgive-${p.id}"></b><small>${COPY.panel.calcGive(other.name)}</small></span>
+          <span class="rc-op">−</span>
+          <span class="rc off"><b data-live="rcshop-${p.id}"></b><small>${COPY.panel.calcShop}</small></span>
+        </div>
+        <p class="rest">${COPY.panel.rest(round + 2)} <b data-live="rest-${p.id}"></b></p>
+      </div>
       ${
         p.ready
           ? `<div class="waiting-mate">${COPY.panel.waitingMate}</div>`
@@ -633,11 +657,12 @@ function renderShop(p: PlayerState): string {
       <button class="shop-item" data-action="shop" data-p="${p.id}" data-item="${item}" data-live="shop-${item}-${p.id}">
         <img src="${ART(SHOP_ART[item])}" alt="" draggable="false">
         <div class="shop-item-txt"><b>${it[item].name}</b><span>${descs[item]}</span></div>
+        <span class="shop-pay">${COPY.panel.shopPay(amount)}</span>
       </button>`,
   ).join('');
   return `
     <div class="shop">
-      <div class="shop-title">${COPY.panel.shopTitle(amount)}</div>
+      <div class="shop-title">${COPY.panel.shopTitle}</div>
       <div class="shop-grid">${cards}</div>
     </div>`;
 }
@@ -761,6 +786,20 @@ function updateLive(): void {
     if (pb) pb.textContent = euros(p.pendingBank);
     const pg = live(`pgive-${p.id}`);
     if (pg) pg.textContent = euros(p.pendingGive);
+    // décomposition du solde de départ : chaque terme s'estompe tant qu'il est nul
+    const shopCost = p.pendingShopItem ? engine.shopPrice(p.id) : 0;
+    const calcTerms: [string, number][] = [
+      [`rcbank-${p.id}`, p.pendingBank],
+      [`rcgive-${p.id}`, p.pendingGive],
+      [`rcshop-${p.id}`, shopCost],
+    ];
+    for (const [key, value] of calcTerms) {
+      const el = live(key);
+      if (el) {
+        el.textContent = euros(value);
+        el.closest('.rc')?.classList.toggle('off', value === 0);
+      }
+    }
     const rest = live(`rest-${p.id}`);
     if (rest) rest.textContent = euros(engine.availableForTransfer(p.id));
     const inc = live(`incoming-${p.id}`);

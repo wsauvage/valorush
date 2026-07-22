@@ -129,12 +129,16 @@ export const COPY = {
 
   panel: {
     title: (n: number) => t(raw.panel.title, { n }),
-    summary: (treasury: string, delta: string) => t(raw.panel.summary, { treasury, delta }),
+    soldeLabel: raw.panel.soldeLabel as string,
+    soldeDelta: (delta: string) => t(raw.panel.soldeDelta, { delta }),
+    wonRound: (name: string) => t(raw.panel.wonRound, { name }),
+    tieRound: raw.panel.tieRound as string,
     bankLabel: raw.panel.bankLabel as string,
     bankHint: (pct: string) => t(raw.panel.bankHint, { pct }),
     giveLabel: (name: string) => t(raw.panel.giveLabel, { name }),
     reviveLabel: (name: string) => t(raw.panel.reviveLabel, { name }),
-    shopTitle: (price: string) => t(raw.panel.shopTitle, { price }),
+    shopTitle: raw.panel.shopTitle as string,
+    shopPay: (price: string) => t(raw.panel.shopPay, { price }),
     shopItems: {
       rolex: {
         name: raw.panel.shopItems.rolex.name as string,
@@ -153,6 +157,10 @@ export const COPY = {
         desc: (amount: string, name: string) => t(raw.panel.shopItems.garantie.desc, { amount, name }),
       },
     },
+    calcAccount: raw.panel.calcAccount as string,
+    calcBank: raw.panel.calcBank as string,
+    calcGive: (name: string) => t(raw.panel.calcGive, { name }),
+    calcShop: raw.panel.calcShop as string,
     rest: (n: number) => t(raw.panel.rest, { n }),
     ready: (n: number) => t(raw.panel.ready, { n }),
     waitingMate: raw.panel.waitingMate as string,

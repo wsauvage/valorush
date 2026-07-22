@@ -51,10 +51,12 @@ charges (Definition of Done).
 - [ ] Test d'endurance 8 h + revue mémoire ; reset de crash → ATTRACT (§7)
 - [ ] Passe d'accessibilité festival : contrastes plein soleil, zones de tap
 
-## 6. Borne (dès réception du matériel)
+## 6. Borne (matériel reçu, APK installé le 22/07)
 
-- [ ] Voir [deploiement-borne.md](deploiement-borne.md) : Fully Kiosk, build
-      local, multitouch réel, caméra, journée de test complète
+- [x] Wrapper Capacitor + déploiement en une commande (`npm run borne`) —
+      voir [deploiement-borne.md](deploiement-borne.md)
+- [ ] Restant : APK release signé, multitouch réel, caméra dans la WebView,
+      journée de test complète (pas de mode kiosque — choix assumé)
 
 ## Garde-fous permanents
 

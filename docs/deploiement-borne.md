@@ -2,10 +2,10 @@
 
 ## Le matériel
 
-**KTC MegaPad A25Q5** (commandé, en cours de livraison) :
+**KTC MegaPad A25Q5** (reçu le 22/07/2026) :
 
 - Android 14 **certifié Google EDLA** → Google Play complet, Chrome et
-  apps kiosque installables librement.
+  apps installables librement.
 - Écran 25" IPS 1080p **tactile 10 points** → multitouch simultané des deux
   joueurs OK (le jeu n'a besoin que de 2-4 points).
 - SoC Qualcomm SM6115 (GPU Adreno 610), 8 Go RAM, 128 Go — suffisant pour la
@@ -14,21 +14,38 @@
 - Batterie 5 000 mAh : **4 h max à pleine luminosité** → alimentation secteur
   permanente sur le stand, luminosité 100 % (plein soleil).
 
-## Stratégie kiosque (à valider à réception du matériel)
+## Solution retenue : APK Capacitor (en place depuis le 22/07/2026)
 
-1. Installer **Fully Kiosk Browser** (Play Store) : verrouillage plein écran,
-   autostart au boot, wake lock, barre système masquée, PIN de sortie.
-2. Servir l'app **en local sur la borne** (zéro dépendance réseau) :
-   - Option A (préférée) : `vite build` → copier `dist/` sur la borne → l'app
-     est servie par le serveur de fichiers local de Fully Kiosk
-     (Settings → Web Content → local file / localhost).
-   - Option B : PWA + service worker précachant tout (fonctionne aussi, mais
-     ajoute une couche ; à décider avec le module persistance).
-3. Dans Fully Kiosk : désactiver pull-to-refresh, gestes système, dialogues ;
-   autoriser caméra et audio sans prompt (`Autoplay`, `Camera` permissions).
-4. Test d'endurance : une journée complète en boucle (fuites mémoire §13 — le
-   jeu recrée son moteur à chaque partie, l'UI ne garde pas de listeners
-   orphelins, mais le test réel sur la borne est obligatoire).
+Le jeu est installé comme **app native** (`com.vocaneo.valorush`) via un
+wrapper Capacitor 8 — projet `fondateurs/android/`, généré et committé.
+Testé sur la borne : rendu identique au web (polices, reliefs, couleurs).
+
+- Plein écran immersif (barres Android masquées, `MainActivity.java`) +
+  `FLAG_KEEP_SCREEN_ON` (jamais de mise en veille pendant le jeu).
+- Orientation **paysage verrouillée** (manifest).
+- 100 % offline : le `dist/` est embarqué dans l'APK, aucun serveur.
+
+**Pas de mode kiosque** (choix assumé) : les joueurs sont toujours
+accompagnés sur le stand, et la borne doit rester utilisable pour autre
+chose. Sortie du jeu par glissement depuis le bord de l'écran, relance par
+tap sur l'icône.
+
+### Déployer une nouvelle version
+
+```bash
+npm run borne
+```
+
+(`scripts/deploy-borne.sh` : build web → cap sync → gradle → adb install →
+relance.) Prérequis : borne branchée en USB au Mac, débogage USB activé
+(fait, permanent). Le script exporte lui-même `ANDROID_HOME` et `JAVA_HOME`
+(SDK installé en CLI via Homebrew, pas d'Android Studio).
+
+### Ancienne piste (abandonnée)
+
+Fully Kiosk Browser + serveur local : remplacée par l'APK Capacitor —
+moins de dépendances (pas d'app tierce, pas de serveur), install offline
+native, et le verrouillage kiosque n'est pas souhaité.
 
 ## Contraintes offline déjà respectées par le build
 
@@ -37,12 +54,23 @@
 - Aucune requête réseau au runtime. La future persistance sera IndexedDB
   (locale), l'export par téléchargement de fichier.
 
-## Checklist jour J (à compléter au fil du développement)
+## Points à valider sur la borne
+
+- [ ] **Caméra dans la WebView** : `getUserMedia` dans Capacitor demande la
+      permission CAMERA dans le manifest + un grant runtime — à câbler et
+      tester quand le module photo du reveal existera.
+- [ ] Multitouch réel : taper des deux côtés **simultanément**.
+- [ ] Test d'endurance : une journée complète en boucle (fuites mémoire §13 —
+      le jeu recrée son moteur à chaque partie, l'UI ne garde pas de
+      listeners orphelins, mais le test réel sur la borne est obligatoire).
+- [ ] Perfs des animations en conditions réelles (Adreno 610).
+
+## Checklist jour J
 
 - [ ] Luminosité 100 %, alimentation secteur branchée, câble sécurisé
-- [ ] Fully Kiosk : autostart + PIN + wake lock vérifiés après reboot
+- [ ] **APK release signé** installé (le debug sert au dev uniquement)
+- [ ] Icône VALORUSH sur l'écran d'accueil, relance vérifiée après reboot
 - [ ] Session de test complète (2 joueurs, 3 parties, reveal, QR, email)
-- [ ] Multitouch : taper des deux côtés **simultanément**
 - [ ] Audio audible dans le bruit du stand (volume max, sons percussifs)
 - [ ] Export des données de la veille effectué et vidé
-- [ ] Écran de veille Android désactivé, mises à jour auto désactivées
+- [ ] Mises à jour auto Android désactivées

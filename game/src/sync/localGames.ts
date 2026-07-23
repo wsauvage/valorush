@@ -8,6 +8,9 @@ import type { GameLog } from '../engine/types';
 const INDEX_KEY = 'vr:games';
 const gameKey = (id: string): string => `vr:game:${id}`;
 
+// Résumés ~300 octets : ce plafond garde le classement du jour lisible tout en bornant l'espace occupé par les parties réglées.
+const MAX_SETTLED = 200;
+
 export interface GameSummary {
   startupName: string;
   names: [string, string];
@@ -60,12 +63,32 @@ function readIndex(store: Storage): string[] {
 }
 
 function write(store: Storage, game: StoredGame): void {
-  store.setItem(gameKey(game.id), JSON.stringify(game));
+  // Index d'abord : si le blob échoue ensuite (quota), le pire cas est un id orphelin dans
+  // l'index — déjà filtré par allGames() — plutôt qu'un blob invisible occupant l'espace.
   const index = readIndex(store);
   if (!index.includes(game.id)) store.setItem(INDEX_KEY, JSON.stringify([...index, game.id]));
+  store.setItem(gameKey(game.id), JSON.stringify(game));
 }
 
-export function recordGame(log: GameLog, store: Storage = defaultStore()): StoredGame {
+/** Supprime les parties non-pending les plus anciennes (par startedAtEpochMs) au-delà de `keepMax`. */
+function purgeOldestSettled(store: Storage, keepMax: number): void {
+  const settled = allGames(store)
+    .filter((g) => g.status !== 'pending')
+    .sort((a, b) => a.summary.startedAtEpochMs - b.summary.startedAtEpochMs);
+  const excess = settled.length - keepMax;
+  if (excess <= 0) return;
+  const toRemove = settled.slice(0, excess);
+  const removeIds = new Set(toRemove.map((g) => g.id));
+  for (const g of toRemove) store.removeItem(gameKey(g.id));
+  const index = readIndex(store).filter((id) => !removeIds.has(id));
+  store.setItem(INDEX_KEY, JSON.stringify(index));
+}
+
+export function recordGame(
+  log: GameLog,
+  store: Storage = defaultStore(),
+  maxSettled: number = MAX_SETTLED,
+): StoredGame {
   const game: StoredGame = {
     id: crypto.randomUUID(),
     token: makeToken(),
@@ -73,7 +96,16 @@ export function recordGame(log: GameLog, store: Storage = defaultStore()): Store
     summary: summarize(log),
     log,
   };
-  write(store, game);
+  try {
+    write(store, game);
+  } catch {
+    // Quota plein : sauvetage — purge les parties réglées les plus anciennes jusqu'à la
+    // moitié du plafond (jamais les pending) puis retente une fois. Si ça échoue encore,
+    // ça remonte tel quel : l'appelant (main.ts) sait déjà gérer l'échec de recordGame.
+    purgeOldestSettled(store, Math.floor(maxSettled / 2));
+    write(store, game);
+  }
+  purgeOldestSettled(store, maxSettled);
   return game;
 }
 

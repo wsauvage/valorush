@@ -334,8 +334,12 @@ export class GameEngine {
 
     const bothDead = s.players.every((p) => p.status === 'eliminated');
     const lastRound = s.round >= this.cfg.ROUNDS - 1;
-    if (bothDead) {
+    if (bothDead && (s.bank <= 0 || lastRound)) {
+      // Vraie fin sur double faillite : plus de filet (banque vide), ou dernier
+      // trimestre (rien à continuer — la banque compte au pro-rata dans les scores).
       this.endGame(now, 'double_elimination');
+    } else if (bothDead) {
+      this.bankRescue(now);
     } else if (lastRound) {
       this.endGame(now, 'completed');
     } else if (s.round < this.cfg.EVENTS_PER_GAME) {
@@ -343,6 +347,25 @@ export class GameEngine {
     } else {
       this.beginRoundEnd();
     }
+  }
+
+  /** v4 : les deux associés ruinés mais la banque commune n'est pas vide →
+   *  partage 50/50 sur les comptes courants, réanimation, la partie continue.
+   *  Le coup dur §9 est sauté : sauvetage → panneau directement (spec 23/07). */
+  private bankRescue(now: number): void {
+    const s = this.state;
+    const bankBefore = s.bank;
+    const amountEach = bankBefore / 2;
+    for (const p of s.players) {
+      p.treasury += amountEach;
+      p.bankContribution = 0; // l'argent est sur les comptes courants — sans remise à zéro il compterait double au score
+      p.status = 'stopped'; // même mécanisme que la réanimation par don : redevient actif au trimestre suivant
+      p.eliminatedCause = null;
+      p.eliminatedRound = null;
+    }
+    s.bank = 0;
+    this.log({ t: 'bank_rescue', ts: this.rel(now), round: s.round, bankBefore, amountEach });
+    this.beginRoundEnd();
   }
 
   // ------------------------------------------------- événements d'assertivité §9

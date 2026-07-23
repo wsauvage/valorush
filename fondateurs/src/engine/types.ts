@@ -135,6 +135,8 @@ export type GameEvent =
   | { t: 'ready'; ts: number; round: number; player: PlayerId; order: 1 | 2 }
   /** §11 : rendement de la banque commune appliqué au passage de trimestre. */
   | { t: 'bank_yield'; ts: number; round: number; rate: number; bankBefore: number; bankAfter: number }
+  /** v4 : double faillite mais banque commune non vide → partage 50/50, la partie continue. */
+  | { t: 'bank_rescue'; ts: number; round: number; bankBefore: number; amountEach: number }
   /** §10 : achat en boutique (commité au passage de trimestre) — signal A (bénéficiaire) + C. */
   | {
       t: 'shop_buy';

@@ -1554,7 +1554,7 @@ git commit -m "Profil ocean-1 — API publique, fin du stub, compat serveur"
 
 - [ ] **Step 1: Ajouter les blocs au copy.yaml**
 
-Dans `game/src/ui/copy.yaml`, remplacer dans le bloc `gameOver:` la ligne `newSession: "NOUVELLE SESSION"` par :
+Dans `game/src/ui/copy.yaml`, ajouter dans le bloc `gameOver:` sous la ligne `newSession: "NOUVELLE SESSION"` (qui reste pour l'instant — la Task 10 la retire en recâblant main.ts, chaque commit doit builder) :
 
 ```yaml
   reveal: "DÉCOUVRIR VOS PROFILS"
@@ -1644,7 +1644,7 @@ duos:
 
 - [ ] **Step 2: Étendre copy.ts**
 
-Dans `game/src/ui/copy.ts` : remplacer dans le bloc `gameOver` la ligne `newSession: raw.gameOver.newSession as string,` par `reveal: raw.gameOver.reveal as string,` et ajouter à la fin de l'objet `COPY` :
+Dans `game/src/ui/copy.ts` : ajouter dans le bloc `gameOver`, sous la ligne `newSession: raw.gameOver.newSession as string,` (qui reste jusqu'à la Task 10), la ligne `reveal: raw.gameOver.reveal as string,` et ajouter à la fin de l'objet `COPY` :
 
 ```ts
   reveal: {
@@ -1659,10 +1659,10 @@ Dans `game/src/ui/copy.ts` : remplacer dans le bloc `gameOver` la ligne `newSess
   duos: raw.duos as Record<string, { title: string; text: string }>,
 ```
 
-- [ ] **Step 3: Vérifier la compilation (main.ts casse : COPY.gameOver.newSession n'existe plus)**
+- [ ] **Step 3: Vérifier build et tests (tout doit rester vert — main.ts utilise encore newSession jusqu'à la Task 10)**
 
-Run: `npm run build -w game 2>&1 | head -20`
-Expected: erreur TS sur `main.ts` (`newSession`). C'est attendu, la Task 10 recâble main.ts. Si d'autres erreurs apparaissent, les corriger ici.
+Run: `npm run build -w game && npm test -w game`
+Expected: build OK, tests PASS.
 
 - [ ] **Step 4: Commit**
 
@@ -1785,6 +1785,8 @@ e) Dans `renderGameOver()` (`main.ts:739`), remplacer le bouton newsession :
 ```ts
         <button class="secondary" data-action="reveal">${COPY.gameOver.reveal}</button>
 ```
+
+puis retirer la clé `newSession` devenue morte : la ligne `newSession: "NOUVELLE SESSION"` de `copy.yaml` et la ligne `newSession: raw.gameOver.newSession as string,` de `copy.ts` (gardées vivantes par la Task 9 pour que chaque commit builde).
 
 f) Dans `rebuild()` (`main.ts:252`) :
 

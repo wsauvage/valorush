@@ -53,7 +53,7 @@ tranche du chantier backend : API + synchro borne, doc, vérification finale.
 - **Déploiement** (`server/deploy/`) : `deploy.sh` (rsync + build + pm2
   reload), `ecosystem.config.cjs`, `package.prod.json`, vhost nginx,
   placeholder de vitrine.
-- **Tests** : 63 tests game + 24 tests server, tout vert (`npm test` à la
+- **Tests** : 64 tests game + 24 tests server, tout vert (`npm test` à la
   racine).
 - **Doc** : `docs/serveur.md` (contrat API, déploiement, secrets, checklist
   de mise en service — créé la session précédente), mise à jour de
@@ -87,6 +87,52 @@ Jamais dans git. Deux emplacements :
 - **Node local** : les commandes npm du workspace `server` exigent Node 22
   (`better-sqlite3` n'a pas de binaire prébuilt pour le Node 23 du poste) —
   documenté dans `technique.md`.
+
+## Revue finale de branche et corrections
+
+Chaque tâche a eu sa revue (implémenteur + relecteur, boucle de fix), puis
+une revue finale sur l'ensemble du chantier a relevé trois problèmes
+importants, corrigés dans `7c183cd` :
+
+- **Sauvegarde SQLite compatible WAL** : la base est en `journal_mode = WAL`,
+  un simple `cp` du `.sqlite` pouvait rater toute la journée encore dans le
+  `-wal`. Le cron du runbook utilise maintenant `sqlite3 ".backup ..."`.
+- **`pm2 --update-env`** : sans ce flag, l'édition de la clé d'API sur le
+  serveur n'était pas prise en compte au reload — toute la synchro aurait
+  répondu 401 en silence le jour J. Corrigé dans `deploy.sh` et le runbook.
+- **File de synchro et 4xx** : seul un 400 marquait une partie rejetée ; tout
+  autre 4xx (413, 409...) la faisait retenter pour toujours en bloquant la
+  file. Désormais tout 4xx → rejeté (la partie reste en localStorage), sauf
+  401/408/429 qui restent en attente. Et `client_max_body_size 2m` ajouté au
+  vhost (le défaut nginx d'1 Mo aurait produit exactement ce 413).
+
+Plus une série de petits durcissements : `game/package-lock.json` vestigial
+supprimé (le lock racine gouverne les workspaces), `game/src/env.d.ts` (typage
+des `VITE_*`), doc du POST complétée (`eventKey`), env obligatoires de
+`npm run dev -w server` documentées.
+
+## Validation de bout en bout
+
+- **E2E automatisé (navigateur piloté)** : partie jouée → stockée en local
+  `pending` → synchronisée `synced` (log purgé, résumé conservé) → visible
+  dans les classements et sur la page par token. **Scénario panne** : API
+  coupée → la partie reste `pending` sans aucune erreur visible côté joueur →
+  API relancée → resynchronisation automatique au tick suivant. C'est le
+  scénario wifi de festival, il est couvert.
+- **Test manuel (William, 23/07)** : vraie partie jouée au clavier/souris sur
+  le build dev, API locale sur port 8090 — partie arrivée en base avec
+  classement équipe/individuel corrects et profils stub calculés
+  (`stratege`, métriques `avgOpens`/`bankRatio` cohérentes). Concluant.
+- Attention : `game/.env` contient actuellement la config de test locale
+  (`http://localhost:8090` / `devkey`) — à remplacer par l'URL et la clé de
+  production avant tout build d'APK pour la borne.
+
+## Décision de branche
+
+`v4` est **prête à merger** (revue finale confirmée) mais reste ouverte pour
+l'instant, le temps de dérouler la mise en service VPS et un playtest borne.
+Elle contient aussi les deux chantiers précédents validés (identité VALORUSH
++ parcours, sauvetage banque).
 
 ## Reste à faire
 

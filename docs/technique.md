@@ -105,7 +105,7 @@ Commandes racine (workspaces, orchestrent les deux packages) :
 ```bash
 npm run dev          # délègue à game (dev server)
 npm run build        # délègue à game
-npm run test         # game puis server (63 tests game + 24 tests server)
+npm run test         # game puis server (64 tests game + 24 tests server)
 npm run sim          # délègue à game
 ```
 

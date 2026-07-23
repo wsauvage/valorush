@@ -36,7 +36,7 @@ npm run build      # type-check + build de production dans dist/
   API Fastify/better-sqlite3/zod (ingestion idempotente, classements, page de
   partie publique, CORS pour la WebView), synchro `localStorage → syncQueue →
   API` côté borne (offline-first, backoff, no-op sans config serveur),
-  63 tests game + 24 tests server. Détail : [serveur.md](serveur.md), récap :
+  64 tests game + 24 tests server. Détail : [serveur.md](serveur.md), récap :
   [sessions/2026-07-23-backend-sync.md](sessions/2026-07-23-backend-sync.md).
 - ⏳ **Mise en service VPS en attente** : le premier déploiement n'a pas encore
   été déroulé (DNS, certbot, clé d'API, cron) — checklist « Première mise en

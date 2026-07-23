@@ -20,7 +20,7 @@ describe('normalizeMetrics', () => {
     const n = normalizeMetrics(raw({ riskPush: 5, noveltyRatio: 0.9, latencyMedian: 100 }), T);
     expect(n.riskPush).toBeCloseTo(0.5);      // (5−2)/(8−2)
     expect(n.noveltyRatio).toBe(1);           // 0.9 > ancre haute 0.6 → clamp
-    expect(n.latencyMedian).toBe(0);          // 100 < ancre basse 800 → clamp
+    expect(n.latencyMedian).toBe(0);          // 100 < ancre basse 500 → clamp
     expect(n.giveRatio).toBeNull();
   });
   it('une ancre inversée (lo > hi) inverse l echelle', () => {
@@ -31,13 +31,14 @@ describe('normalizeMetrics', () => {
 
 describe('computeOcean', () => {
   it('score d axe = moyenne pondérée des métriques normalisées', () => {
-    // C complet : bankRatio 0.3→0.5, latencyMedian 2900→0.5, betConsistency 1.5→0.5, shopSafety 0.5
+    // C (3 métriques, cf. tuning.ts) : latencyMedian 1550→0.5 (ancre [500,2600]),
+    // betConsistency 0.9→0.5 (ancre inversée [1.8,0]), shopSafety 0.5→0.5.
     const { scores } = computeOcean(
-      raw({ bankRatio: 0.3, latencyMedian: 2900, betConsistency: 1.5, shopSafety: 0.5 }),
+      raw({ latencyMedian: 1550, betConsistency: 0.9, shopSafety: 0.5 }),
       T,
     );
     expect(scores.C.score).toBeCloseTo(0.5);
-    expect(scores.C.present).toBe(4);
+    expect(scores.C.present).toBe(3);
     expect(scores.C.lowConfidence).toBe(false);
   });
   it('métrique absente : le poids se reporte sur les présentes', () => {

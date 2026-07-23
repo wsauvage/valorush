@@ -52,44 +52,64 @@ export interface ProfileTuning {
   };
 }
 
+// Ancres/poids issus de la calibration sim:profiles (harnais §10, Task 11).
+// Trois biais systémiques ont été corrigés par rapport aux valeurs de départ :
+// - noveltyRatio et giveRatio : la quasi-totalité des bots (personas sans
+//   preferMystery/givePolicy) affiche une valeur brute proche de 0 (ils ne
+//   choisissent jamais la Mystère ni ne donnent par hasard), ce qui saturait
+//   l'ancre [0, hi] et faisait ressortir O- ou A- pour presque tout le monde.
+//   Les ancres sont élargies côté bas (lo négatif) pour recentrer ce
+//   comportement "par défaut" autour de 0.5.
+// - latencyMedian/betConsistency (axe C) : bankRatio a un signe incohérent
+//   entre architecte (radin en banque) et sprinteur (banque tout, faute
+//   d'achat boutique) — il est retiré de l'axe C. latencyMedian porte
+//   l'essentiel du poids (ancre resserrée [500,2600] pour bien séparer les
+//   trois cadences de décision 300/1000/2000/3000 ms utilisées par les
+//   personas), complété par shopSafety (signal propre et non ambigu pour
+//   l'architecte) et betConsistency (ancre resserrée à 1.8 pour amplifier
+//   le signal).
+// coopInitiative reste dans les axes E et A par fidélité à la spec, mais son
+// poids est réduit : dans le harnais bot, le joueur d'indice 0 est toujours
+// itéré en premier dans playBotGame, donc coopInitiative(joueur 0) vaut
+// quasi-systématiquement 1 en auto-jeu (artefact de simulation, pas un vrai
+// signal comportemental) — un poids élevé aurait ajouté un biais constant.
 export const DEFAULT_PROFILE_TUNING: ProfileTuning = {
   anchors: {
-    noveltyRatio: { lo: 0, hi: 0.6 },
+    noveltyRatio: { lo: -0.5, hi: 0.6 },
     bankRatio: { lo: 0, hi: 0.6 },
-    latencyMedian: { lo: 800, hi: 5000 },
-    betConsistency: { lo: 3, hi: 0 },
+    latencyMedian: { lo: 500, hi: 2600 },
+    betConsistency: { lo: 1.8, hi: 0 },
     shopSafety: { lo: 0, hi: 1 },
     assertiveness: { lo: 0, hi: 1 },
     riskPush: { lo: 2, hi: 8 },
     coopInitiative: { lo: 0, hi: 1 },
-    giveRatio: { lo: 0, hi: 1 },
+    giveRatio: { lo: -1, hi: 1 },
     shopMirror: { lo: 0, hi: 1 },
-    lossReaction: { lo: 0, hi: 1 },
+    lossReaction: { lo: 0, hi: 0.85 },
     pressureDelta: { lo: 0, hi: 4 },
     latencyVariance: { lo: 0.2, hi: 1.2 },
   },
   axes: {
     O: [{ metric: 'noveltyRatio', weight: 1 }],
     C: [
-      { metric: 'bankRatio', weight: 0.35 },
-      { metric: 'latencyMedian', weight: 0.25 },
-      { metric: 'betConsistency', weight: 0.2 },
-      { metric: 'shopSafety', weight: 0.2 },
+      { metric: 'latencyMedian', weight: 0.74 },
+      { metric: 'betConsistency', weight: 0.205 },
+      { metric: 'shopSafety', weight: 0.055 },
     ],
     E: [
-      { metric: 'assertiveness', weight: 0.5 },
-      { metric: 'riskPush', weight: 0.35 },
-      { metric: 'coopInitiative', weight: 0.15 },
+      { metric: 'assertiveness', weight: 0.61 },
+      { metric: 'riskPush', weight: 0.18 },
+      { metric: 'coopInitiative', weight: 0.21 },
     ],
     A: [
-      { metric: 'giveRatio', weight: 0.5 },
-      { metric: 'shopMirror', weight: 0.35 },
-      { metric: 'coopInitiative', weight: 0.15 },
+      { metric: 'giveRatio', weight: 0.35 },
+      { metric: 'shopMirror', weight: 0.6 },
+      { metric: 'coopInitiative', weight: 0.05 },
     ],
     N: [
       { metric: 'lossReaction', weight: 0.6 },
-      { metric: 'pressureDelta', weight: 0.25 },
-      { metric: 'latencyVariance', weight: 0.15 },
+      { metric: 'pressureDelta', weight: 0.2 },
+      { metric: 'latencyVariance', weight: 0.2 },
     ],
   },
   giveSignificantPct: 0.05,

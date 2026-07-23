@@ -9,7 +9,8 @@
     "preview": "vite preview --host",
     "test": "vitest run",
     "borne": "bash scripts/deploy-borne.sh",
-    "sim": "tsx scripts/sim.ts"
+    "sim": "tsx scripts/sim.ts",
+    "sim:profiles": "tsx scripts/simProfiles.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.2",

@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import Database from 'better-sqlite3';
-import { getGameById, upsertGame } from './db';
+import { z } from 'zod';
+import { getGameById, getGameByToken, individualLeaderboard, teamLeaderboard, upsertGame } from './db';
 import { IngestError, ingestSchema, toGameRow } from './ingest';
 
 export interface AppOptions {
@@ -54,6 +55,42 @@ export function buildApp(opts: AppOptions): FastifyInstance {
       throw e;
     }
     return reply.code(existing ? 200 : 201).send({ token: row.token, url: `${opts.publicBaseUrl}/p/${row.token}` });
+  });
+
+  app.get('/api/health', async () => ({ ok: true }));
+
+  const leaderboardQuery = z.object({
+    scope: z.enum(['team', 'individual']).default('team'),
+    event: z.string().min(1).max(64).default(opts.defaultEventKey),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  });
+
+  app.get('/api/leaderboard', async (req, reply) => {
+    const parsed = leaderboardQuery.safeParse(req.query);
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid_query' });
+    const { scope, event, limit } = parsed.data;
+    const entries =
+      scope === 'team' ? teamLeaderboard(opts.db, event, limit) : individualLeaderboard(opts.db, event, limit);
+    return { event, scope, entries };
+  });
+
+  app.get('/api/games/:token', async (req, reply) => {
+    const { token } = req.params as { token: string };
+    const row = getGameByToken(opts.db, token);
+    if (!row) return reply.code(404).send({ error: 'not_found' });
+    return {
+      startupName: row.startupName,
+      eventKey: row.eventKey,
+      startedAt: row.startedAt,
+      teamScore: row.teamScore,
+      reason: row.reason,
+      players: row.players.map((p) => ({
+        pseudo: p.pseudo,
+        individualScore: p.individualScore,
+        survived: p.survived === 1,
+        profile: JSON.parse(p.profile),
+      })),
+    };
   });
 
   return app;

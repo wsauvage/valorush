@@ -83,9 +83,7 @@ export function upsertGame(db: Database.Database, row: GameRow): void {
   })();
 }
 
-export function getGameByToken(db: Database.Database, token: string): GameRow | null {
-  const g = db.prepare('SELECT * FROM games WHERE token = ?').get(token) as Record<string, unknown> | undefined;
-  if (!g) return null;
+function rowFromRecord(db: Database.Database, g: Record<string, unknown>): GameRow {
   const players = db
     .prepare('SELECT * FROM game_players WHERE game_id = ? ORDER BY player_index')
     .all(g.id) as Record<string, unknown>[];
@@ -108,6 +106,18 @@ export function getGameByToken(db: Database.Database, token: string): GameRow | 
       algoVersion: p.algo_version as string,
     })) as GameRow['players'],
   };
+}
+
+export function getGameByToken(db: Database.Database, token: string): GameRow | null {
+  const g = db.prepare('SELECT * FROM games WHERE token = ?').get(token) as Record<string, unknown> | undefined;
+  if (!g) return null;
+  return rowFromRecord(db, g);
+}
+
+export function getGameById(db: Database.Database, id: string): GameRow | null {
+  const g = db.prepare('SELECT * FROM games WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+  if (!g) return null;
+  return rowFromRecord(db, g);
 }
 
 export interface TeamEntry {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { playBotGame } from '../../game/scripts/botGame';
 import { computeProfile } from '../../game/src/profile/index';
 import type { GameRow } from './db';
-import { getGameByToken, individualLeaderboard, openDb, teamLeaderboard, upsertGame } from './db';
+import { getGameById, getGameByToken, individualLeaderboard, openDb, teamLeaderboard, upsertGame } from './db';
 
 /** Fixture : une vraie partie bot transformée en GameRow. */
 export function makeRow(seed: number, over: Partial<GameRow> = {}): GameRow {
@@ -73,5 +73,13 @@ describe('db', () => {
 
   it('token inconnu → null', () => {
     expect(getGameByToken(openDb(':memory:'), 'nope')).toBeNull();
+  });
+
+  it('getGameById : trouve par id, null si absent', () => {
+    const db = openDb(':memory:');
+    const row = makeRow(1);
+    upsertGame(db, row);
+    expect(getGameById(db, row.id)?.token).toBe(row.token);
+    expect(getGameById(db, '00000000-0000-4000-8000-000000000999')).toBeNull();
   });
 });

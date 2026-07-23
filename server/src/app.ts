@@ -1,6 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
-import type Database from 'better-sqlite3';
-import { getGameByToken, upsertGame } from './db';
+import Database from 'better-sqlite3';
+import { getGameById, upsertGame } from './db';
 import { IngestError, ingestSchema, toGameRow } from './ingest';
 
 export interface AppOptions {
@@ -27,15 +27,33 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     try {
       row = toGameRow(parsed.data, opts.defaultEventKey, now());
     } catch (e) {
-      if (e instanceof IngestError) {
-        req.log.warn({ id: parsed.data.id, reason: e.message }, 'GameLog rejeté (contenu)');
-        return reply.code(400).send({ error: 'invalid_log', reason: e.message });
+      // toGameRow est de la dérivation pure sur un log qui a déjà passé le
+      // schéma zod superficiel : tout throw ici (IngestError ou autre, ex.
+      // accès à un champ absent d'un game_over incomplet) signale un log
+      // inexploitable, jamais une erreur serveur.
+      const reason = e instanceof IngestError ? e.message : 'derivation_failed';
+      req.log.warn({ id: parsed.data.id, reason }, 'GameLog rejeté (contenu)');
+      return reply.code(400).send({ error: 'invalid_log', reason });
+    }
+    // Idempotence jugée sur l'id (UUID), pas sur le token : le token peut
+    // changer d'un envoi à l'autre (retry côté borne) sans que ce soit une
+    // nouvelle partie. Si la partie existe déjà, on conserve le token déjà
+    // distribué (l'URL/QR a pu être partagée) plutôt que celui du nouvel envoi.
+    const existing = getGameById(opts.db, row.id);
+    if (existing) row.token = existing.token;
+    try {
+      upsertGame(opts.db, row);
+    } catch (e) {
+      // Cas résiduel : id nouveau dont le token entre en collision avec un
+      // token existant (UNIQUE(token)) — astronomiquement improbable avec des
+      // tokens aléatoires 31^10, mais on répond proprement plutôt qu'un 500.
+      if (e instanceof Database.SqliteError && e.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+        req.log.warn({ id: row.id, token: row.token }, 'Conflit de token à l’insertion');
+        return reply.code(409).send({ error: 'token_conflict' });
       }
       throw e;
     }
-    const existed = getGameByToken(opts.db, row.token) !== null;
-    upsertGame(opts.db, row);
-    return reply.code(existed ? 200 : 201).send({ token: row.token, url: `${opts.publicBaseUrl}/p/${row.token}` });
+    return reply.code(existing ? 200 : 201).send({ token: row.token, url: `${opts.publicBaseUrl}/p/${row.token}` });
   });
 
   return app;

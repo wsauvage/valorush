@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { playBotGame } from '../../game/scripts/botGame';
 import { buildApp } from './app';
-import { openDb, teamLeaderboard } from './db';
+import { getGameByToken, openDb, teamLeaderboard } from './db';
 
 const API_KEY = 'test-key';
 
@@ -59,5 +59,55 @@ describe('POST /api/games', () => {
       headers: { 'x-api-key': API_KEY }, payload: { nimporte: 'quoi' },
     });
     expect(res.statusCode).toBe(400);
+  });
+
+  it('idempotence sur l\'id : un re-POST avec un token différent garde le token d\'origine', async () => {
+    const { db, app } = makeApp();
+    const p = payload();
+    const first = await app.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': API_KEY }, payload: p });
+    expect(first.statusCode).toBe(201);
+    const originalToken = first.json().token;
+
+    const retry = { ...p, token: 'zzzz99999' };
+    const second = await app.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': API_KEY }, payload: retry });
+
+    expect(second.statusCode).toBe(200);
+    expect(second.json().token).toBe(originalToken);
+    expect(teamLeaderboard(db, 'delta-2026', 10)).toHaveLength(1);
+    expect(getGameByToken(db, originalToken)).not.toBeNull();
+  });
+
+  it('409 token_conflict : deux ids différents avec le même token', async () => {
+    const { app } = makeApp();
+    const first = await app.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': API_KEY }, payload: payload(1) });
+    expect(first.statusCode).toBe(201);
+
+    const clash = { ...payload(2), token: payload(1).token };
+    const second = await app.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': API_KEY }, payload: clash });
+
+    expect(second.statusCode).toBe(409);
+    expect(second.json()).toEqual({ error: 'token_conflict' });
+  });
+
+  it('400 (pas 500) quand le log passe le schéma mais échoue à la dérivation', async () => {
+    const { app } = makeApp();
+    const malformedLog = {
+      version: 1,
+      seed: 1,
+      startedAtEpochMs: 1,
+      config: {},
+      names: ['A', 'B'],
+      events: [
+        { t: 'game_start', startupName: 'X' },
+        { t: 'game_over' },
+      ],
+    };
+    const res = await app.inject({
+      method: 'POST', url: '/api/games',
+      headers: { 'x-api-key': API_KEY },
+      payload: { id: '11111111-2222-4333-8444-000000000042', token: 'abcd23450', borneId: 'borne-1', log: malformedLog },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: 'invalid_log', reason: 'derivation_failed' });
   });
 });

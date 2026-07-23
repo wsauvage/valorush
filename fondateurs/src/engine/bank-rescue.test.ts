@@ -141,4 +141,40 @@ describe('sauvetage par la banque commune (v4)', () => {
     expect(engine.state.players[0].treasury).toBeCloseTo(rescue!.amountEach);
     expect(engine.state.players[1].treasury).toBeCloseTo(rescue!.amountEach);
   });
+
+  test('après un sauvetage, une nouvelle faillite générale sans épargne termine la partie', () => {
+    const { engine, now } = started(cfg());
+
+    // T1 (round 0) : chacun ouvre un contrat, stoppe, puis met 3 000 € en banque.
+    openType(engine, 0, 'CONTRAT', now);
+    engine.stop(0, now);
+    openType(engine, 1, 'CONTRAT', now);
+    engine.stop(1, now);
+    let t = passInterlude(engine, now, [3000, 3000]);
+    expect(engine.state.bank).toBe(6000);
+    expect(engine.state.round).toBe(1);
+
+    // T2 (round 1) : double faillite → sauvetage.
+    openType(engine, 0, 'FAILLITE', t);
+    openType(engine, 1, 'FAILLITE', t);
+    expect(engine.state.phase).toBe('ROUND_END');
+    expect(engine.state.bank).toBe(0);
+    expect(findRescue(engine)).toMatchObject({ round: 1, bankBefore: 6000, amountEach: 3000 });
+
+    // Valider le panneau et passer au trimestre suivant.
+    engine.setReady(0, t);
+    engine.setReady(1, t);
+    t = t + engine.cfg.COUNTDOWN_SECONDS * 1000;
+    engine.tick(t);
+    expect(engine.state.round).toBe(2); // T3 (round 2)
+
+    // T3 (round 2) : nouvelles faillites sans épargne en banque.
+    openType(engine, 0, 'FAILLITE', t);
+    openType(engine, 1, 'FAILLITE', t);
+
+    // Fin de partie sans sauvetage cette fois.
+    expect(engine.state.phase).toBe('GAME_OVER');
+    expect(engine.state.endReason).toBe('double_elimination');
+    expect(engine.events.filter((e) => e.t === 'bank_rescue')).toHaveLength(1);
+  });
 });

@@ -21,6 +21,10 @@ c'est le **dernier trimestre**). Sinon :
 
 La vraie fin de partie sur double faillite : les deux associés éliminés **et** banque vide.
 
+Précision : « les deux éliminés » s'entend quel que soit le trimestre où chacun est
+tombé — si un associé était déjà éliminé lors d'une manche précédente et que le second
+tombe à son tour avec une banque non vide, le sauvetage réanime bien les deux.
+
 ## Décisions de cadrage
 
 | Question | Décision |

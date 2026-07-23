@@ -15,15 +15,27 @@ interface Target {
   expectedAxis: 'O' | 'C' | 'E' | 'A' | 'N';
 }
 
+// Personas « humanisés » : chaque bot a un tempo plausible (decisionMs +
+// latencyJitterMs) et une disposition à donner (givePolicy) — sans quoi les
+// artefacts du bot (cadence fixe, zéro don spontané, tout-banquer) saturent
+// les métriques et polluent tous les axes (reprise calibration Task 11).
 const TARGETS: Target[] = [
-  { name: 'explorateur', opens: 4, cut: 0.5, persona: { preferMystery: true }, expectedAxis: 'O' },
-  { name: 'architecte', opens: 2, cut: 0.8, persona: { shopPolicy: 'safety', decisionMs: 3000 }, expectedAxis: 'C' },
-  { name: 'sprinteur', opens: 6, cut: 0.4, persona: { decisionMs: 300, shopPolicy: 'none' }, expectedAxis: 'C' },
-  { name: 'negociateur', opens: 5, cut: 0.5, persona: { eventChoice: 'negotiate' }, expectedAxis: 'E' },
-  { name: 'federateur', opens: 4, cut: 0.5, persona: { givePolicy: 1, shopPolicy: 'collab' }, expectedAxis: 'A' },
-  { name: 'independant', opens: 4, cut: 0.5, persona: { givePolicy: 0, shopPolicy: 'selfish' }, expectedAxis: 'A' },
-  { name: 'combatif', opens: 5, cut: 0, persona: {}, expectedAxis: 'N' },
-  { name: 'roc', opens: 3, cut: 1, persona: { decisionMs: 2000 }, expectedAxis: 'N' },
+  { name: 'explorateur', opens: 4, cut: 0.5, expectedAxis: 'O',
+    persona: { preferMystery: true, givePolicy: 0.3, decisionMs: 900, latencyJitterMs: 1800 } },
+  { name: 'architecte', opens: 2, cut: 0.55, expectedAxis: 'C',
+    persona: { shopPolicy: 'safety', givePolicy: 0.3, decisionMs: 3200, latencyJitterMs: 1200, bankPolicy: 3 } },
+  { name: 'sprinteur', opens: 6, cut: 0.4, expectedAxis: 'C',
+    persona: { shopPolicy: 'none', givePolicy: 0.45, decisionMs: 400, latencyJitterMs: 400, bankPolicy: 0.15 } },
+  { name: 'negociateur', opens: 8, cut: 0.5, expectedAxis: 'E',
+    persona: { eventChoice: 'negotiate', givePolicy: 0.25, decisionMs: 1200, latencyJitterMs: 2000 } },
+  { name: 'federateur', opens: 4, cut: 0.5, expectedAxis: 'A',
+    persona: { givePolicy: 1, shopPolicy: 'collab', decisionMs: 1100, latencyJitterMs: 2000 } },
+  { name: 'independant', opens: 4, cut: 0.5, expectedAxis: 'A',
+    persona: { givePolicy: 0, shopPolicy: 'selfish', decisionMs: 1100, latencyJitterMs: 2000 } },
+  { name: 'combatif', opens: 12, cut: 0, expectedAxis: 'N',
+    persona: { eventChoice: 'refuse', givePolicy: 0.3, decisionMs: 800, latencyJitterMs: 4500 } },
+  { name: 'roc', opens: 3, cut: 1, expectedAxis: 'N',
+    persona: { eventChoice: 'refuse', givePolicy: 0.3, decisionMs: 2000, latencyJitterMs: 300 } },
 ];
 
 const N = Number(process.argv[2] ?? 500);

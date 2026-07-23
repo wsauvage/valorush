@@ -29,6 +29,15 @@ export interface BotPersona {
   preferMystery?: boolean;
   /** Cadence de décision en ms (défaut 1000). */
   decisionMs?: number;
+  /** Tempo erratique : délai aléatoire ajouté à chaque décision (0..jitter ms).
+   *  Simule la fébrilité humaine (signal latencyVariance du N) que la cadence
+   *  fixe des bots rend invisible. Consomme rand() — persona uniquement. */
+  latencyJitterMs?: number;
+  /** Appétit d'épargne (défaut 1 = comportement historique). < 1 : garde un
+   *  matelas plus gros et ne banque qu'une fraction (radin en banque) ; > 1 :
+   *  matelas réduit, capitalise tôt. Le « tout le surplus » systématique du
+   *  bot écrasait le signal bankRatio. */
+  bankPolicy?: number;
 }
 
 export function playBotGame(
@@ -58,12 +67,13 @@ export function playBotGame(
     if (s.phase === 'ROUND') {
       for (const p of s.players) {
         if (p.status !== 'active') continue;
-        const persona_p = P(p.id);
-        const decisionMs = persona_p.decisionMs ?? DECISION_MS;
+        const personaP = P(p.id);
+        let decisionMs = personaP.decisionMs ?? DECISION_MS;
+        if (personaP.latencyJitterMs) decisionMs += rand() * personaP.latencyJitterMs;
         if (t - lastDecision[p.id] < decisionMs) continue;
         lastDecision[p.id] = t;
-        const effOpensTarget = persona_p.opensTarget ?? opensTarget;
-        const effCutProb = persona_p.cutProb ?? cutProb;
+        const effOpensTarget = personaP.opensTarget ?? opensTarget;
+        const effCutProb = personaP.cutProb ?? cutProb;
         if (p.afterSetback && p.canStop && rand() < effCutProb) {
           engine.stop(p.id, t);
           continue;
@@ -73,7 +83,7 @@ export function playBotGame(
           continue;
         }
         let idx = -1;
-        if (persona_p.preferMystery) {
+        if (personaP.preferMystery) {
           idx = p.grid.findIndex((c) => !c.opened && c.type === 'MYSTERE');
         }
         if (idx < 0) idx = p.grid.findIndex((c) => !c.opened);
@@ -106,13 +116,15 @@ export function playBotGame(
           }
           const givePolicy = P(p.id).givePolicy ?? 0;
           if (givePolicy > 0) {
-            const partner = s.players[(1 - p.id) as PlayerId];
+            const partner = s.players[1 - p.id];
             const gap = s.players[p.id].treasury - partner.treasury;
             if (gap > 0) engine.adjustPending(p.id, 'give', givePolicy * (gap / 2));
           }
           const nextMelt = DEFAULT_CONFIG.MELT_PER_SECOND[s.round + 1] ?? 0;
           const buffer = nextMelt * 12 + DEFAULT_CONFIG.STARTING_CAPITAL * 0.5;
-          const toBank = Math.max(0, engine.availableForTransfer(p.id) - buffer);
+          const bp = P(p.id).bankPolicy ?? 1;
+          const toBank =
+            Math.max(0, engine.availableForTransfer(p.id) - buffer / bp) * Math.min(1, bp);
           if (toBank > 0) engine.adjustPending(p.id, 'bank', toBank);
         }
         engine.setReady(p.id, t);

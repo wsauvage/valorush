@@ -52,59 +52,61 @@ export interface ProfileTuning {
   };
 }
 
-// Ancres/poids issus de la calibration sim:profiles (harnais §10, Task 11).
-// Trois biais systémiques ont été corrigés par rapport aux valeurs de départ :
-// - noveltyRatio et giveRatio : la quasi-totalité des bots (personas sans
-//   preferMystery/givePolicy) affiche une valeur brute proche de 0 (ils ne
-//   choisissent jamais la Mystère ni ne donnent par hasard), ce qui saturait
-//   l'ancre [0, hi] et faisait ressortir O- ou A- pour presque tout le monde.
-//   Les ancres sont élargies côté bas (lo négatif) pour recentrer ce
-//   comportement "par défaut" autour de 0.5.
-// - latencyMedian/betConsistency (axe C) : bankRatio a un signe incohérent
-//   entre architecte (radin en banque) et sprinteur (banque tout, faute
-//   d'achat boutique) — il est retiré de l'axe C. latencyMedian porte
-//   l'essentiel du poids (ancre resserrée [500,2600] pour bien séparer les
-//   trois cadences de décision 300/1000/2000/3000 ms utilisées par les
-//   personas), complété par shopSafety (signal propre et non ambigu pour
-//   l'architecte) et betConsistency (ancre resserrée à 1.8 pour amplifier
-//   le signal).
-// coopInitiative reste dans les axes E et A par fidélité à la spec, mais son
-// poids est réduit : dans le harnais bot, le joueur d'indice 0 est toujours
-// itéré en premier dans playBotGame, donc coopInitiative(joueur 0) vaut
-// quasi-systématiquement 1 en auto-jeu (artefact de simulation, pas un vrai
-// signal comportemental) — un poids élevé aurait ajouté un biais constant.
+// Ancres/poids : point de départ de la spec, ajustés par le harnais
+// sim:profiles (§10, Task 11 + reprise contrôleur). Philosophie de
+// calibration : les ancres restent SÉMANTIQUES (un comportement franchement
+// bas/haut pour un humain) — quand un persona bot sortait mal, on a d'abord
+// humanisé le bot (latencyJitterMs, givePolicy varié) plutôt que de plier
+// les ancres aux artefacts de simulation (cadence fixe, zéro don spontané).
+// Écarts retenus vs valeurs de départ de la spec, et pourquoi :
+// - lossReaction hi 0.85 (vs 1) : chasser 85 % du temps est déjà extrême,
+//   le 100 % strict était quasi inatteignable sur peu de revers.
+// - latencyMedian hi 4000 (vs 5000) : 4 s de médiane est déjà très délibéré
+//   sur une partie de 4 minutes.
+// - latencyVariance {0.15, 0.9} (vs {0.2, 1.2}) : les CV observés (bots
+//   jittés ET plausibles humains) plafonnent vers 0.8-0.9.
+// - betConsistency lo 2.5 (vs 3) : σ de 2.5 ouvertures/manche est déjà
+//   franchement irrégulier sur une grille de 16.
+// - pressureDelta hi 3 (vs 4) : ±3 ouvertures entre T1 et T3-T4 est déjà
+//   une altération franche.
+// - noveltyRatio lo -0.25 (vs 0) : le taux « indifférent » de choix de la
+//   Mystère est le taux de chance (~1 enveloppe sur 10 disponibles, soit
+//   ~10 %), pas 30 % — l'ancre basse négative place ce taux de base juste
+//   sous le neutre : 10 % → 0.41, éviter systématiquement (0 %) → 0.29
+//   (penche Artisan), la chercher (60 %+) → 1 (Explorateur).
 export const DEFAULT_PROFILE_TUNING: ProfileTuning = {
   anchors: {
-    noveltyRatio: { lo: -0.5, hi: 0.6 },
+    noveltyRatio: { lo: -0.25, hi: 0.6 },
     bankRatio: { lo: 0, hi: 0.6 },
-    latencyMedian: { lo: 500, hi: 2600 },
-    betConsistency: { lo: 1.8, hi: 0 },
+    latencyMedian: { lo: 800, hi: 4000 },
+    betConsistency: { lo: 2.5, hi: 0 },
     shopSafety: { lo: 0, hi: 1 },
     assertiveness: { lo: 0, hi: 1 },
     riskPush: { lo: 2, hi: 8 },
     coopInitiative: { lo: 0, hi: 1 },
-    giveRatio: { lo: -1, hi: 1 },
+    giveRatio: { lo: 0, hi: 1 },
     shopMirror: { lo: 0, hi: 1 },
     lossReaction: { lo: 0, hi: 0.85 },
-    pressureDelta: { lo: 0, hi: 4 },
-    latencyVariance: { lo: 0.2, hi: 1.2 },
+    pressureDelta: { lo: 0, hi: 3 },
+    latencyVariance: { lo: 0.15, hi: 0.9 },
   },
   axes: {
     O: [{ metric: 'noveltyRatio', weight: 1 }],
     C: [
-      { metric: 'latencyMedian', weight: 0.74 },
-      { metric: 'betConsistency', weight: 0.205 },
-      { metric: 'shopSafety', weight: 0.055 },
+      { metric: 'bankRatio', weight: 0.35 },
+      { metric: 'latencyMedian', weight: 0.25 },
+      { metric: 'betConsistency', weight: 0.2 },
+      { metric: 'shopSafety', weight: 0.2 },
     ],
     E: [
-      { metric: 'assertiveness', weight: 0.61 },
-      { metric: 'riskPush', weight: 0.18 },
-      { metric: 'coopInitiative', weight: 0.21 },
+      { metric: 'assertiveness', weight: 0.5 },
+      { metric: 'riskPush', weight: 0.35 },
+      { metric: 'coopInitiative', weight: 0.15 },
     ],
     A: [
-      { metric: 'giveRatio', weight: 0.35 },
-      { metric: 'shopMirror', weight: 0.6 },
-      { metric: 'coopInitiative', weight: 0.05 },
+      { metric: 'giveRatio', weight: 0.5 },
+      { metric: 'shopMirror', weight: 0.35 },
+      { metric: 'coopInitiative', weight: 0.15 },
     ],
     N: [
       { metric: 'lossReaction', weight: 0.6 },
@@ -114,7 +116,9 @@ export const DEFAULT_PROFILE_TUNING: ProfileTuning = {
   },
   giveSignificantPct: 0.05,
   reviveWeight: 2,
-  minPresent: { O: 1, C: 2, E: 2, A: 1, N: 2 },
+  // minPresent A relevé à 2 (calibration) : coopInitiative seule suffisait à
+  // titrer Fédérateur quand don et boutique n'avaient pas eu d'occasion.
+  minPresent: { O: 1, C: 2, E: 2, A: 2, N: 2 },
   core: { N: 'lossReaction' },
   tieBreakOrder: ['C', 'A', 'E', 'O', 'N'],
   duo: { twinMax: 0.1, oppositeMin: 0.28, initiativeGap: 0.5, riskGap: 0.35 },

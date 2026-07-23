@@ -31,14 +31,15 @@ describe('normalizeMetrics', () => {
 
 describe('computeOcean', () => {
   it('score d axe = moyenne pondérée des métriques normalisées', () => {
-    // C (3 métriques, cf. tuning.ts) : latencyMedian 1550→0.5 (ancre [500,2600]),
-    // betConsistency 0.9→0.5 (ancre inversée [1.8,0]), shopSafety 0.5→0.5.
+    // C (4 métriques, cf. tuning.ts) : bankRatio 0.3→0.5 (ancre [0,0.6]),
+    // latencyMedian 2400→0.5 (ancre [800,4000]), betConsistency 1.25→0.5
+    // (ancre inversée [2.5,0]), shopSafety 0.5→0.5.
     const { scores } = computeOcean(
-      raw({ latencyMedian: 1550, betConsistency: 0.9, shopSafety: 0.5 }),
+      raw({ bankRatio: 0.3, latencyMedian: 2400, betConsistency: 1.25, shopSafety: 0.5 }),
       T,
     );
     expect(scores.C.score).toBeCloseTo(0.5);
-    expect(scores.C.present).toBe(3);
+    expect(scores.C.present).toBe(4);
     expect(scores.C.lowConfidence).toBe(false);
   });
   it('métrique absente : le poids se reporte sur les présentes', () => {

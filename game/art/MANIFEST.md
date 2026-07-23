@@ -78,6 +78,24 @@ Jobs de génération v3 rejouables : `art/jobs-v3.json` (planche de contrôle :
 |---|---|---|---|
 | 34 | `safe-open.png` | Le coffre #11, porte ronde grande ouverte, pièces d'or qui se déversent | Écran de sauvetage (double faillite) — édition de `safe.png`, jobs : `art/jobs-v4.json` |
 
+## Groupe 8 — Profils OCEAN (écran de reveal, v4)
+
+| # | Fichier | Description | Notes |
+|---|---|---|---|
+| 35 | `profil-explorateur.png` | Longue-vue en laiton, pleinement dépliée | Profil OCEAN « Explorateur » |
+| 36 | `profil-artisan.png` | Rabot de menuisier en bois | Profil OCEAN « Artisan » |
+| 37 | `profil-architecte.png` | Compas de dessin en laiton posé sur un plan roulé | Profil OCEAN « Architecte » |
+| 38 | `profil-sprinteur.png` | Chronomètre mécanique doré | Profil OCEAN « Sprinteur » |
+| 39 | `profil-negociateur.png` | Stylo plume doré posé sur un contrat | Profil OCEAN « Négociateur » |
+| 40 | `profil-stratege.png` | Cavalier d'échecs en bois sculpté | Profil OCEAN « Stratège » |
+| 41 | `profil-federateur.png` | Corde solidement nouée | Profil OCEAN « Fédérateur » |
+| 42 | `profil-independant.png` | Boussole de poche en laiton, ouverte | Profil OCEAN « Indépendant » |
+| 43 | `profil-combatif.png` | Gants de boxe en cuir, lacés ensemble | Profil OCEAN « Combatif » |
+| 44 | `profil-roc.png` | Phare en pierre | Profil OCEAN « Roc » |
+
+Jobs de génération rejouables : `art/jobs-profils.json` (édition référencée sur
+`envelope-kraft-closed`, 10/10 OK au premier tirage).
+
 ## Hors périmètre (volontairement)
 
 - Aucun personnage animé → pas de cycles de frames (gros poste de coût évité).

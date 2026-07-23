@@ -18,3 +18,10 @@ Les polices embarquées (Alfa Slab One, Archivo, Caveat, Courier Prime) sont
 sous licence SIL OFL via les paquets @fontsource.
 
 Les sons sont synthétisés par le code (`src/ui/audio.ts`) — aucun asset externe.
+
+## Mise à jour du 23/07/2026
+
+Ajout des 10 illustrations de profil OCEAN (`profil-*.png`, écran de reveal) —
+même pipeline (édition référencée sur `envelope-kraft-closed` via
+`fal-ai/nano-banana-pro/edit`, détourage `pixelcut/background-removal`, trim
+alpha + resize 512 px). Jobs rejouables : `art/jobs-profils.json`.

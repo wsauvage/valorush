@@ -1,0 +1,12 @@
+[
+  { "name": "profil-explorateur", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f90d3-3848-7172-81ec-1bbeb02e0252" },
+  { "name": "profil-artisan", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f90d3-4174-7720-ad03-72d2dd5638b9" },
+  { "name": "profil-architecte", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f90d3-4f2b-7090-955f-c4ffab3d6179" },
+  { "name": "profil-sprinteur", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f90d3-5848-77a2-b96a-b0536ccc831d" },
+  { "name": "profil-negociateur", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f90d3-63a3-7a90-98a6-d7ab588c6b7a" },
+  { "name": "profil-stratege", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f90d3-6f66-77b1-9b40-a8f074729eb5" },
+  { "name": "profil-federateur", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f90d3-8102-73b0-bc5c-f500f955f0e0" },
+  { "name": "profil-independant", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f90d3-89e3-73b2-a4ee-279d2f2e92b5" },
+  { "name": "profil-combatif", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f90d3-9556-7292-b029-8cdd9bf55a65" },
+  { "name": "profil-roc", "response_url": "https://queue.fal.run/fal-ai/nano-banana-pro/requests/019f90d3-a33b-7192-8296-88697d2cabbc" }
+]

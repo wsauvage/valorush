@@ -69,17 +69,19 @@ export interface ProfileTuning {
 //   franchement irrégulier sur une grille de 16.
 // - pressureDelta hi 3 (vs 4) : ±3 ouvertures entre T1 et T3-T4 est déjà
 //   une altération franche.
-// - poids N pressureDelta 0.2 / latencyVariance 0.2 (vs 0.25 / 0.15) :
-//   avec les bots jittés, latencyVariance discrimine mieux combatif/roc que
-//   pressureDelta (bruité par la mort précoce) — léger rééquilibrage.
-// - noveltyRatio lo -0.25 (vs 0) : le taux « indifférent » de choix de la
+// - poids N 0.65 / 0.175 / 0.175 (vs 0.6 / 0.25 / 0.15) : lossReaction est
+//   le coeur du signal N (§9.2) — le renforcer permet au chasseur de titrer
+//   N+ malgré le bruit des autres axes, sans que les queues petites-séries
+//   (1-2 revers par partie) ne volent trop de parties aux autres profils.
+// - noveltyRatio lo -0.3 (vs 0) : le taux « indifférent » de choix de la
 //   Mystère est le taux de chance (~1 enveloppe sur 10 disponibles, soit
 //   ~10 %), pas 30 % — l'ancre basse négative place ce taux de base juste
-//   sous le neutre : 10 % → 0.41, éviter systématiquement (0 %) → 0.29
-//   (penche Artisan), la chercher (60 %+) → 1 (Explorateur).
+//   sous le neutre : 10 % → 0.44, éviter systématiquement (0 %) → 0.33
+//   (penche Artisan sans écraser les autres axes), la chercher (60 %+) → 1
+//   (Explorateur).
 export const DEFAULT_PROFILE_TUNING: ProfileTuning = {
   anchors: {
-    noveltyRatio: { lo: -0.25, hi: 0.6 },
+    noveltyRatio: { lo: -0.3, hi: 0.6 },
     bankRatio: { lo: 0, hi: 0.6 },
     latencyMedian: { lo: 800, hi: 4000 },
     betConsistency: { lo: 2.5, hi: 0 },
@@ -112,9 +114,9 @@ export const DEFAULT_PROFILE_TUNING: ProfileTuning = {
       { metric: 'coopInitiative', weight: 0.15 },
     ],
     N: [
-      { metric: 'lossReaction', weight: 0.6 },
-      { metric: 'pressureDelta', weight: 0.2 },
-      { metric: 'latencyVariance', weight: 0.2 },
+      { metric: 'lossReaction', weight: 0.65 },
+      { metric: 'pressureDelta', weight: 0.175 },
+      { metric: 'latencyVariance', weight: 0.175 },
     ],
   },
   giveSignificantPct: 0.05,

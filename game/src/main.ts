@@ -18,7 +18,7 @@ import { COPY } from './ui/copy';
 import { recordGame } from './sync/localGames';
 import { createSyncQueue } from './sync/syncQueue';
 import { computeSessionReveal, type SessionReveal } from './profile';
-import { renderReveal } from './ui/reveal';
+import { PROFILE_ART, renderReveal } from './ui/reveal';
 
 const CFG = DEFAULT_CONFIG;
 
@@ -35,6 +35,8 @@ const ALL_SPRITES = [
   'newspaper', 'giftbox', 'bug-cartoon', 'wallet-empty', 'justice-scale', 'siren-alarm',
   // logo VALORUSH : emblème sans texte, le wordmark reste typographique
   'valorush-emblem',
+  // reveal : les 10 illustrations de profil, préchargées pour le climax
+  ...Object.values(PROFILE_ART),
 ];
 
 /** §9 : illustration de chaque événement d'assertivité. */
@@ -161,6 +163,26 @@ function newSeed(): number {
 function resetGame(): void {
   const names: [string, string] = [engine.state.players[0].name, engine.state.players[1].name];
   engine = new GameEngine(CFG, newSeed(), names, startupName);
+  eventCursor = 0;
+  cellResults = [new Map(), new Map()];
+}
+
+/** Clôture de session : purge tout l'état et revient à l'attract. */
+function endSession(): void {
+  gamesPlayed = 0;
+  bestValuation = 0;
+  bestValuationGame = 0;
+  sessionLogs = [];
+  revealData = null;
+  uiScreen = 'attract';
+  setupFocus = 'p0';
+  setupValues = { p0: '', p1: '', startup: '' };
+  startupName = '';
+  onbStep = [1, 1];
+  onbReady = [false, false];
+  onbDemoOpened = [false, false];
+  onboardingSeen = false;
+  engine = new GameEngine(CFG, newSeed(), [...COPY.defaultNames]);
   eventCursor = 0;
   cellResults = [new Map(), new Map()];
 }
@@ -741,7 +763,7 @@ function renderGameOver(): string {
       <div class="go-actions">
         ${canReplay ? `<button class="primary" data-action="replay">${COPY.gameOver.replay(gamesPlayed, CFG.MAX_GAMES_PER_SESSION)}</button>` : ''}
         <button class="secondary" data-action="download">${COPY.gameOver.download}</button>
-        <button class="secondary" data-action="reveal">${COPY.gameOver.reveal}</button>
+        <button class="primary" data-action="reveal">${COPY.gameOver.reveal}</button>
       </div>
       <div class="go-note">${COPY.gameOver.note}</div>
     </div>`;
@@ -1138,27 +1160,15 @@ app.addEventListener('pointerdown', (ev) => {
         revealData = computeSessionReveal(sessionLogs, CFG);
         uiScreen = 'reveal';
       } catch (err) {
+        // Jamais de cul-de-sac sur la borne : quota atteint, ce bouton est la
+        // seule sortie du game over — en cas d'échec, on clôt la session.
         console.error('reveal impossible', err);
+        endSession();
       }
       break;
     case 'reveal-end':
       sfx.tap();
-      gamesPlayed = 0;
-      bestValuation = 0;
-      bestValuationGame = 0;
-      sessionLogs = [];
-      revealData = null;
-      uiScreen = 'attract';
-      setupFocus = 'p0';
-      setupValues = { p0: '', p1: '', startup: '' };
-      startupName = '';
-      onbStep = [1, 1];
-      onbReady = [false, false];
-      onbDemoOpened = [false, false];
-      onboardingSeen = false;
-      engine = new GameEngine(CFG, newSeed(), [...COPY.defaultNames]);
-      eventCursor = 0;
-      cellResults = [new Map(), new Map()];
+      endSession();
       break;
     case 'download':
       downloadLog();

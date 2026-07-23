@@ -32,8 +32,8 @@ const TARGETS: Target[] = [
     persona: { givePolicy: 1, shopPolicy: 'collab', decisionMs: 1100, latencyJitterMs: 2000 } },
   { name: 'independant', opens: 4, cut: 0.5, expectedAxis: 'A',
     persona: { givePolicy: 0, shopPolicy: 'selfish', decisionMs: 1100, latencyJitterMs: 2000 } },
-  { name: 'combatif', opens: 12, cut: 0, expectedAxis: 'N',
-    persona: { eventChoice: 'refuse', givePolicy: 0.3, decisionMs: 800, latencyJitterMs: 4500 } },
+  { name: 'combatif', opens: 9, cut: 0, expectedAxis: 'N',
+    persona: { eventChoice: 'refuse', givePolicy: 0.3, decisionMs: 800, latencyJitterMs: 4500, bankPolicy: 1.6 } },
   { name: 'roc', opens: 3, cut: 1, expectedAxis: 'N',
     persona: { eventChoice: 'refuse', givePolicy: 0.3, decisionMs: 2000, latencyJitterMs: 300 } },
 ];

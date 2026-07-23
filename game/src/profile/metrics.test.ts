@@ -272,4 +272,23 @@ describe('extractMetrics — allocation', () => {
     expect(m.bankRatio).toBeNull();
     expect(m.coopInitiative).toBeNull();
   });
+
+  it('le panneau après un sauvetage banque compte (joueurs réanimés, trésoreries partagées)', () => {
+    // Le moteur émet round_end PUIS bank_rescue : le snapshot du panneau doit
+    // être corrigé (vivants, trésorerie = amountEach), sinon l argent du
+    // sauvetage banqué gonfle bankRatio (numérateur sans dénominateur).
+    const elim = (player: PlayerId): GameEvent => ({ t: 'eliminated', ts: 0, round: 1, player, cause: 'FAILLITE' });
+    const rescue: GameEvent = { t: 'bank_rescue', ts: 0, round: 1, bankBefore: 10000, amountEach: 5000 };
+    const events = [
+      // panneau normal : 10000 disponibles, 4000 banqués
+      roundStart(0), open(0, 0), stop(0, 0), stop(1, 0),
+      roundEnd(0, [10000, 10000]), transfer(0, 0, 'bank', 4000), ready(0, 0, 1), ready(1, 0, 2),
+      // panneau de sauvetage : les deux morts, banque partagée, 2500 rebanqués
+      roundStart(1), open(0, 1), elim(0), elim(1),
+      roundEnd(1, [0, 0]), rescue, transfer(0, 1, 'bank', 2500), ready(0, 1, 1), ready(1, 1, 2),
+    ];
+    const m = extractMetrics(makeLog(events), 0, T);
+    expect(m.bankRatio).toBeCloseTo((4000 + 2500) / (10000 + 5000));
+    expect(m.shopSafety).toBeCloseTo(0.5); // les 2 panneaux comptent, sans achat
+  });
 });

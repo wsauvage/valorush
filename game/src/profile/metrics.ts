@@ -112,6 +112,13 @@ export function extractMetrics(log: GameLog, player: PlayerId, tuning: ProfileTu
       case 'bank_rescue':
         alive[0] = true;
         alive[1] = true;
+        // Le moteur émet round_end AVANT bank_rescue : le panneau déjà
+        // ouvert a snapshoté deux joueurs morts à 0 — on le corrige, sinon
+        // l'argent du sauvetage banqué au panneau gonfle bankRatio.
+        if (current && e.round === current.round) {
+          current.alive = [true, true];
+          current.treasuries = [e.amountEach, e.amountEach];
+        }
         break;
       case 'round_end':
         closeCurrent();

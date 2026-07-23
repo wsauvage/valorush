@@ -229,6 +229,18 @@ export const COPY = {
     replay: (played: number, max: number) => t(raw.gameOver.replay, { played, max }),
     download: raw.gameOver.download as string,
     newSession: raw.gameOver.newSession as string,
+    reveal: raw.gameOver.reveal as string,
     note: raw.gameOver.note as string,
   },
+
+  reveal: {
+    title: raw.revealScreen.title as string,
+    playerIs: (name: string) => t(raw.revealScreen.playerIs, { name }),
+    refNote: raw.revealScreen.refNote as string,
+    duoTitle: raw.revealScreen.duoTitle as string,
+    end: raw.revealScreen.end as string,
+  },
+  profiles: raw.profiles as Record<string, { title: string; tagline: string; desc: string }>,
+  nuances: raw.nuances as Record<string, string>,
+  duos: raw.duos as Record<string, { title: string; text: string }>,
 } as const;

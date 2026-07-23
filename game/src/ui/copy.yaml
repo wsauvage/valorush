@@ -255,4 +255,83 @@ gameOver:
   replay: "REJOUER : VISER PLUS HAUT ({played}/{max})"
   download: "LOG JSON"
   newSession: "NOUVELLE SESSION"
+  reveal: "DÉCOUVRIR VOS PROFILS"
   note: "Ton profil « Quel entrepreneur es-tu ? » arrive à la fin de la session."
+
+revealScreen:
+  title: "QUEL ENTREPRENEUR ES-TU ?"
+  playerIs: "{name}, tu es plutôt un profil"
+  refNote: "Profils calculés sur votre première partie. L’instinct ne ment pas."
+  duoTitle: "VOTRE DUO"
+  end: "TERMINER"
+
+profiles:
+  "O+":
+    title: "L’EXPLORATEUR"
+    tagline: "Tu vas vers l’inconnu quand les autres restent en terrain connu."
+    desc: "Quand une enveloppe mystère te tendait les bras, tu l’as choisie. Les entrepreneurs comme toi découvrent des marchés que personne n’a encore vus."
+  "O-":
+    title: "L’ARTISAN"
+    tagline: "Tu creuses ton sillon, et tu le creuses bien."
+    desc: "Tu as préféré les valeurs sûres aux paris obscurs. Les entrepreneurs comme toi bâtissent des maisons solides en maîtrisant leur métier à fond."
+  "C+":
+    title: "L’ARCHITECTE"
+    tagline: "Tu construis pour durer."
+    desc: "Tu as sécurisé, planifié, épargné au bon moment. Les entrepreneurs comme toi transforment une idée en entreprise qui tient la distance."
+  "C-":
+    title: "LE SPRINTEUR"
+    tagline: "Tu décides en mouvement."
+    desc: "Tu as joué vite, saisi l’instant, improvisé sans trembler. Les entrepreneurs comme toi attrapent les opportunités avant qu’elles ne refroidissent."
+  "E+":
+    title: "LE NÉGOCIATEUR"
+    tagline: "Tu tiens ta position sans te coucher ni tout casser."
+    desc: "Face aux demandes abusives, tu as négocié plutôt que subir. Les entrepreneurs comme toi obtiennent ce que les autres n’osent pas demander."
+  "E-":
+    title: "LE STRATÈGE DISCRET"
+    tagline: "Tu avances sans bruit et tu choisis tes batailles."
+    desc: "Tu as laissé le tumulte aux autres et joué tes coups au bon moment. Les entrepreneurs comme toi gagnent des guerres sans faire de fracas."
+  "A+":
+    title: "LE FÉDÉRATEUR"
+    tagline: "Tu mises sur ton équipe autant que sur toi."
+    desc: "Tu as partagé, renfloué, joué collectif. Les entrepreneurs comme toi construisent des équipes qui déplacent des montagnes."
+  "A-":
+    title: "L’INDÉPENDANT"
+    tagline: "Tu traces ta route."
+    desc: "Tu as compté d’abord sur tes propres forces. Les entrepreneurs comme toi avancent vite parce qu’ils savent tout faire par eux-mêmes."
+  "N+":
+    title: "LE COMBATIF"
+    tagline: "Tu encaisses et tu repars aussitôt."
+    desc: "Après chaque coup dur, tu es reparti au combat. Les entrepreneurs comme toi ne restent jamais longtemps au tapis."
+  "N-":
+    title: "LE ROC"
+    tagline: "Rien ne te fait dévier de ton cap."
+    desc: "Les coups durs ne t’ont pas fait changer de jeu. Les entrepreneurs comme toi gardent la tête froide quand tout le monde panique."
+
+nuances:
+  "O+": "Avec en plus un vrai goût pour l’inconnu."
+  "O-": "Avec en plus le souci de maîtriser ton terrain."
+  "C+": "Avec en plus un solide sens de la construction."
+  "C-": "Avec en plus une belle vitesse d’exécution."
+  "E+": "Avec en plus du répondant dans la négociation."
+  "E-": "Avec en plus l’art de choisir tes batailles."
+  "A+": "Avec en plus l’esprit d’équipe chevillé au corps."
+  "A-": "Avec en plus une vraie autonomie."
+  "N+": "Avec en plus une sacrée capacité de rebond."
+  "N-": "Avec en plus un calme à toute épreuve."
+
+duos:
+  jumeaux:
+    title: "LES JUMEAUX"
+    text: "Même instinct, même tempo. Vous n’avez pas besoin de vous parler pour vous comprendre."
+  opposes:
+    title: "LES OPPOSÉS COMPLÉMENTAIRES"
+    text: "L’un voit ce que l’autre ne regarde pas. À deux, vous couvrez tout le terrain."
+  meneur:
+    title: "LE MENEUR ET LE PILIER"
+    text: "L’un ouvre la voie, l’autre la consolide. Les grandes équipes se construisent comme ça."
+  accelerateur:
+    title: "L’ACCÉLÉRATEUR ET LE FREIN"
+    text: "L’un pousse, l’autre dose. C’est exactement comme ça qu’on tient une course."
+  equipage:
+    title: "L’ÉQUIPAGE ÉQUILIBRÉ"
+    text: "Ni jumeaux ni opposés : vous vous ajustez l’un à l’autre. C’est la marque des duos qui durent."

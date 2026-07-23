@@ -26,9 +26,33 @@ festival, chaque couture entre applications est un point de fragilité.
 Un troisième module, physiquement séparé cette fois (package `@valorush/server`,
 process indépendant sur le VPS) : un pur dépôt + lecture de ce que le moteur a
 déjà calculé et loggé, aucune logique de jeu côté serveur. Détail complet du
-contrat API, du déploiement et des secrets : [serveur.md](serveur.md) ; version
-courante du profil (stub) : `game/src/profile/index.ts`, spec complète à venir
-(§9/§10 du cahier des charges).
+contrat API, du déploiement et des secrets : [serveur.md](serveur.md).
+
+## Module profil (ocean-1)
+
+`game/src/profile/` — post-traitement pur du GameLog, sans import DOM, partagé
+borne/serveur (le serveur l'importe tel quel à l'ingestion). Pipeline :
+
+```
+GameLog ─▶ metrics.ts        13 métriques §9.2 (novelty, risk_push, latences,
+        │                    don égalisateur, boutique, assertivité, revers...)
+        ▶ ocean.ts           projection sur les ancres de tuning.ts (0-1),
+        │                    report de poids des métriques sans occasion,
+        │                    5 scores OCEAN + confiance par axe
+        ▶ ocean.ts           assignProfile : axe le plus extrême → 1 des 10
+        │                    profils (un par pôle), axe secondaire = nuance
+        ▶ duo.ts             verdict duo (cascade sur la distance des vecteurs)
+        ▶ reference.ts       partie de référence de la session (§8)
+        ▶ index.ts           computeProfile / computeSessionReveal, algoVersion
+```
+
+Tout seuil/ancre/poids vit dans `tuning.ts` (philosophie de calibration
+documentée en tête de fichier) ; calibration rejouable par
+`npm run sim:profiles` (personas bots humanisés sur le vrai moteur). Le reveal
+de fin de session (`game/src/ui/reveal.ts`) affiche 2 cartes profil + verdict
+duo ; wording dans `copy.yaml`, illustrations `profil-*.png` (pipeline
+assets.md). Chaque profil stocké porte `algoVersion` (`ocean-1`) pour pouvoir
+recalculer toute la base quand l'algo évoluera.
 
 Flux de bout en bout, borne → serveur :
 

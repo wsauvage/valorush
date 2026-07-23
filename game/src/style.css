@@ -2051,7 +2051,15 @@ button {
   padding: 24px;
   text-align: center;
 }
-.rv-h1 { font-family: 'Alfa Slab One', serif; font-size: 44px; margin: 0; }
+/* L'écran vit sur le voile sombre de .overlay : tout texte hors carte est
+   en papier clair, tout bloc de lecture a un fond papier opaque. */
+.rv-h1 {
+  font-family: var(--font-display);
+  font-size: 44px;
+  margin: 0;
+  color: var(--paper);
+  text-shadow: 0 0 40px rgba(255, 226, 170, 0.35);
+}
 .rv-cards { display: flex; gap: 24px; width: 100%; justify-content: center; }
 .rv-card {
   flex: 1;
@@ -2067,12 +2075,14 @@ button {
 .rv-tagline { font-style: italic; font-size: 18px; }
 .rv-desc { font-size: 17px; line-height: 1.35; }
 .rv-duo {
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--paper-card);
+  color: var(--ink);
   border-radius: 12px;
   padding: 14px 22px;
   max-width: 760px;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18);
 }
 .rv-duo-label { font-size: 14px; letter-spacing: 2px; opacity: 0.7; }
-.rv-duo-title { font-family: 'Alfa Slab One', serif; font-size: 24px; }
+.rv-duo-title { font-family: var(--font-display); font-size: 24px; }
 .rv-duo-text { font-size: 16px; margin: 6px 0 0; }
-.rv-note { font-size: 13px; opacity: 0.65; }
+.rv-note { font-size: 13px; color: var(--paper); opacity: 0.75; }

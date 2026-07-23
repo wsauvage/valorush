@@ -45,7 +45,7 @@ export function renderReveal(r: SessionReveal): string {
         <div class="rv-duo-title">${duo.title}</div>
         <p class="rv-duo-text">${duo.text}</p>
       </div>
-      <button class="primary" data-action="reveal-end">${COPY.reveal.end}</button>
+      <div class="go-actions"><button class="primary" data-action="reveal-end">${COPY.reveal.end}</button></div>
       <div class="rv-note">${COPY.reveal.refNote}</div>
     </div>`;
 }

@@ -198,4 +198,6 @@ process pm2 démarré côté VPS).
    curl -s "https://valorush.vocaneo.com/api/games/$(python3 -c "import json;print(json.load(open('/tmp/fixture.json'))['token'])")" | python3 -m json.tool
    ```
    Attendu : `{token, url}` en 201, la partie dans les deux classements, la
-   page partie complète avec profils `stub-0`.
+   page partie complète avec profils `ocean-1` (`profileKey` = un des 10
+   pôles OCEAN, `ocean` = 5 scores 0-1, `metrics` normalisées — calculés à
+   l'ingestion par le module partagé `game/src/profile`).

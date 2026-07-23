@@ -21,17 +21,24 @@ charges (Definition of Done).
 - [ ] Photo caméra optionnelle avec dégradation propre (§13)
 - [ ] Gestion de session : 1-3 parties, abandon/idle → reset propre
 
-## 3. Profiler OCEAN + reveal (1-1,5 jour)
+## 3. Profiler OCEAN + reveal (fait le 23/07)
 
-- [ ] `src/profiler/` : `GameLog` → métriques §9.2 → z-scores relatifs à la
-      population du jour (priors de démarrage) → 5 scores OCEAN (poids en
-      config, §10)
-- [ ] Sélection de la **partie de référence** (partie 1 + repli §8)
-- [ ] Mapping OCEAN → 20 archétypes Vocaneo (structure + placeholders, contenus
-      fournis par Vocaneo) + 4-6 verdicts de compatibilité du duo
-- [ ] Écran REVEAL : carte par cofondateur (format story vertical,
-      partageable), compatibilité, valorisation + rang du jour
-- [ ] **Règle non-couperet vérifiée sur tous les contenus**
+- [x] **Profil `ocean-1` (23/07)** : `game/src/profile/` — GameLog → 13
+      métriques §9.2 → échelles ancrées par design (`tuning.ts`, tout en
+      config) → 5 scores OCEAN → 10 profils (un par pôle, axe dominant) +
+      5 verdicts duo. Sélection de la partie de référence (§8, partie 1 +
+      repli). Calibration validée par `npm run sim:profiles` (8 personas
+      bots ≥ 50 % sur leur axe, 10 profils répartis 3-17 %, 5 verdicts).
+      Spec : [superpowers/specs/2026-07-23-profil-ocean-design.md](superpowers/specs/2026-07-23-profil-ocean-design.md).
+- [x] Écran REVEAL fin de session : 2 cartes profil illustrées (10 sprites
+      fal.ai) + carte duo, bouton « Découvrir vos profils » sur le game over,
+      « Terminer » → attract. Wording 100 % copy.yaml, jamais de verdict.
+- [ ] Écart assumé vs cahier des charges : 10 profils maison ancrés OCEAN au
+      lieu des 20 archétypes Vocaneo (re-mapping possible plus tard,
+      `algoVersion` stocké) ; pas de format story partageable ni rang du jour
+      sur l'écran en v1.
+- [ ] Seuils duo à revalider sur des joueurs réels (les paires bots sur-
+      produisent « opposés complémentaires »)
 
 ## 4. Persistance, classements, capture (1 jour)
 

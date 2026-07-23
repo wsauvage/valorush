@@ -5,8 +5,7 @@
 //
 // Usage : npm run sim [-- N]
 
-import { DEFAULT_CONFIG } from '../src/engine/config';
-import { GameEngine } from '../src/engine/engine';
+import { playBotGame } from './botGame';
 
 // (enveloppes visées par manche, probabilité de couper ses pertes après une URSSAF).
 // La survie ne dépend que du nombre d'ouvertures (Faillite fixe 1/16) : c'est le
@@ -18,81 +17,11 @@ const STRATS: Record<string, [number, number]> = {
   'casse-cou': [9, 0.1],
 };
 
-/** Cadence de décision des bots : 1 s par décision (même hypothèse que l'oracle Python). */
-const DECISION_MS = 1000;
-
 interface PlayerOutcome {
   alive: boolean;
   deadRound: number | null;
   cause: string | null;
   score: number;
-}
-
-function playGame(opensTarget: number, cut: number, seed: number): [PlayerOutcome, PlayerOutcome] {
-  const engine = new GameEngine(DEFAULT_CONFIG, seed, ['A', 'B']);
-  let t = 0;
-  engine.startGame(t);
-  const rand = (): number => Math.random();
-
-  // garde-fou : une partie ne dure jamais plus de quelques minutes simulées
-  const T_MAX = 10 * 60 * 1000;
-
-  while (engine.state.phase !== 'GAME_OVER' && t < T_MAX) {
-    t += DECISION_MS;
-    engine.tick(t);
-    const s = engine.state;
-
-    if (s.phase === 'ROUND') {
-      for (const p of s.players) {
-        if (p.status !== 'active') continue;
-        // après un revers : couper ses pertes avec probabilité `cut`
-        if (p.afterSetback && p.canStop && rand() < cut) {
-          engine.stop(p.id, t);
-          continue;
-        }
-        if (p.opensThisRound >= opensTarget && p.canStop) {
-          engine.stop(p.id, t);
-          continue;
-        }
-        const idx = p.grid.findIndex((c) => !c.opened);
-        if (idx >= 0) engine.openEnvelope(p.id, idx, t);
-      }
-    } else if (s.phase === 'EVENT') {
-      // §9 : tempérament neutre — choix uniforme parmi les trois réponses
-      for (const p of s.players) {
-        if (p.eventAnswered || !p.eventKey) continue;
-        const choice = (['accept', 'negotiate', 'refuse'] as const)[Math.floor(rand() * 3)];
-        engine.answerEvent(p.id, choice, t);
-      }
-    } else if (s.phase === 'ROUND_END') {
-      for (const p of s.players) {
-        if (p.ready) continue;
-        if (p.status !== 'eliminated') {
-          // §10 : achat dans ~50 % des cas, item au hasard (comme l'oracle)
-          if (rand() < 0.5) {
-            const items = ['rolex', 'seminaire', 'assurance', 'garantie'] as const;
-            engine.setShopItem(p.id, items[Math.floor(rand() * 4)]);
-          }
-          // stratégie de banque de l'oracle Python : garder un tampon, banquer le reste
-          // (sur le disponible NET de l'achat boutique, sinon l'achat mange le tampon)
-          const nextMelt = DEFAULT_CONFIG.MELT_PER_SECOND[s.round + 1] ?? 0;
-          const buffer = nextMelt * 12 + DEFAULT_CONFIG.STARTING_CAPITAL * 0.5;
-          const toBank = Math.max(0, engine.availableForTransfer(p.id) - buffer);
-          if (toBank > 0) engine.adjustPending(p.id, 'bank', toBank);
-        }
-        engine.setReady(p.id, t);
-      }
-      t += DEFAULT_CONFIG.COUNTDOWN_SECONDS * 1000 + 100;
-      engine.tick(t);
-    }
-  }
-
-  return engine.state.players.map((p) => ({
-    alive: p.status !== 'eliminated',
-    deadRound: p.eliminatedRound,
-    cause: p.eliminatedCause,
-    score: engine.individualScore(p.id),
-  })) as [PlayerOutcome, PlayerOutcome];
 }
 
 function quantile(sorted: number[], q: number): number {
@@ -118,7 +47,13 @@ console.log(
 for (const [name, [opensTarget, cut]] of Object.entries(STRATS)) {
   const outcomes: PlayerOutcome[] = [];
   for (let i = 0; i < N; i++) {
-    const [a, b] = playGame(opensTarget, cut, (Math.random() * 2 ** 31) | 0);
+    const { engine } = playBotGame(opensTarget, cut, (Math.random() * 2 ** 31) | 0);
+    const [a, b] = engine.state.players.map((p) => ({
+      alive: p.status !== 'eliminated',
+      deadRound: p.eliminatedRound,
+      cause: p.eliminatedCause,
+      score: engine.individualScore(p.id),
+    })) as [PlayerOutcome, PlayerOutcome];
     outcomes.push(a, b);
   }
   const n = outcomes.length;

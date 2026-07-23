@@ -35,8 +35,8 @@ Ce script (`server/deploy/deploy.sh`) build l'API en local (`npm run build -w se
 esbuild → `server/dist/server.js`), envoie `server.js`, `package.prod.json`
 (→ `package.json`) et `ecosystem.config.cjs` (sans écraser celui déjà en
 place sur le serveur — `--ignore-existing`), réinstalle les dépendances
-natives (`better-sqlite3`) sur le VPS, puis fait `pm2 startOrReload` et
-vérifie `/api/health` en local sur le serveur.
+natives (`better-sqlite3`) sur le VPS, puis fait `pm2 startOrReload --update-env`
+et vérifie `/api/health` en local sur le serveur.
 
 ## Secrets — la clé d'API
 
@@ -56,11 +56,18 @@ La clé (`x-api-key` exigée par `POST /api/games`) vit à deux endroits,
 Cron sur le VPS, tous les jours à 04:17 :
 
 ```
-17 4 * * * cp /var/www/valorush/data/valorush.sqlite /var/www/valorush/data/backup-$(date +\%u).sqlite
+17 4 * * * sqlite3 /var/www/valorush/data/valorush.sqlite ".backup '/var/www/valorush/data/backup-$(date +\%u).sqlite'"
 ```
 
 `%u` = jour de la semaine (1-7) → **7 sauvegardes glissantes**, une par jour,
 écrasée la semaine suivante (pas d'accumulation illimitée).
+
+**Pourquoi `sqlite3 .backup` et pas `cp`** : `server/src/db.ts` active
+`journal_mode = WAL` — les écritures récentes peuvent rester dans le fichier
+`-wal` sans avoir été checkpointées dans le `.sqlite` principal. Un simple
+`cp` du fichier `.sqlite` peut donc rater tout ce contenu et produire une
+sauvegarde incomplète ; `sqlite3 .backup` fait un instantané cohérent
+(WAL inclus) via l'API de sauvegarde native de SQLite.
 
 ## Consulter les logs
 
@@ -74,9 +81,10 @@ Quatre routes, définies dans `server/src/app.ts`.
 
 ### `POST /api/games` — ingestion d'une partie
 
-Protégée par `x-api-key`. Reçoit `{id, token, borneId, log}` (le `log` est le
-`GameLog` produit par `engine.toLog()`, `version` 1). Réponse `201` (ou `200`
-si la partie existait déjà, idempotence sur `id`) avec `{token, url}`.
+Protégée par `x-api-key`. Reçoit `{id, token, borneId, eventKey, log}`
+(`eventKey` optionnel, envoyé par la borne) où `log` est le `GameLog` produit
+par `engine.toLog()`, `version` 1). Réponse `201` (ou `200` si la partie
+existait déjà, idempotence sur `id`) avec `{token, url}`.
 
 ```bash
 curl -s -X POST https://valorush.vocaneo.com/api/games \
@@ -119,8 +127,9 @@ npx tsx server/scripts/make-fixture.ts > /tmp/fixture.json
 ## Première mise en service
 
 Checklist à dérouler dans l'ordre, en présence de William si un mot de passe
-sudo est requis. Étapes VPS non exécutées dans cette session (pas d'accès —
-ni clé SSH, ni accès DNS registrar).
+sudo est requis. Tant que cette première mise en service n'a pas été
+déroulée intégralement, l'API n'est pas joignable (pas de DNS, pas de
+process pm2 démarré côté VPS).
 
 1. **DNS** — chez le registrar de `vocaneo.com` : `A valorush → 46.105.222.83`
    (TTL 300 s). Vérifier :
@@ -156,8 +165,12 @@ ni clé SSH, ni accès DNS registrar).
    bash server/deploy/deploy.sh
    ssh pixella@46.105.222.83 "cd /var/www/valorush/server \
      && sed -i \"s/CHANGE_ME_SUR_LE_SERVEUR/\$(openssl rand -hex 24)/\" ecosystem.config.cjs \
-     && pm2 startOrReload ecosystem.config.cjs && pm2 save && grep API_KEY ecosystem.config.cjs"
+     && pm2 startOrReload ecosystem.config.cjs --update-env && pm2 save && grep API_KEY ecosystem.config.cjs"
    ```
+   Le `--update-env` est indispensable : sans lui, pm2 recharge le process
+   avec l'environnement qu'il avait déjà en mémoire (donc `CHANGE_ME_SUR_LE_SERVEUR`)
+   et toute la synchro borne → API échoue en 401 silencieux malgré la clé
+   corrigée dans le fichier.
    Noter la clé affichée → `game/.env` (`VITE_API_KEY=...`) pour le prochain
    build borne.
 
@@ -167,9 +180,11 @@ ni clé SSH, ni accès DNS registrar).
    ```
    Exécuter la commande sudo qu'il imprime, puis `pm2 save`.
 
-6. **Cron de sauvegarde** :
+6. **Cron de sauvegarde** — vérifier d'abord que `sqlite3` est installé sur
+   le VPS (nécessaire pour une sauvegarde cohérente d'une base en WAL) :
    ```bash
-   ssh pixella@46.105.222.83 "crontab -l 2>/dev/null | { cat; echo '17 4 * * * cp /var/www/valorush/data/valorush.sqlite /var/www/valorush/data/backup-\$(date +\%u).sqlite'; } | crontab -"
+   ssh pixella@46.105.222.83 "command -v sqlite3 || sudo apt install -y sqlite3"
+   ssh pixella@46.105.222.83 "crontab -l 2>/dev/null | { cat; echo '17 4 * * * sqlite3 /var/www/valorush/data/valorush.sqlite \".backup '\\''/var/www/valorush/data/backup-\$(date +\%u).sqlite'\\''\"'; } | crontab -"
    ```
 
 7. **Smoke test de bout en bout depuis le Mac** :

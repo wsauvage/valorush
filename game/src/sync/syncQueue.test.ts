@@ -64,6 +64,18 @@ describe('syncQueue', () => {
     expect(pendingGames(store)).toHaveLength(1);
   });
 
+  it('413 (payload trop gros) : rejected sans retry, ne gèle pas la file', async () => {
+    const store = fakeStorage();
+    recordGame(playBotGame(4, 0.5, 1).log, store);
+    const tooLarge = () => Promise.resolve(new Response('{}', { status: 413 }));
+    const fetchSpy = vi.fn(tooLarge);
+    const q = createSyncQueue(CFG, store, fetchSpy as unknown as typeof fetch);
+    await q.flush();
+    await q.flush();
+    expect(fetchSpy).toHaveBeenCalledOnce();
+    expect(pendingGames(store)).toHaveLength(0);
+  });
+
   it('backoff : après un échec réseau, flush n appelle pas fetch avant le délai', async () => {
     vi.useFakeTimers();
     const store = fakeStorage();

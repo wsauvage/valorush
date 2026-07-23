@@ -17,8 +17,10 @@ rsync -avz server/deploy/package.prod.json "$HOST:$DEST/package.json"
 rsync -avz --ignore-existing server/deploy/ecosystem.config.cjs "$HOST:$DEST/ecosystem.config.cjs"
 
 echo "▶ Dépendances natives + (re)démarrage pm2…"
+# --update-env : sans ça pm2 garde l'environnement déjà chargé en mémoire
+# (donc une clé API mal éditée resterait CHANGE_ME_SUR_LE_SERVEUR → 401 silencieux).
 ssh "$HOST" "cd $DEST && npm install --omit=dev --no-audit --no-fund \
-  && pm2 startOrReload ecosystem.config.cjs && pm2 save"
+  && pm2 startOrReload ecosystem.config.cjs --update-env && pm2 save"
 
 echo "▶ Santé…"
 sleep 1

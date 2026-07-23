@@ -1,7 +1,7 @@
 # MANIFEST.md — Sprites à générer (FONDATEURS)
 
 Un sprite par ligne, chacun devient un fichier PNG transparent dans
-`fondateurs/public/art/`. Ordre de génération = ordre du tableau (l'ancre
+`game/public/art/`. Ordre de génération = ordre du tableau (l'ancre
 d'abord, puis chaque groupe chaîné sur son meilleur sprite).
 
 ## Groupe 1 — Gameplay (grille & feedbacks)

@@ -1,6 +1,14 @@
 // File d'envoi des parties au serveur — offline-first §13 : le jeu n'attend
 // JAMAIS le réseau. flush() est appelé au game_over et périodiquement ;
 // backoff 30 s doublé jusqu'à 5 min après échec réseau, remis à zéro au succès.
+//
+// Statuts HTTP : tout 4xx est un rejet définitif du serveur sur CE payload
+// (markRejected — la partie reste en localStorage, rien n'est perdu, mais on
+// ne la retentera plus) SAUF 401 (clé d'API mal configurée : réparable côté
+// config, pas de faute du payload), 408 et 429 (transitoires, comme le réseau)
+// qui suivent le chemin backoff et restent PENDING. Un 413/409/404/etc. ne
+// doit jamais geler la file pour toujours comme le ferait un throw générique.
+// 5xx et erreurs réseau : inchangé, backoff.
 
 import { markRejected, markSynced, pendingGames } from './localGames';
 
@@ -49,12 +57,20 @@ export function createSyncQueue(
           if (res.ok) {
             markSynced(game.id, store);
             backoffMs = 0;
-          } else if (res.status === 400) {
-            // Rejet définitif (payload invalide) : réessayer ne changera rien.
-            // Un 401 (clé mal configurée) reste PENDING : c'est réparable côté
-            // config, les parties ne doivent pas être perdues pour autant.
+          } else if (
+            res.status >= 400 &&
+            res.status < 500 &&
+            res.status !== 401 &&
+            res.status !== 408 &&
+            res.status !== 429
+          ) {
+            // Rejet définitif (payload invalide, trop gros, conflit, etc.) :
+            // réessayer ne changera rien. La partie reste en localStorage
+            // (markRejected ne la supprime pas), simplement plus retentée.
             markRejected(game.id, store);
           } else {
+            // 401 (clé mal configurée, réparable), 408/429 (transitoires),
+            // 5xx et erreurs réseau : reste PENDING, backoff.
             throw new Error(`HTTP ${res.status}`);
           }
         } catch {

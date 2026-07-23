@@ -1,4 +1,4 @@
-# Provenance des assets — fondateurs/public/art/
+# Provenance des assets — game/public/art/
 
 Tous les sprites de ce dossier ont été **générés sur mesure** pour ce projet
 (21/07/2026) via l'API fal.ai :

@@ -112,7 +112,10 @@ npm run sim          # délègue à game
 Commandes serveur (depuis la racine, `-w server`) :
 
 ```bash
-npm run dev -w server           # tsx watch, API sur 127.0.0.1:8090
+DB_PATH=/tmp/valorush-dev.sqlite API_KEY=devkey npm run dev -w server
+                                  # tsx watch, API sur 127.0.0.1:8090
+                                  # DB_PATH et API_KEY sont obligatoires (pas de
+                                  # défaut en dev) : sans eux le process ne démarre pas
 npm test -w server               # 24 tests (vitest)
 npm run build -w server          # esbuild → server/dist/server.js
 bash server/deploy/deploy.sh     # build + rsync + pm2 reload sur le VPS (voir serveur.md)

@@ -1,0 +1,8 @@
+{
+  "name": "valorush-server",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "better-sqlite3": "^12.4.1"
+  }
+}

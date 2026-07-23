@@ -260,7 +260,10 @@ function rebuild(): void {
   const entryOverlay = s.phase === 'LOBBY' && (uiScreen === 'attract' || uiScreen === 'setup');
   overlay.hidden = !(entryOverlay || s.phase === 'COUNTDOWN' || s.phase === 'GAME_OVER');
   // Écrans d'entrée : fond papier opaque (le voile sombre est réservé au countdown/fin).
-  overlay.classList.toggle('entry', entryOverlay);
+  // Le reveal est une vraie page papier (comme les écrans d'entrée), pas une
+  // modale sur voile sombre : c'est le climax de la session.
+  const revealPage = s.phase === 'GAME_OVER' && uiScreen === 'reveal' && revealData !== null;
+  overlay.classList.toggle('entry', entryOverlay || revealPage);
   if (entryOverlay) {
     overlay.innerHTML = uiScreen === 'attract' ? renderAttract() : renderSetup();
     return;

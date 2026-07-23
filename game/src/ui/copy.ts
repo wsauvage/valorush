@@ -233,8 +233,9 @@ export const COPY = {
   },
 
   reveal: {
+    kicker: raw.revealScreen.kicker as string,
     title: raw.revealScreen.title as string,
-    playerIs: (name: string) => t(raw.revealScreen.playerIs, { name }),
+    youAre: raw.revealScreen.youAre as string,
     refNote: raw.revealScreen.refNote as string,
     duoTitle: raw.revealScreen.duoTitle as string,
     end: raw.revealScreen.end as string,

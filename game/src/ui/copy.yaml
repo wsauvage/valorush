@@ -258,8 +258,9 @@ gameOver:
   note: "Ton profil « Quel entrepreneur es-tu ? » arrive à la fin de la session."
 
 revealScreen:
+  kicker: "Votre première partie a parlé..."
   title: "QUEL ENTREPRENEUR ES-TU ?"
-  playerIs: "{name}, tu es plutôt un profil"
+  youAre: "Tu es plutôt un profil"
   refNote: "Profils calculés sur votre première partie. L’instinct ne ment pas."
   duoTitle: "VOTRE DUO"
   end: "TERMINER"

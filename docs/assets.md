@@ -9,9 +9,9 @@ le pipeline **rejouable par n'importe qui** (humain ou agent).
 
 | Fichier | Rôle |
 |---|---|
-| `fondateurs/art/STYLE.md` | Le guide de style : phrase de style à citer dans CHAQUE prompt, palette hex, règles de lumière, interdits. **Ne jamais générer sans le citer.** |
-| `fondateurs/art/MANIFEST.md` | La liste canonique des sprites (nom de fichier, description, notes). Tout nouvel asset commence par une ligne ici. |
-| `fondateurs/public/art/LICENSES.md` | La provenance/licence de tout ce qui est publié — à tenir à jour. |
+| `game/art/STYLE.md` | Le guide de style : phrase de style à citer dans CHAQUE prompt, palette hex, règles de lumière, interdits. **Ne jamais générer sans le citer.** |
+| `game/art/MANIFEST.md` | La liste canonique des sprites (nom de fichier, description, notes). Tout nouvel asset commence par une ligne ici. |
+| `game/public/art/LICENSES.md` | La provenance/licence de tout ce qui est publié — à tenir à jour. |
 
 ## La méthode (résumé opérationnel)
 

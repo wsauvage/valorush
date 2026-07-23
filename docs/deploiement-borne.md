@@ -17,7 +17,7 @@
 ## Solution retenue : APK Capacitor (en place depuis le 22/07/2026)
 
 Le jeu est installé comme **app native** (`com.vocaneo.valorush`) via un
-wrapper Capacitor 8 — projet `fondateurs/android/`, généré et committé.
+wrapper Capacitor 8 — projet `game/android/`, généré et committé.
 Testé sur la borne : rendu identique au web (polices, reliefs, couleurs).
 
 - Plein écran immersif (barres Android masquées, `MainActivity.java`) +

@@ -9,7 +9,7 @@
 | UI du jeu | Vanilla TS + DOM/CSS (pas de framework) | — |
 | Polices (embarquées, offline) | @fontsource : Alfa Slab One (display), Archivo 500/700 (UI), Caveat 700 (manuscrit), Courier Prime 400/700 (montants, chiffres tabulaires) | ^5 |
 | Traitement d'images (pipeline art) | sharp | dev |
-| Wording en YAML | @rollup/plugin-yaml (import de `copy.yaml` via `fondateurs/vite.config.ts`) | dev |
+| Wording en YAML | @rollup/plugin-yaml (import de `copy.yaml` via `game/vite.config.ts`) | dev |
 | Exécution scripts TS | tsx (`npm run sim`) | dev |
 | Sons | Web Audio synthétisé (`src/ui/audio.ts`) — zéro asset | — |
 
@@ -22,7 +22,7 @@ startup/
 ├── sim_v3_full.py                ← oracle avenant v3 (courbe composée, obsolète)
 ├── sim_v3b_entry_mult.py         ← ORACLE COURANT (× sur l'entrée de trimestre, 4 modes)
 ├── docs/                        ← cette documentation
-└── fondateurs/                  ← l'application
+└── game/                        ← l'application
     ├── index.html
     ├── art/                     ← pipeline assets (voir docs/assets.md)
     │   ├── STYLE.md             ← guide de style (à citer dans chaque prompt)

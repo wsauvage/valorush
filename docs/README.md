@@ -22,7 +22,7 @@ sur les règles et les principes non négociables).
 ## Démarrage rapide
 
 ```bash
-cd fondateurs
+cd game
 npm install
 npm run dev        # → http://localhost:5173 (accessible sur le réseau via --host)
 npm run sim        # harnais de simulation §12 (20 000 parties/profil)

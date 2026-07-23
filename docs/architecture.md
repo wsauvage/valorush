@@ -24,7 +24,7 @@ festival, chaque couture entre applications est un point de fragilité.
 ## Le contrat JSON
 
 L'interface entre les deux modules est le type `GameLog`
-(`fondateurs/src/engine/types.ts`) :
+(`game/src/engine/types.ts`) :
 
 - **Entrée du jeu** : `{ config (§6), seed, names[2] }`.
 - **Sortie du jeu** : `GameLog = { version, seed, startedAtEpochMs, config,

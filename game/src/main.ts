@@ -1146,7 +1146,7 @@ function downloadLog(): void {
   const blob = new Blob([JSON.stringify(engine.toLog(), null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `fondateurs-log-${engine.seed}.json`;
+  a.download = `valorush-log-${engine.seed}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
 }

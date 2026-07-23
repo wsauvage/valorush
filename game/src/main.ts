@@ -15,6 +15,8 @@ import { GameEngine } from './engine/engine';
 import type { PlayerId, PlayerState } from './engine/types';
 import { sfx, unlockAudio } from './ui/audio';
 import { COPY } from './ui/copy';
+import { recordGame } from './sync/localGames';
+import { createSyncQueue } from './sync/syncQueue';
 
 const CFG = DEFAULT_CONFIG;
 
@@ -84,6 +86,17 @@ let bestValuation = 0;
 let bestValuationGame = 0;
 let lastSignature = '';
 let lastCountdown = -1;
+
+// Synchro serveur (spec backend 2026-07-23) — no-op si VITE_API_URL absent.
+const syncQueue = import.meta.env.VITE_API_URL
+  ? createSyncQueue({
+      apiUrl: import.meta.env.VITE_API_URL,
+      apiKey: import.meta.env.VITE_API_KEY ?? '',
+      borneId: import.meta.env.VITE_BORNE_ID ?? 'borne-1',
+      eventKey: import.meta.env.VITE_EVENT_KEY ?? 'delta-2026',
+    })
+  : null;
+syncQueue?.start();
 
 // ------------------------------------------------------------- parcours d'entrée
 type UiScreen = 'attract' | 'setup' | 'onboarding' | 'game';
@@ -978,6 +991,12 @@ function consumeEvents(): void {
         }
         if (e.reason === 'completed') sfx.revive();
         else sfx.explosion();
+        try {
+          recordGame(engine.toLog());
+        } catch (err) {
+          console.error('persistance locale de la partie impossible', err);
+        }
+        void syncQueue?.flush();
         break;
       }
       default:

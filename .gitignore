@@ -5,3 +5,4 @@ dist/
 *.log
 .claude/skills/game-assets-enhancement
 *.apk
+game/.env

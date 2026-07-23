@@ -35,11 +35,18 @@ charges (Definition of Done).
 
 ## 4. Persistance, classements, capture (1 jour)
 
-- [ ] IndexedDB : sessions + `GameLog`s + classements du jour (équipe/individuel)
-- [ ] Leaderboards consultables depuis ATTRACT
+- [x] **Backend + synchro (23/07)** : API Fastify/better-sqlite3 (`server/`,
+      voir [serveur.md](serveur.md)) + synchro borne `localStorage → syncQueue →
+      API` (offline-first, backoff, no-op sans config), ingestion idempotente,
+      classements équipe/individuel, page de partie publique. **Réserve : la
+      mise en service VPS (DNS, certbot, clé d'API, cron) n'a pas encore été
+      déroulée** — checklist « Première mise en service » dans serveur.md,
+      backend construit et testé en local/E2E navigateur uniquement à ce
+      stade. Récap : [sessions/2026-07-23-backend-sync.md](sessions/2026-07-23-backend-sync.md).
+- [ ] Leaderboards consultables depuis ATTRACT (côté UI jeu — l'API existe déjà)
 - [ ] QR de partage (généré localement) + lien Vocagram
 - [ ] Email opt-in **non bloquant** + écran consentement RGPD (§14),
-      pseudonymisation des logs tant que pas de consentement
+      pseudonymisation des logs tant que pas de consentement — **spec restante**
 - [ ] Export CSV/JSON de la journée (bouton admin caché)
 
 ## 5. Polish & durcissement (au fil de l'eau + 1 jour)

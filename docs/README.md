@@ -17,6 +17,7 @@ sur les règles et les principes non négociables).
 | [gameplay.md](gameplay.md) | Règles implémentées, configuration, résultats de calibration, écarts restants vs cahier des charges |
 | [assets.md](assets.md) | **Pipeline de génération des assets** (fal.ai) : méthode, prompts, scripts, coûts, dépannage — à lire avant de créer tout nouvel asset |
 | [deploiement-borne.md](deploiement-borne.md) | La borne KTC MegaPad, mode kiosque, build offline |
+| [serveur.md](serveur.md) | L'API backend : contrat, déploiement VPS, secrets, checklist de première mise en service |
 | [roadmap.md](roadmap.md) | Ce qui reste à construire pour le festival, dans l'ordre |
 
 ## Démarrage rapide
@@ -29,12 +30,22 @@ npm run sim        # harnais de simulation §12 (20 000 parties/profil)
 npm run build      # type-check + build de production dans dist/
 ```
 
-## État du projet (22/07/2026 — branche `v3`)
+## État du projet (23/07/2026 — branche `v4`)
 
+- ✅ **Backend + synchro livrés** : monorepo npm workspaces (`game/` + `server/`),
+  API Fastify/better-sqlite3/zod (ingestion idempotente, classements, page de
+  partie publique, CORS pour la WebView), synchro `localStorage → syncQueue →
+  API` côté borne (offline-first, backoff, no-op sans config serveur),
+  63 tests game + 24 tests server. Détail : [serveur.md](serveur.md), récap :
+  [sessions/2026-07-23-backend-sync.md](sessions/2026-07-23-backend-sync.md).
+- ⏳ **Mise en service VPS en attente** : le premier déploiement n'a pas encore
+  été déroulé (DNS, certbot, clé d'API, cron) — checklist « Première mise en
+  service » dans [serveur.md](serveur.md), à faire par William. Backend
+  construit et testé en local / E2E navigateur uniquement à ce stade.
 - ✅ **Avenant v3 intégralement implémenté** ([`../AVENANT_v3.md`](../AVENANT_v3.md)) :
   4 trimestres, grille 4×4, multiplicateur croissant, événements
   d'assertivité (E), rendement bancaire +10 % (C), Mystère nommés.
-  40 tests moteur (vitest), double harnais de calibration.
+  Double harnais de calibration.
 - ✅ **Identité VALORUSH** : logo (emblème flèche-fusée généré + wordmark
   typographique), wording centralisé dans `src/ui/copy.yaml` (relecture et
   traduction sans toucher au code), vocabulaire bancaire parlant partout
@@ -53,7 +64,9 @@ npm run build      # type-check + build de production dans dist/
   partage 50/50, la partie continue ; écran dédié coffre ouvert + montant
   héros (voir [gameplay.md](gameplay.md) points 8-9).
 - ✅ Git : `main` = V1 figée, `v2` = avenant v3, `v3` = identité + parcours,
-  `v4` = branche courante.
-  Dernier récap : [sessions/2026-07-23-v4-sauvetage-banque.md](sessions/2026-07-23-v4-sauvetage-banque.md).
-- 🔜 Profil OCEAN, reveal, classements, persistance, RGPD — voir
-  [roadmap.md](roadmap.md).
+  `v4` = branche courante (jeu + backend/synchro).
+  Dernier récap : [sessions/2026-07-23-backend-sync.md](sessions/2026-07-23-backend-sync.md).
+- 🔜 **Trois specs restantes** : algo de profil complet (OCEAN, §9/§10 — le
+  serveur et la borne tournent aujourd'hui sur un profil stub), vitrine
+  (page publique servie par nginx, actuellement un placeholder), capture email
+  (opt-in + RGPD, §14) — voir [roadmap.md](roadmap.md).

@@ -21,6 +21,46 @@ festival, chaque couture entre applications est un point de fragilité.
                         harnais de simulation §12, headless) ──┘
 ```
 
+## Module serveur (backend)
+
+Un troisième module, physiquement séparé cette fois (package `@valorush/server`,
+process indépendant sur le VPS) : un pur dépôt + lecture de ce que le moteur a
+déjà calculé et loggé, aucune logique de jeu côté serveur. Détail complet du
+contrat API, du déploiement et des secrets : [serveur.md](serveur.md) ; version
+courante du profil (stub) : `game/src/profile/index.ts`, spec complète à venir
+(§9/§10 du cahier des charges).
+
+Flux de bout en bout, borne → serveur :
+
+```
+GameEngine.toLog()  (game_over)
+        │
+        ▼
+game/src/sync/localGames.ts   ← écrit d'abord en localStorage (index-first),
+        │                        purge au-delà de MAX_SETTLED=200, dégradation
+        │                        propre si le quota localStorage est atteint
+        ▼
+game/src/sync/syncQueue.ts    ← tente l'envoi ; 400 → rejected définitif,
+        │                        401/5xx/réseau → pending + retry (backoff
+        │                        30 s → 5 min) ; no-op complet si
+        │                        VITE_API_URL absent (mode borne offline pur)
+        ▼
+POST /api/games (x-api-key)   ← idempotent sur id (rejoue sans doublon),
+        │                        409 si collision d'id avec un autre token,
+        │                        payload invalide → 400 journalisé
+        ▼
+server/src/ingest.ts          ← validation zod, calcul du profil (même code
+        │                        que game/src/profile, importé tel quel)
+        ▼
+SQLite (data/valorush.sqlite) ← une ligne par partie, token public distinct
+                                  de l'id interne
+```
+
+Lecture ensuite via `GET /api/leaderboard` (classements équipe/individuel) et
+`GET /api/games/:token` (page de partie publique, consultée via le QR code —
+payload public, jamais le log brut). CORS activé côté serveur : la borne
+tourne dans une WebView Capacitor, origine non nginx-front classique.
+
 ## Le contrat JSON
 
 L'interface entre les deux modules est le type `GameLog`

@@ -55,7 +55,8 @@ describe('routes de lecture', () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.players).toHaveLength(2);
-    expect(typeof body.players[0].profile.styleKey).toBe('string');
+    expect(typeof body.players[0].profile.profileKey).toBe('string');
+    expect(body.players[0].profile.algoVersion).toBe('ocean-1');
     expect(typeof body.players[0].survived).toBe('boolean');
     expect(body.log).toBeUndefined();
     expect(body.borneId).toBeUndefined();

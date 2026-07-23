@@ -16,7 +16,7 @@ describe('ingest', () => {
     expect(row.eventKey).toBe('delta-2026');
     expect(row.startedAt).toBe(body.log.startedAtEpochMs);
     expect(row.players[0].pseudo).toBe('A');
-    expect(JSON.parse(row.players[0].profile).algoVersion).toBe('stub-0');
+    expect(JSON.parse(row.players[0].profile).algoVersion).toBe('ocean-1');
     const gameOver = body.log.events.at(-1);
     expect(row.teamScore).toBe(gameOver?.t === 'game_over' ? gameOver.teamScore : NaN);
   });

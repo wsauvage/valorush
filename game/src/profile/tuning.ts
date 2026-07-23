@@ -69,6 +69,9 @@ export interface ProfileTuning {
 //   franchement irrégulier sur une grille de 16.
 // - pressureDelta hi 3 (vs 4) : ±3 ouvertures entre T1 et T3-T4 est déjà
 //   une altération franche.
+// - poids N pressureDelta 0.2 / latencyVariance 0.2 (vs 0.25 / 0.15) :
+//   avec les bots jittés, latencyVariance discrimine mieux combatif/roc que
+//   pressureDelta (bruité par la mort précoce) — léger rééquilibrage.
 // - noveltyRatio lo -0.25 (vs 0) : le taux « indifférent » de choix de la
 //   Mystère est le taux de chance (~1 enveloppe sur 10 disponibles, soit
 //   ~10 %), pas 30 % — l'ancre basse négative place ce taux de base juste

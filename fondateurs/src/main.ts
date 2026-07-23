@@ -148,6 +148,12 @@ function resetGame(): void {
   cellResults = [new Map(), new Map()];
 }
 
+// Pilotage des scénarios de playtest depuis la console (forcer une grille, etc.).
+// Dev uniquement : jamais présent dans le build borne.
+if (import.meta.env.DEV) {
+  (window as unknown as { __engine: () => GameEngine }).__engine = () => engine;
+}
+
 // ------------------------------------------------------------- squelette DOM
 
 const app = document.getElementById('app')!;

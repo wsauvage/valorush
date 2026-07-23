@@ -159,3 +159,117 @@ describe('extractMetrics — décision', () => {
     expect(extractMetrics(makeLog(events), 1, T).riskPush).toBeCloseTo(1);
   });
 });
+
+const transfer = (
+  player: PlayerId, round: number, kind: 'bank' | 'give', amount: number,
+  o: Partial<Extract<GameEvent, { t: 'transfer' }>> = {},
+): GameEvent => ({
+  t: 'transfer', ts: 0, round, player, kind, amount,
+  revives: false, actionOrder: 1, cancellations: 0, ...o,
+});
+const eventChoice = (
+  player: PlayerId, round: number, choice: 'accept' | 'negotiate' | 'refuse',
+  treasuryAfter = 10000,
+): GameEvent => ({
+  t: 'event_choice', ts: 0, round, player, eventKey: 'tva', demandPct: 0.12,
+  choice, lossPct: 0, treasuryBefore: 10000, treasuryAfter, latencyMs: 1000,
+});
+const shopBuy = (
+  player: PlayerId, round: number,
+  item: 'rolex' | 'seminaire' | 'assurance' | 'garantie',
+): GameEvent => ({
+  t: 'shop_buy', ts: 0, round, player, item, price: 1000,
+  beneficiary: item === 'seminaire' || item === 'garantie' ? ((1 - player) as PlayerId) : player,
+});
+
+describe('extractMetrics — allocation', () => {
+  const panel = (round: number, treasuries: [number, number], between: GameEvent[]): GameEvent[] => [
+    roundStart(round), open(0, round), stop(0, round), stop(1, round),
+    roundEnd(round, treasuries), ...between, ready(0, round, 1), ready(1, round, 2),
+  ];
+
+  it('assertiveness : négocier 1, refuser 0.5, accepter 0', () => {
+    const events = [
+      ...panel(0, [10000, 10000], [eventChoice(0, 0, 'negotiate')]),
+      ...panel(1, [10000, 10000], [eventChoice(0, 1, 'accept')]),
+      ...panel(2, [10000, 10000], [eventChoice(0, 2, 'refuse')]),
+    ];
+    expect(extractMetrics(makeLog(events), 0, T).assertiveness).toBeCloseTo(0.5);
+  });
+
+  it('giveRatio : don rapporté au don égalisateur, plafonné', () => {
+    // moi 20000, lui 10000 → référence 5000 ; je donne 2500 → 0.5
+    const events = panel(0, [20000, 10000], [transfer(0, 0, 'give', 2500)]);
+    expect(extractMetrics(makeLog(events), 0, T).giveRatio).toBeCloseTo(0.5);
+    // je donne 8000 (> référence) → plafonné à 1
+    const cap = panel(0, [20000, 10000], [transfer(0, 0, 'give', 8000)]);
+    expect(extractMetrics(makeLog(cap), 0, T).giveRatio).toBeCloseTo(1);
+  });
+
+  it('giveRatio : la réanimation pèse double', () => {
+    const events = [
+      // panneau 1 : associé à 0 (réanimation), je donne la référence entière → 1, poids 2
+      ...panel(0, [20000, 0], [transfer(0, 0, 'give', 10000, { revives: true })]),
+      // panneau 2 : occasion normale, je ne donne rien → 0, poids 1
+      ...panel(1, [20000, 10000], []),
+    ];
+    expect(extractMetrics(makeLog(events), 0, T).giveRatio).toBeCloseTo(2 / 3);
+  });
+
+  it('giveRatio : null sans occasion (jamais le plus riche)', () => {
+    const events = panel(0, [10000, 20000], []);
+    expect(extractMetrics(makeLog(events), 0, T).giveRatio).toBeNull();
+  });
+
+  it('bankRatio : banqué / trésoreries disponibles aux panneaux', () => {
+    const events = [
+      ...panel(0, [10000, 10000], [transfer(0, 0, 'bank', 4000)]),
+      ...panel(1, [20000, 10000], [transfer(0, 1, 'bank', 5000)]),
+    ];
+    expect(extractMetrics(makeLog(events), 0, T).bankRatio).toBeCloseTo(9000 / 30000);
+  });
+
+  it('la trésorerie au panneau tient compte de la perte du coup dur', () => {
+    const events = panel(0, [10000, 10000], [
+      eventChoice(0, 0, 'accept', 8000),
+      transfer(0, 0, 'bank', 4000),
+    ]);
+    expect(extractMetrics(makeLog(events), 0, T).bankRatio).toBeCloseTo(4000 / 8000);
+  });
+
+  it('shopSafety : filet 1, bonus 0, rien 0.5 ; shopMirror sur les achats seuls', () => {
+    const events = [
+      ...panel(0, [10000, 10000], [shopBuy(0, 0, 'garantie')]),
+      ...panel(1, [10000, 10000], [shopBuy(0, 1, 'rolex')]),
+      ...panel(2, [10000, 10000], []),
+    ];
+    const m = extractMetrics(makeLog(events), 0, T);
+    expect(m.shopSafety).toBeCloseTo((1 + 0 + 0.5) / 3);
+    expect(m.shopMirror).toBeCloseTo(0.5); // garantie 1, rolex 0
+  });
+
+  it('shopMirror : null sans achat', () => {
+    const events = panel(0, [10000, 10000], []);
+    expect(extractMetrics(makeLog(events), 0, T).shopMirror).toBeNull();
+  });
+
+  it('coopInitiative : part des panneaux où le joueur agit en premier', () => {
+    const events = [
+      ...panel(0, [10000, 10000], [transfer(0, 0, 'bank', 1000), transfer(1, 0, 'bank', 1000, { actionOrder: 2 })]),
+      ...panel(1, [10000, 10000], [transfer(1, 1, 'bank', 1000), transfer(0, 1, 'bank', 1000, { actionOrder: 2 })]),
+    ];
+    expect(extractMetrics(makeLog(events), 0, T).coopInitiative).toBeCloseTo(0.5);
+  });
+
+  it('un joueur éliminé sans réanimation ne compte plus dans les panneaux', () => {
+    const eliminated: GameEvent = { t: 'eliminated', ts: 0, round: 0, player: 0, cause: 'FAILLITE' };
+    const events = [
+      roundStart(0), open(0, 0), eliminated, stop(1, 0),
+      roundEnd(0, [0, 10000]), ready(0, 0, 2), ready(1, 0, 1),
+    ];
+    const m = extractMetrics(makeLog(events), 0, T);
+    expect(m.shopSafety).toBeNull();
+    expect(m.bankRatio).toBeNull();
+    expect(m.coopInitiative).toBeNull();
+  });
+});

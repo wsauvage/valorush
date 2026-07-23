@@ -80,8 +80,142 @@ export function extractMetrics(log: GameLog, player: PlayerId, tuning: ProfileTu
         )
       : null;
 
-  // Métriques d'allocation : implémentées en Task 3.
-  void tuning;
+  // --- reconstruction des panneaux d'allocation ----------------------------
+  interface Panel {
+    round: number;
+    alive: [boolean, boolean];
+    treasuries: [number, number];
+    given: number;          // dons du joueur étudié
+    gaveRevive: boolean;
+    firstMover: PlayerId | null;
+    shopItem: Extract<GameEvent, { t: 'shop_buy' }>['item'] | null;
+  }
+  const panels: Panel[] = [];
+  const alive: [boolean, boolean] = [true, true];
+  let current: Panel | null = null;
+  let currentValid = false;
+
+  const closeCurrent = (): void => {
+    if (current && currentValid) panels.push(current);
+    current = null;
+    currentValid = false;
+  };
+
+  for (const e of log.events) {
+    switch (e.t) {
+      case 'eliminated':
+        alive[e.player] = false;
+        break;
+      case 'shop_save':
+        alive[e.player] = true;
+        break;
+      case 'bank_rescue':
+        alive[0] = true;
+        alive[1] = true;
+        break;
+      case 'round_end':
+        closeCurrent();
+        current = {
+          round: e.round,
+          alive: [alive[0], alive[1]],
+          treasuries: [e.treasuries[0], e.treasuries[1]],
+          given: 0,
+          gaveRevive: false,
+          firstMover: null,
+          shopItem: null,
+        };
+        break;
+      case 'event_choice':
+        if (current && e.round === current.round) current.treasuries[e.player] = e.treasuryAfter;
+        break;
+      case 'transfer':
+        if (current && e.round === current.round) {
+          currentValid = true;
+          if (current.firstMover === null) current.firstMover = e.player;
+          if (e.player === player && e.kind === 'give') {
+            current.given += e.amount;
+            if (e.revives) current.gaveRevive = true;
+          }
+          if (e.revives) alive[(1 - e.player) as PlayerId] = true;
+        }
+        break;
+      case 'shop_buy':
+        if (current && e.round === current.round) {
+          currentValid = true;
+          if (current.firstMover === null) current.firstMover = e.player;
+          if (e.player === player) current.shopItem = e.item;
+        }
+        break;
+      case 'ready':
+        if (current && e.round === current.round) {
+          currentValid = true;
+          if (current.firstMover === null) current.firstMover = e.player;
+        }
+        break;
+      default:
+        break;
+    }
+  }
+  closeCurrent();
+
+  const partner = (1 - player) as PlayerId;
+  const alivePanels = panels.filter((p) => p.alive[player]);
+  const bothAlive = panels.filter((p) => p.alive[0] && p.alive[1]);
+
+  // --- E : assertivité et initiative ---------------------------------------
+  const choices = log.events.filter(
+    (e): e is Extract<GameEvent, { t: 'event_choice' }> => e.t === 'event_choice' && e.player === player,
+  );
+  const CHOICE_SCORE = { negotiate: 1, refuse: 0.5, accept: 0 } as const;
+  const assertiveness = choices.length
+    ? choices.reduce((a, e) => a + CHOICE_SCORE[e.choice], 0) / choices.length
+    : null;
+
+  const coopInitiative = bothAlive.length
+    ? bothAlive.filter((p) => p.firstMover === player).length / bothAlive.length
+    : null;
+
+  // --- C : épargne et boutique ---------------------------------------------
+  const bankTotal = log.events
+    .filter(
+      (e): e is Extract<GameEvent, { t: 'transfer' }> =>
+        e.t === 'transfer' && e.player === player && e.kind === 'bank',
+    )
+    .reduce((a, e) => a + e.amount, 0);
+  const availTotal = alivePanels.reduce((a, p) => a + Math.max(0, p.treasuries[player]), 0);
+  const bankRatio = availTotal > 0 ? bankTotal / availTotal : null;
+
+  const shopSafety = alivePanels.length
+    ? alivePanels.reduce((a, p) => {
+        if (p.shopItem === null) return a + 0.5;
+        return a + (p.shopItem === 'assurance' || p.shopItem === 'garantie' ? 1 : 0);
+      }, 0) / alivePanels.length
+    : null;
+
+  const purchases = alivePanels.filter((p) => p.shopItem !== null);
+  const shopMirror = purchases.length
+    ? purchases.reduce(
+        (a, p) => a + (p.shopItem === 'seminaire' || p.shopItem === 'garantie' ? 1 : 0),
+        0,
+      ) / purchases.length
+    : null;
+
+  // --- A : don égalisateur --------------------------------------------------
+  let giveWeighted = 0;
+  let giveWeightSum = 0;
+  for (const p of alivePanels) {
+    const myT = p.treasuries[player];
+    const partnerT = p.alive[partner] ? p.treasuries[partner] : 0;
+    const gap = myT - partnerT;
+    if (myT <= 0 || gap <= tuning.giveSignificantPct * myT) continue;
+    const reference = gap / 2;
+    const ratio = Math.min(1, p.given / reference);
+    const weight = p.gaveRevive || partnerT === 0 ? tuning.reviveWeight : 1;
+    giveWeighted += ratio * weight;
+    giveWeightSum += weight;
+  }
+  const giveRatio = giveWeightSum > 0 ? giveWeighted / giveWeightSum : null;
+
   return {
     noveltyRatio,
     riskPush,
@@ -90,11 +224,11 @@ export function extractMetrics(log: GameLog, player: PlayerId, tuning: ProfileTu
     betConsistency,
     lossReaction,
     pressureDelta,
-    bankRatio: null,
-    giveRatio: null,
-    shopSafety: null,
-    shopMirror: null,
-    assertiveness: null,
-    coopInitiative: null,
+    bankRatio,
+    giveRatio,
+    shopSafety,
+    shopMirror,
+    assertiveness,
+    coopInitiative,
   };
 }

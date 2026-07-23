@@ -177,6 +177,14 @@ export const COPY = {
     fromMelt: (amount: string) => t(raw.shopSave.fromMelt, { amount }),
   },
 
+  rescue: {
+    tag: raw.rescue.tag as string,
+    title: raw.rescue.title as string,
+    lead: (amount: string) => t(raw.rescue.lead, { amount }),
+    warning: raw.rescue.warning as string,
+    continue: raw.rescue.continue as string,
+  },
+
   /** §9 : événements d'assertivité. Boutons volontairement au MÊME poids visuel
    *  (ne pas biaiser la mesure). La demande est toujours illégitime. */
   event: {

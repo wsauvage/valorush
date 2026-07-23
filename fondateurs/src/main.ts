@@ -127,6 +127,10 @@ function renderEventVerdict(out: EventOutcomeNote): string {
 let eventHold: [boolean, boolean] = [false, false];
 const eventHoldActive = (id: PlayerId): boolean =>
   eventHold[id] && lastEventOutcome[id] !== null;
+/** v4 : double faillite sauvée par la banque — l'écran reste affiché en ROUND_END
+ *  jusqu'au tap CONTINUER de chaque joueur (même pattern que le hold des coups durs). */
+let rescueHold: [boolean, boolean] = [false, false];
+let lastRescueAmount = 0;
 /** Filet §10 déclenché : message de sauvetage affiché en gros pendant quelques secondes. */
 let savedNote: [{ text: string; until: number } | null, { text: string; until: number } | null] = [null, null];
 /** Résultats d'ouverture par joueur/cellule pour re-rendre les cellules déjà ouvertes. */
@@ -172,7 +176,7 @@ const spineBest = document.getElementById('spine-best')!;
 function signature(): string {
   const s = engine.state;
   const ps = s.players
-    .map((p) => `${p.status}:${p.ready}:${p.eventAnswered}:${eventHoldActive(p.id)}`)
+    .map((p) => `${p.status}:${p.ready}:${p.eventAnswered}:${eventHoldActive(p.id)}:${rescueHold[p.id]}`)
     .join('|');
   const entry = `${uiScreen}|${setupFocus}|${Object.values(setupValues).join('')}|${onbStep.join()}|${onbReady.join()}|${onbDemoOpened.join()}|${onboardingSeen}`;
   return `${s.phase}|${s.round}|${ps}|${entry}|${gamesPlayed}`;
@@ -197,7 +201,8 @@ function rebuild(): void {
         break;
       case 'ROUND_END':
         half.innerHTML =
-          renderHud(p) + (eventHoldActive(p.id) ? renderEventHold(p) : renderPanel(p));
+          renderHud(p) +
+          (rescueHold[p.id] ? renderRescue(p) : eventHoldActive(p.id) ? renderEventHold(p) : renderPanel(p));
         break;
       case 'GAME_OVER':
         half.innerHTML = renderHud(p) + `<div class="lobby"></div>`;
@@ -205,7 +210,7 @@ function rebuild(): void {
     }
     // Bilan d'allocation : buvard uni, sans lignes de cahier (retour playtest 22/07 :
     // les lignes se lisaient comme des séparateurs mal placés entre les cartes).
-    half.classList.toggle('bilan', s.phase === 'ROUND_END' && !eventHoldActive(p.id));
+    half.classList.toggle('bilan', s.phase === 'ROUND_END' && !eventHoldActive(p.id) && !rescueHold[p.id]);
   }
   const entryOverlay = s.phase === 'LOBBY' && (uiScreen === 'attract' || uiScreen === 'setup');
   overlay.hidden = !(entryOverlay || s.phase === 'COUNTDOWN' || s.phase === 'GAME_OVER');
@@ -501,6 +506,19 @@ function renderVeil(p: PlayerState): string {
       </div>`;
   }
   return '';
+}
+
+/** v4 : double faillite sauvée par la banque commune. L'écran enseigne la règle :
+ *  la banque est le filet des associés ; vide, la prochaine faillite est fatale. */
+function renderRescue(p: PlayerState): string {
+  return `
+    <div class="panel event-card rescue-card">
+      <div class="ev-tag">${COPY.rescue.tag}</div>
+      <h2>${COPY.rescue.title}</h2>
+      <p class="summary">${COPY.rescue.lead(`<b class="rescue-amount">${euros(lastRescueAmount)}</b>`)}</p>
+      <p class="rescue-warning">${COPY.rescue.warning}</p>
+      <button class="ready-btn" data-action="rescue-continue" data-p="${p.id}">${COPY.rescue.continue}</button>
+    </div>`;
 }
 
 /** §9 : l'issue reste affichée quelques secondes en ROUND_END (l'engine a déjà
@@ -852,6 +870,7 @@ function consumeEvents(): void {
         lastYieldGain = 0;
         lastEventOutcome = [null, null];
         eventHold = [false, false];
+        rescueHold = [false, false];
         savedNote = [null, null];
         break;
       case 'event_choice': {
@@ -889,6 +908,12 @@ function consumeEvents(): void {
         flashTreasury(live(`treasury-${e.player}`), true);
         const label = e.cause === 'FAILLITE' ? COPY.shopSave.fromFaillite : COPY.shopSave.fromMelt;
         savedNote[e.player] = { text: label(euros(e.amount)), until: performance.now() + 5000 };
+        break;
+      }
+      case 'bank_rescue': {
+        sfx.revive();
+        lastRescueAmount = e.amountEach;
+        rescueHold = [true, true];
         break;
       }
       case 'open': {
@@ -1017,6 +1042,10 @@ app.addEventListener('pointerdown', (ev) => {
     case 'ev-continue':
       sfx.tap();
       eventHold[p] = false;
+      break;
+    case 'rescue-continue':
+      sfx.tap();
+      rescueHold[p] = false;
       break;
     case 'onb-skip':
     case 'onb-ready':

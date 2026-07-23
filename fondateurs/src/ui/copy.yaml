@@ -227,6 +227,16 @@ event:
   waitingMate: "✓ Réglé. On attend ton associé…"
   deadWait: "Ton associé gère un coup dur. L’allocation arrive."
 
+# v4 : sauvetage par la banque commune (spec 23/07). Cet écran porte SEUL la
+# pédagogie de la règle (le tutoriel n’en parle pas) : la banque est le filet
+# des associés ; une fois vide, la prochaine faillite générale est fatale.
+rescue:
+  tag: "FAILLITE GÉNÉRALE"
+  title: "LA BANQUE VOUS SAUVE"
+  lead: "Les deux associés sont ruinés… mais votre COMPTE ÉPARGNE n’est pas vide. Il est partagé en deux : chacun repart avec {amount}."
+  warning: "Le compte épargne est maintenant À ZÉRO. Prochaine faillite générale sans épargne : la boîte coule pour de bon."
+  continue: "CONTINUER"
+
 spine:
   bank: "COMPTE ÉPARGNE"
   valo: "VALORISATION"

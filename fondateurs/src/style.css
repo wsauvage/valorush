@@ -2025,3 +2025,18 @@ button {
     opacity: 0.9;
   }
 }
+
+/* v4 : écran de sauvetage par la banque commune (double faillite). */
+.rescue-card h2,
+.rescue-card .summary {
+  text-align: center;
+}
+.rescue-card .rescue-amount {
+  white-space: nowrap;
+}
+.rescue-card .rescue-warning {
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--stamp-red);
+}

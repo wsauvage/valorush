@@ -91,6 +91,22 @@ La validation **visuelle** de l'E2E a aussi attrapé un écran illisible que le
 test DOM validait (titre encre sombre sur voile sombre, carte duo
 transparente) — la règle « relire les captures » reste vitale.
 
+## Refonte design du reveal (retour playtest William, commit 79b60b8)
+
+Après test sur le build dev, William a demandé une vraie page (pas une
+modale) et un effet de fin de session. Refonte livrée et validée :
+
+- **Pleine page papier** via `.overlay.entry` (même traitement que
+  l'attract) — règle retenue : jamais de modale sur voile sombre pour les
+  écrans climax.
+- Deux **fiches-dossiers** avec onglet à la couleur du joueur (le prénom vit
+  dans l'onglet — la clé copy `playerIs` a été remplacée par `kicker` +
+  `youAre`), tagline manuscrite (Caveat), **nuance du second trait en
+  annotation verte crayon**, bandeau duo kraft scellé de l'emblème.
+- **Entrée orchestrée** CSS-only : accroche → titre tamponné → cartes
+  distribuées (rotations papier) → bandeau glissé → CTA (keyframes `rv-*`
+  dans style.css).
+
 ## Reste à faire (inchangé + nouveau)
 
 - **Mise en service VPS** (checklist serveur.md) puis rebuild APK — au

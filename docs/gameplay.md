@@ -1,7 +1,7 @@
 # Gameplay — règles implémentées & calibration
 
 Référence : cahier des charges §4-§6 **+ `../AVENANT_v3.md`** (intégralement
-implémenté). Ce document décrit ce que le jeu fait réellement (branche `v3`).
+implémenté). Ce document décrit ce que le jeu fait réellement (branche `v4`).
 
 Vocabulaire à l'écran (décision 22/07) : le compteur individuel s'appelle
 **Compte courant**, la banque commune **Compte épargne**, l'action **Épargner**.
@@ -53,8 +53,16 @@ Vocabulaire à l'écran (décision 22/07) : le compteur individuel s'appelle
 7. **Report** : trésorerie N+1 = fin de N − banqué − donné − boutique + reçu ;
    banque commune ×1,10 à chaque passage (intérêts répartis au pro-rata des
    contributions). Jamais de reset à 10 000 entre trimestres.
-8. **Fin de partie** : après T4 ou sur double élimination. Rejeu jusqu'à
-   3 parties/session, meilleure valorisation retenue.
+8. **Sauvetage par la banque** (v4) : si les deux fondateurs sont éliminés
+   mais que le **compte épargne n'est pas vide** (et qu'on n'est pas en T4),
+   l'épargne est **partagée 50/50** sur les comptes courants (contributions
+   remises à zéro — pas de double comptage au score), les deux sont réanimés
+   et la partie continue. Écran dédié « LA BANQUE VOUS SAUVE » (coffre ouvert
+   `safe-open`, montant héros, avertissement d'une ligne) qui porte seul la
+   pédagogie de la règle ; le coup dur §9 est sauté, le panneau reste normal.
+9. **Fin de partie** : après T4, ou sur double élimination **épargne vide**
+   (en T4, pas de sauvetage : l'épargne reste au coffre, scores au pro-rata).
+   Rejeu jusqu'à 3 parties/session, meilleure valorisation retenue.
 
 ## Les deux scores (affichés en permanence)
 
@@ -82,6 +90,8 @@ Chaque événement du `GameLog` porte un timestamp ms. En particulier :
   `shop_save` : filet déclenché. ⚠️ Rolex/Séminaire faussent le risk_push du
   trimestre suivant → corriger dans le mapping (§10 avenant).
 - `bank_yield` : intérêts du coffre (taux, avant/après).
+- `bank_rescue` (v4) : sauvetage par la banque — épargne avant partage,
+  montant reçu par chacun.
 - `eliminated` : cause (FAILLITE/FONTE) ; `ready` : ordre des deux joueurs.
 
 Les métriques dérivées §9.2 (risk_push, loss_reaction, bank_ratio, give_ratio,

@@ -47,9 +47,13 @@ npm run build      # type-check + build de production dans dist/
 - ✅ **Simplifications UX** : boutique réduite aux 2 cartes de gains
   (Assurance/Garantie retirées de l'UI, engine intact), issue des événements
   §9 affichée sur l'écran de l'événement lui-même.
-- ✅ **DA « Bureau du fondateur »** : 33 sprites générés sur mesure (voir
+- ✅ **DA « Bureau du fondateur »** : 34 sprites générés sur mesure (voir
   [assets.md](assets.md)).
-- ✅ Git : `main` = V1 figée, `v2` = avenant v3, `v3` = branche courante.
-  Dernier récap : [sessions/2026-07-22-valorush-parcours-entree.md](sessions/2026-07-22-valorush-parcours-entree.md).
+- ✅ **Sauvetage par la banque** (v4) : double faillite + épargne non vide →
+  partage 50/50, la partie continue ; écran dédié coffre ouvert + montant
+  héros (voir [gameplay.md](gameplay.md) points 8-9).
+- ✅ Git : `main` = V1 figée, `v2` = avenant v3, `v3` = identité + parcours,
+  `v4` = branche courante.
+  Dernier récap : [sessions/2026-07-23-v4-sauvetage-banque.md](sessions/2026-07-23-v4-sauvetage-banque.md).
 - 🔜 Profil OCEAN, reveal, classements, persistance, RGPD — voir
   [roadmap.md](roadmap.md).

@@ -63,10 +63,19 @@ npm run build      # type-check + build de production dans dist/
 - ✅ **Sauvetage par la banque** (v4) : double faillite + épargne non vide →
   partage 50/50, la partie continue ; écran dédié coffre ouvert + montant
   héros (voir [gameplay.md](gameplay.md) points 8-9).
+- ✅ **Profil OCEAN + reveal (`ocean-1`)** : GameLog → 13 métriques → 5 scores
+  OCEAN (échelles ancrées, tout dans `game/src/profile/tuning.ts`) → 10
+  profils d'entrepreneur + 5 verdicts duo, écran de reveal en fin de session
+  (10 illustrations dédiées), calibration rejouable `npm run sim:profiles`.
+  Le serveur profilera en ocean-1 au prochain déploiement, sans changement
+  d'API. Détail : [architecture.md](architecture.md), récap :
+  [sessions/2026-07-23-profil-ocean.md](sessions/2026-07-23-profil-ocean.md).
 - ✅ Git : `main` = V1 figée, `v2` = avenant v3, `v3` = identité + parcours,
-  `v4` = branche courante (jeu + backend/synchro).
-  Dernier récap : [sessions/2026-07-23-backend-sync.md](sessions/2026-07-23-backend-sync.md).
-- 🔜 **Trois specs restantes** : algo de profil complet (OCEAN, §9/§10 — le
-  serveur et la borne tournent aujourd'hui sur un profil stub), vitrine
-  (page publique servie par nginx, actuellement un placeholder), capture email
-  (opt-in + RGPD, §14) — voir [roadmap.md](roadmap.md).
+  `v4` = branche courante (jeu + backend/synchro + profil ocean-1).
+  Dernier récap : [sessions/2026-07-23-profil-ocean.md](sessions/2026-07-23-profil-ocean.md).
+- 🔜 **Deux specs restantes** : vitrine (page publique servie par nginx,
+  actuellement un placeholder) et capture email (opt-in + RGPD, §14) — voir
+  [roadmap.md](roadmap.md). Point ouvert pour le playtest : l'UI boutique
+  étant réduite aux 2 cartes de gains, la métrique « filet vs bonus » du
+  profil ne verra jamais d'achat de filet chez les humains (plafond 0.5) —
+  réintroduire les cartes filet ou neutraliser l'ancre, à trancher.

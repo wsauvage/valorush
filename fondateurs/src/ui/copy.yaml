@@ -233,8 +233,8 @@ event:
 rescue:
   tag: "FAILLITE GÉNÉRALE"
   title: "LA BANQUE VOUS SAUVE"
-  lead: "Les deux associés sont ruinés… mais votre COMPTE ÉPARGNE n’est pas vide. Il est partagé en deux : chacun repart avec {amount}."
-  warning: "Le compte épargne est maintenant À ZÉRO. Prochaine faillite générale sans épargne : la boîte coule pour de bon."
+  share: "ta moitié de l’épargne"
+  warning: "Épargne à 0 € — prochaine faillite générale : la boîte coule."
   continue: "CONTINUER"
 
 spine:

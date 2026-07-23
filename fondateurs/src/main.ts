@@ -520,8 +520,12 @@ function renderRescue(p: PlayerState): string {
   return `
     <div class="panel event-card rescue-card">
       <div class="ev-tag">${COPY.rescue.tag}</div>
+      <img class="ev-img" src="${ART('safe-open')}" alt="" draggable="false">
       <h2>${COPY.rescue.title}</h2>
-      <p class="summary">${COPY.rescue.lead(`<b class="rescue-amount">${euros(lastRescueAmount)}</b>`)}</p>
+      <div class="ev-verdict none">
+        <small>${COPY.rescue.share}</small>
+        <b class="ev-amount">+${euros(lastRescueAmount)}</b>
+      </div>
       <p class="rescue-warning">${COPY.rescue.warning}</p>
       <button class="ready-btn" data-action="rescue-continue" data-p="${p.id}">${COPY.rescue.continue}</button>
     </div>`;

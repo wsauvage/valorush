@@ -180,7 +180,7 @@ export const COPY = {
   rescue: {
     tag: raw.rescue.tag as string,
     title: raw.rescue.title as string,
-    lead: (amount: string) => t(raw.rescue.lead, { amount }),
+    share: raw.rescue.share as string,
     warning: raw.rescue.warning as string,
     continue: raw.rescue.continue as string,
   },

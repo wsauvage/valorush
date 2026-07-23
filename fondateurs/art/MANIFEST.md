@@ -72,6 +72,12 @@ d'abord, puis chaque groupe chaîné sur son meilleur sprite).
 Jobs de génération v3 rejouables : `art/jobs-v3.json` (planche de contrôle :
 `art/contact-sheet-v3.png`).
 
+## Groupe 7 — Sauvetage par la banque (v4)
+
+| # | Fichier | Description | Notes |
+|---|---|---|---|
+| 34 | `safe-open.png` | Le coffre #11, porte ronde grande ouverte, pièces d'or qui se déversent | Écran de sauvetage (double faillite) — édition de `safe.png`, jobs : `art/jobs-v4.json` |
+
 ## Hors périmètre (volontairement)
 
 - Aucun personnage animé → pas de cycles de frames (gros poste de coût évité).

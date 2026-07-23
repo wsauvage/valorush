@@ -2026,16 +2026,15 @@ button {
   }
 }
 
-/* v4 : écran de sauvetage par la banque commune (double faillite). */
-.rescue-card h2,
-.rescue-card .summary {
+/* v4 : écran de sauvetage par la banque commune (double faillite).
+ * Peu de texte : l'histoire est portée par le coffre ouvert + le montant héros. */
+.rescue-card h2 {
   text-align: center;
 }
-.rescue-card .rescue-amount {
-  white-space: nowrap;
-}
 .rescue-card .rescue-warning {
-  font-size: 1.05rem;
+  max-width: 36ch;
+  margin: 0 auto;
+  font-size: 1rem;
   font-weight: 700;
   text-align: center;
   color: var(--stamp-red);

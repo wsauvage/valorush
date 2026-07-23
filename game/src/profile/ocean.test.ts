@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PROFILE_TUNING, type MetricKey } from './tuning';
 import type { RawMetrics } from './metrics';
-import { computeOcean, normalizeMetrics } from './ocean';
+import { assignProfile, computeOcean, normalizeMetrics, type OceanScores } from './ocean';
 
 const T = DEFAULT_PROFILE_TUNING;
 
@@ -57,5 +57,46 @@ describe('computeOcean', () => {
     expect(scores.N.lowConfidence).toBe(true);
     const withCore = computeOcean(raw({ lossReaction: 0.8, pressureDelta: 2 }), T);
     expect(withCore.scores.N.lowConfidence).toBe(false);
+  });
+});
+
+function scores(o: Partial<Record<'O' | 'C' | 'E' | 'A' | 'N', Partial<OceanScores['O']>>>): OceanScores {
+  const base = { score: 0.5, present: 3, lowConfidence: false };
+  return {
+    O: { ...base, ...o.O }, C: { ...base, ...o.C }, E: { ...base, ...o.E },
+    A: { ...base, ...o.A }, N: { ...base, ...o.N },
+  };
+}
+
+describe('assignProfile', () => {
+  it('axe le plus extrême, pôle par rapport à 0.5', () => {
+    const a = assignProfile(scores({ O: { score: 0.9 }, C: { score: 0.3 } }), T);
+    expect(a.primary).toBe('O+');   // |0.4| > |0.2|
+    expect(a.secondary).toBe('C-');
+  });
+  it('un axe faible confiance ne peut pas titrer mais peut nuancer', () => {
+    const a = assignProfile(
+      scores({ N: { score: 0.95, lowConfidence: true }, A: { score: 0.7 } }),
+      T,
+    );
+    expect(a.primary).toBe('A+');
+    expect(a.secondary).toBe('N+');
+  });
+  it('joueur plat : départage par ordre de fiabilité C > A > E > O > N', () => {
+    const a = assignProfile(scores({}), T);
+    expect(a.primary).toBe('C+');   // tout à 0.5 → extrémités nulles → tieBreakOrder
+    expect(a.secondary).toBe('A+');
+  });
+  it('tous les axes en faible confiance : ils redeviennent éligibles', () => {
+    const low = { lowConfidence: true };
+    const a = assignProfile(
+      scores({ O: { score: 0.8, ...low }, C: low, E: low, A: low, N: low }),
+      T,
+    );
+    expect(a.primary).toBe('O+');
+  });
+  it('déterministe : deux appels identiques, même résultat', () => {
+    const s = scores({ E: { score: 0.2 }, A: { score: 0.8 } });
+    expect(assignProfile(s, T)).toEqual(assignProfile(s, T));
   });
 });

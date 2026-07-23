@@ -29,6 +29,13 @@ export interface AxisScore {
 
 export type OceanScores = Record<AxisKey, AxisScore>;
 
+export type PoleKey = `${AxisKey}${'+' | '-'}`;
+
+export interface Assignment {
+  primary: PoleKey;
+  secondary: PoleKey;
+}
+
 export function computeOcean(
   raw: RawMetrics,
   tuning: ProfileTuning,
@@ -48,4 +55,30 @@ export function computeOcean(
     scores[axis] = { score, present: present.length, lowConfidence };
   }
   return { scores, normalized };
+}
+
+function pole(axis: AxisKey, s: AxisScore): PoleKey {
+  return `${axis}${s.score >= 0.5 ? '+' : '-'}` as PoleKey;
+}
+
+/** Trie par extrémité décroissante, départage par tieBreakOrder. Déterministe. */
+function ranked(scores: OceanScores, tuning: ProfileTuning): AxisKey[] {
+  return [...AXIS_KEYS].sort((a, b) => {
+    const ea = Math.abs(scores[a].score - 0.5);
+    const eb = Math.abs(scores[b].score - 0.5);
+    if (ea !== eb) return eb - ea;
+    return tuning.tieBreakOrder.indexOf(a) - tuning.tieBreakOrder.indexOf(b);
+  });
+}
+
+export function assignProfile(scores: OceanScores, tuning: ProfileTuning): Assignment {
+  const order = ranked(scores, tuning);
+  const reliable = order.filter((a) => !scores[a].lowConfidence);
+  const eligible = reliable.length > 0 ? reliable : order;
+  const primaryAxis = eligible[0];
+  const secondaryAxis = order.filter((a) => a !== primaryAxis)[0];
+  return {
+    primary: pole(primaryAxis, scores[primaryAxis]),
+    secondary: pole(secondaryAxis, scores[secondaryAxis]),
+  };
 }

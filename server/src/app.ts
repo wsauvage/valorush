@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import cors from '@fastify/cors';
 import Database from 'better-sqlite3';
 import { z } from 'zod';
 import { getGameById, getGameByToken, individualLeaderboard, teamLeaderboard, upsertGame } from './db';
@@ -16,6 +17,18 @@ export interface AppOptions {
 export function buildApp(opts: AppOptions): FastifyInstance {
   const now = opts.now ?? (() => Date.now());
   const app = Fastify({ logger: true, bodyLimit: 2 * 1024 * 1024 });
+
+  // CORS : l'API est appelée depuis la WebView Capacitor (origine
+  // https://localhost sur Android) et depuis le dev/vitrine (localhost:5174,
+  // autre port/domaine que l'API). Origine reflétée (origin: true) plutôt que
+  // liste blanche : l'API est publique en lecture (leaderboard, /api/games/:token)
+  // et l'écriture (POST /api/games) est déjà protégée par x-api-key, donc
+  // aucune info sensible n'est exposée en autorisant toute origine à lire/poster.
+  app.register(cors, {
+    origin: true,
+    methods: ['GET', 'POST'],
+    allowedHeaders: ['content-type', 'x-api-key'],
+  });
 
   app.post('/api/games', async (req, reply) => {
     if (req.headers['x-api-key'] !== opts.apiKey) return reply.code(401).send({ error: 'unauthorized' });

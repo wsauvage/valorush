@@ -89,6 +89,34 @@ describe('POST /api/games', () => {
     expect(second.json()).toEqual({ error: 'token_conflict' });
   });
 
+  it('CORS : préflight OPTIONS répond en 2xx avec access-control-allow-origin (WebView Capacitor)', async () => {
+    const { app } = makeApp();
+    const res = await app.inject({
+      method: 'OPTIONS',
+      url: '/api/games',
+      headers: {
+        origin: 'https://localhost',
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-type,x-api-key',
+      },
+    });
+    expect(res.statusCode).toBeGreaterThanOrEqual(200);
+    expect(res.statusCode).toBeLessThan(300);
+    expect(res.headers['access-control-allow-origin']).toBeTruthy();
+  });
+
+  it('CORS : un POST cross-origin valide porte access-control-allow-origin dans la réponse', async () => {
+    const { app } = makeApp();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/games',
+      headers: { 'x-api-key': API_KEY, origin: 'https://localhost' },
+      payload: payload(),
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.headers['access-control-allow-origin']).toBeTruthy();
+  });
+
   it('400 (pas 500) quand le log passe le schéma mais échoue à la dérivation', async () => {
     const { app } = makeApp();
     const malformedLog = {

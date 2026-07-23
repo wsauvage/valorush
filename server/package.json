@@ -10,6 +10,7 @@
     "build": "esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/server.js --external:better-sqlite3 --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\""
   },
   "dependencies": {
+    "@fastify/cors": "^11.3.0",
     "@valorush/game": "*",
     "better-sqlite3": "^12.4.1",
     "fastify": "^5.6.2",

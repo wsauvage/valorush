@@ -254,7 +254,6 @@ gameOver:
   best: "Record de la session : {amount} (partie {game})"
   replay: "REJOUER : VISER PLUS HAUT ({played}/{max})"
   download: "LOG JSON"
-  newSession: "NOUVELLE SESSION"
   reveal: "DÉCOUVRIR VOS PROFILS"
   note: "Ton profil « Quel entrepreneur es-tu ? » arrive à la fin de la session."
 

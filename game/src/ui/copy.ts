@@ -228,7 +228,6 @@ export const COPY = {
     best: (amount: string, game: number) => t(raw.gameOver.best, { amount, game }),
     replay: (played: number, max: number) => t(raw.gameOver.replay, { played, max }),
     download: raw.gameOver.download as string,
-    newSession: raw.gameOver.newSession as string,
     reveal: raw.gameOver.reveal as string,
     note: raw.gameOver.note as string,
   },

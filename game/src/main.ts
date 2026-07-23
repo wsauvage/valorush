@@ -12,11 +12,13 @@ import './style.css';
 
 import { DEFAULT_CONFIG, transferStep, type EventChoice, type ShopItem } from './engine/config';
 import { GameEngine } from './engine/engine';
-import type { PlayerId, PlayerState } from './engine/types';
+import type { GameLog, PlayerId, PlayerState } from './engine/types';
 import { sfx, unlockAudio } from './ui/audio';
 import { COPY } from './ui/copy';
 import { recordGame } from './sync/localGames';
 import { createSyncQueue } from './sync/syncQueue';
+import { computeSessionReveal, type SessionReveal } from './profile';
+import { renderReveal } from './ui/reveal';
 
 const CFG = DEFAULT_CONFIG;
 
@@ -84,6 +86,8 @@ let eventCursor = 0;
 let gamesPlayed = 0;
 let bestValuation = 0;
 let bestValuationGame = 0;
+let sessionLogs: GameLog[] = [];
+let revealData: SessionReveal | null = null;
 let lastSignature = '';
 let lastCountdown = -1;
 
@@ -99,7 +103,7 @@ const syncQueue = import.meta.env.VITE_API_URL
 syncQueue?.start();
 
 // ------------------------------------------------------------- parcours d'entrée
-type UiScreen = 'attract' | 'setup' | 'onboarding' | 'game';
+type UiScreen = 'attract' | 'setup' | 'onboarding' | 'game' | 'reveal';
 type SetupField = 'p0' | 'p1' | 'startup';
 let uiScreen: UiScreen = 'attract';
 let setupFocus: SetupField = 'p0';
@@ -249,7 +253,8 @@ function rebuild(): void {
       </div>`;
     lastCountdown = -1;
   }
-  if (s.phase === 'GAME_OVER') overlay.innerHTML = renderGameOver();
+  if (s.phase === 'GAME_OVER')
+    overlay.innerHTML = uiScreen === 'reveal' && revealData ? renderReveal(revealData) : renderGameOver();
 }
 
 function renderAttract(): string {
@@ -736,7 +741,7 @@ function renderGameOver(): string {
       <div class="go-actions">
         ${canReplay ? `<button class="primary" data-action="replay">${COPY.gameOver.replay(gamesPlayed, CFG.MAX_GAMES_PER_SESSION)}</button>` : ''}
         <button class="secondary" data-action="download">${COPY.gameOver.download}</button>
-        <button class="secondary" data-action="newsession">${COPY.gameOver.newSession}</button>
+        <button class="secondary" data-action="reveal">${COPY.gameOver.reveal}</button>
       </div>
       <div class="go-note">${COPY.gameOver.note}</div>
     </div>`;
@@ -992,7 +997,9 @@ function consumeEvents(): void {
         if (e.reason === 'completed') sfx.revive();
         else sfx.explosion();
         try {
-          recordGame(engine.toLog());
+          const log = engine.toLog();
+          sessionLogs.push(log);
+          recordGame(log);
         } catch (err) {
           console.error('persistance locale de la partie impossible', err);
         }
@@ -1125,11 +1132,22 @@ app.addEventListener('pointerdown', (ev) => {
       resetGame();
       engine.startGame(now);
       break;
-    case 'newsession':
+    case 'reveal':
+      sfx.tap();
+      try {
+        revealData = computeSessionReveal(sessionLogs, CFG);
+        uiScreen = 'reveal';
+      } catch (err) {
+        console.error('reveal impossible', err);
+      }
+      break;
+    case 'reveal-end':
       sfx.tap();
       gamesPlayed = 0;
       bestValuation = 0;
       bestValuationGame = 0;
+      sessionLogs = [];
+      revealData = null;
       uiScreen = 'attract';
       setupFocus = 'p0';
       setupValues = { p0: '', p1: '', startup: '' };

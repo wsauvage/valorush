@@ -52,8 +52,25 @@ charges (Definition of Done).
       stade. Récap : [sessions/2026-07-23-backend-sync.md](sessions/2026-07-23-backend-sync.md).
 - [ ] Leaderboards consultables depuis ATTRACT (côté UI jeu — l'API existe déjà)
 - [ ] QR de partage (généré localement) + lien Vocagram
-- [ ] Email opt-in **non bloquant** + écran consentement RGPD (§14),
-      pseudonymisation des logs tant que pas de consentement — **spec restante**
+- [x] **Photos + emails différés (24/07)** : tunnel de capture d'emails contre
+      incentive (photos + récap de partie), envoi Brevo différé (jamais
+      dépendant du Wi-Fi du stand), purge RGPD 7 jours — remplace l'ancien
+      item « spec restante ». Spec :
+      [superpowers/specs/2026-07-24-photos-emails-design.md](superpowers/specs/2026-07-24-photos-emails-design.md).
+      Brique 1/3 (borne — photomaton, sessionId, avatars) et brique 2/3
+      (serveur — tables sessions/photos/contacts, upload photo idempotent,
+      contact, classements enrichis `photoUrl`/rang perso, page de partie avec
+      photos, job Brevo tick 5 min + filet 1 h + retry, purge 7 j fichiers-
+      d'abord) livrées et testées. Détail : [serveur.md](serveur.md) (Contrat
+      API + § Brevo) ; récaps : [sessions/2026-07-24-photos-borne.md](sessions/2026-07-24-photos-borne.md).
+      **Réserve : mise en service VPS de cette brique pas encore déroulée**
+      (dossier photos, vhost `/photos/`, clé Brevo réelle) — checklist étendue
+      dans serveur.md ; jusque-là la borne reçoit des 404 transitoires sur les
+      photos (rien n'est perdu, rattrapé au premier tick après mise en
+      service).
+- [ ] Brique 3/3 (borne + web) : écrans classements et récap/emails, page
+      publique `/p/:token`, permission CAMERA Capacitor + validation caméra
+      sur la borne réelle
 - [ ] Export CSV/JSON de la journée (bouton admin caché)
 
 ## 5. Polish & durcissement (au fil de l'eau + 1 jour)

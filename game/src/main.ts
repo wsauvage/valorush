@@ -350,7 +350,7 @@ function rebuild(): void {
     lastCountdown = -1;
   }
   if (s.phase === 'GAME_OVER')
-    overlay.innerHTML = uiScreen === 'reveal' && revealData ? renderReveal(revealData) : renderGameOver();
+    overlay.innerHTML = uiScreen === 'reveal' && revealData ? renderReveal(revealData, avatarUrls) : renderGameOver();
 }
 
 function renderAttract(): string {
@@ -548,13 +548,26 @@ function renderOnboarding(id: PlayerId): string {
   return `<div class="panel onb"><div class="onb-dots">${dots}</div>${body}${skip}</div>`;
 }
 
+/** Avatar rond : la photo de session si elle existe, sinon l'initiale sur la couleur du joueur. */
+function avatarHtml(id: PlayerId): string {
+  const url = avatarUrls[id];
+  if (url) {
+    return `<span class="avatar" style="--pc: var(--p${id + 1})"><img src="${url}" alt="" draggable="false"></span>`;
+  }
+  const initial = (engine.state.players[id].name.trim()[0] ?? '?').toUpperCase();
+  return `<span class="avatar avatar-initial" style="--pc: var(--p${id + 1})">${initial}</span>`;
+}
+
 function renderHud(p: PlayerState): string {
   return `
     <div class="hud">
-      <div class="name">${p.name}</div>
-      <div class="sub">
-        <span>${COPY.hud.indiv} <b data-live="indiv-${p.id}"></b></span>
-        <span>${COPY.hud.bankContrib} <b data-live="contrib-${p.id}"></b></span>
+      ${avatarHtml(p.id)}
+      <div class="hud-body">
+        <div class="name">${p.name}</div>
+        <div class="sub">
+          <span>${COPY.hud.indiv} <b data-live="indiv-${p.id}"></b></span>
+          <span>${COPY.hud.bankContrib} <b data-live="contrib-${p.id}"></b></span>
+        </div>
       </div>
     </div>`;
 }

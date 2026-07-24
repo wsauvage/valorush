@@ -20,14 +20,18 @@ export const PROFILE_ART: Record<PoleKey, string> = {
 
 const ART = (name: string): string => `/art/${name}.png`;
 
-export function renderReveal(r: SessionReveal): string {
+export function renderReveal(
+  r: SessionReveal,
+  avatars: [string | null, string | null] = [null, null],
+): string {
   const cards = ([0, 1] as const)
     .map((i) => {
       const p = r.profiles[i];
       const c = COPY.profiles[p.profileKey];
+      const av = avatars[i];
       return `
         <article class="rv-card" style="--pc: var(--p${i + 1})">
-          <div class="rv-tab">${r.names[i]}</div>
+          <div class="rv-tab">${av ? `<img class="rv-avatar" src="${av}" alt="" draggable="false">` : ''}${r.names[i]}</div>
           <img class="rv-img" src="${ART(PROFILE_ART[p.profileKey])}" alt="" draggable="false">
           <div class="rv-kickline">${COPY.reveal.youAre}</div>
           <h2 class="rv-title">${c.title}</h2>

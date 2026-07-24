@@ -4,7 +4,7 @@ import Database from 'better-sqlite3';
 import { z } from 'zod';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { getGameById, getGameByToken, individualLeaderboard, ranksForToken, sessionPhotoKinds, teamLeaderboard, upsertGame, upsertSession, setSessionMeta, upsertSessionPhoto, upsertContacts, type PhotoKind } from './db';
+import { getGameById, getGameByToken, individualLeaderboard, ranksForToken, sessionPhotoPaths, teamLeaderboard, upsertGame, upsertSession, setSessionMeta, upsertSessionPhoto, upsertContacts, type PhotoKind } from './db';
 import { IngestError, ingestSchema, toGameRow } from './ingest';
 
 export interface AppOptions {
@@ -168,9 +168,12 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     const { token } = req.params as { token: string };
     const row = getGameByToken(opts.db, token);
     if (!row) return reply.code(404).send({ error: 'not_found' });
-    const kinds = row.sessionId ? sessionPhotoKinds(opts.db, row.sessionId) : [];
-    const photo = (k: PhotoKind): string | null =>
-      kinds.includes(k) ? `${opts.publicBaseUrl}/photos/${row.sessionId}/${k}.jpg` : null;
+    // Chemin réellement stocké (session_photos.path), jamais reconstruit par
+    // convention `photos/{sid}/{kind}.jpg` : cette convention n'est vraie que
+    // pour les photos uploadées par la route actuelle, pas en général (migration,
+    // extension différente...).
+    const paths = row.sessionId ? sessionPhotoPaths(opts.db, row.sessionId) : {};
+    const photo = (k: PhotoKind): string | null => (paths[k] ? `${opts.publicBaseUrl}/${paths[k]}` : null);
     return {
       startupName: row.startupName,
       eventKey: row.eventKey,

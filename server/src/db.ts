@@ -306,6 +306,18 @@ export function sessionPhotoKinds(db: Database.Database, sessionId: string): Pho
   );
 }
 
+/** Chemin réellement stocké par kind — jamais reconstruit par convention (le kind
+ *  ne garantit ni l'extension ni le sous-dossier réels du fichier sur disque). */
+export function sessionPhotoPaths(db: Database.Database, sessionId: string): Partial<Record<PhotoKind, string>> {
+  const rows = db.prepare('SELECT kind, path FROM session_photos WHERE session_id = ?').all(sessionId) as {
+    kind: PhotoKind;
+    path: string;
+  }[];
+  const paths: Partial<Record<PhotoKind, string>> = {};
+  for (const r of rows) paths[r.kind] = r.path;
+  return paths;
+}
+
 /** Enregistre/remplace les emails d'une session. Refuse d'écraser dès qu'un envoi est parti. */
 export function upsertContacts(
   db: Database.Database,

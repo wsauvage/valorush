@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { playBotGame } from '../../game/scripts/botGame';
 import { buildApp } from './app';
-import { openDb } from './db';
+import { openDb, upsertSessionPhoto } from './db';
 
 let app: FastifyInstance;
 
@@ -75,12 +75,14 @@ describe('routes de lecture', () => {
 describe('classements illustrés et rangs (photos, token)', () => {
   const SID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
   let localApp: FastifyInstance;
+  let localDb: ReturnType<typeof openDb>;
   let token1: string;
 
   beforeEach(async () => {
     const photosDir = mkdtempSync(join(tmpdir(), 'vr-photos-'));
+    localDb = openDb(':memory:');
     localApp = buildApp({
-      db: openDb(':memory:'),
+      db: localDb,
       apiKey: 'k',
       publicBaseUrl: 'https://valorush.vocaneo.com',
       defaultEventKey: 'delta-2026',
@@ -119,5 +121,14 @@ describe('classements illustrés et rangs (photos, token)', () => {
       p1: null,
       team: `https://valorush.vocaneo.com/photos/${SID}/team.jpg`,
     });
+  });
+
+  it('games/:token : lit le chemin stocké en base, pas une convention déduite du kind', async () => {
+    // path stocké volontairement hors convention (ex. migration, extension différente,
+    // sous-dossier différent) : la route doit servir exactement ce chemin, jamais
+    // photos/{sid}/{kind}.jpg déduit par construction de chaîne.
+    upsertSessionPhoto(localDb, SID, 'p0', `photos/${SID}/p0-legacy.jpeg`, 999);
+    const res = await localApp.inject({ url: `/api/games/${token1}` });
+    expect(res.json().photos.p0).toBe(`https://valorush.vocaneo.com/photos/${SID}/p0-legacy.jpeg`);
   });
 });

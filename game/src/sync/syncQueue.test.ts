@@ -23,7 +23,7 @@ const netFail = () => Promise.reject(new TypeError('fetch failed'));
 describe('syncQueue', () => {
   it('flush envoie chaque pending avec la clé d api et marque synced', async () => {
     const store = fakeStorage();
-    const g = recordGame(playBotGame(4, 0.5, 1).log, store);
+    const g = recordGame(playBotGame(4, 0.5, 1).log, 'session-abc', store);
     const fetchSpy = vi.fn(ok);
     await createSyncQueue(CFG, store, fetchSpy as unknown as typeof fetch).flush();
     expect(fetchSpy).toHaveBeenCalledOnce();
@@ -34,20 +34,31 @@ describe('syncQueue', () => {
     expect(body.id).toBe(g.id);
     expect(body.token).toBe(g.token);
     expect(body.eventKey).toBe('delta-2026');
+    expect(body.sessionId).toBe('session-abc');
     expect(body.log.version).toBe(1);
     expect(pendingGames(store)).toHaveLength(0);
   });
 
+  it('flush sans sessionId : le champ est absent du body', async () => {
+    const store = fakeStorage();
+    recordGame(playBotGame(4, 0.5, 1).log, undefined, store);
+    const fetchSpy = vi.fn(ok);
+    await createSyncQueue(CFG, store, fetchSpy as unknown as typeof fetch).flush();
+    const [, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+    expect('sessionId' in body).toBe(false);
+  });
+
   it('panne réseau : la partie reste pending (retry plus tard), sans throw', async () => {
     const store = fakeStorage();
-    recordGame(playBotGame(4, 0.5, 1).log, store);
+    recordGame(playBotGame(4, 0.5, 1).log, undefined, store);
     await createSyncQueue(CFG, store, netFail as unknown as typeof fetch).flush();
     expect(pendingGames(store)).toHaveLength(1);
   });
 
   it('400 serveur : marquée rejected, plus jamais retentée', async () => {
     const store = fakeStorage();
-    recordGame(playBotGame(4, 0.5, 1).log, store);
+    recordGame(playBotGame(4, 0.5, 1).log, undefined, store);
     const fetchSpy = vi.fn(badRequest);
     const q = createSyncQueue(CFG, store, fetchSpy as unknown as typeof fetch);
     await q.flush();
@@ -58,7 +69,7 @@ describe('syncQueue', () => {
 
   it('401 (clé mal configurée) : la partie RESTE pending — réparable, jamais perdue', async () => {
     const store = fakeStorage();
-    recordGame(playBotGame(4, 0.5, 1).log, store);
+    recordGame(playBotGame(4, 0.5, 1).log, undefined, store);
     const unauthorized = () => Promise.resolve(new Response('{}', { status: 401 }));
     await createSyncQueue(CFG, store, unauthorized as unknown as typeof fetch).flush();
     expect(pendingGames(store)).toHaveLength(1);
@@ -66,7 +77,7 @@ describe('syncQueue', () => {
 
   it('413 (payload trop gros) : rejected sans retry, ne gèle pas la file', async () => {
     const store = fakeStorage();
-    recordGame(playBotGame(4, 0.5, 1).log, store);
+    recordGame(playBotGame(4, 0.5, 1).log, undefined, store);
     const tooLarge = () => Promise.resolve(new Response('{}', { status: 413 }));
     const fetchSpy = vi.fn(tooLarge);
     const q = createSyncQueue(CFG, store, fetchSpy as unknown as typeof fetch);
@@ -79,7 +90,7 @@ describe('syncQueue', () => {
   it('backoff : après un échec réseau, flush n appelle pas fetch avant le délai', async () => {
     vi.useFakeTimers();
     const store = fakeStorage();
-    recordGame(playBotGame(4, 0.5, 1).log, store);
+    recordGame(playBotGame(4, 0.5, 1).log, undefined, store);
     const fetchSpy = vi.fn(netFail);
     const q = createSyncQueue(CFG, store, fetchSpy as unknown as typeof fetch);
     await q.flush();

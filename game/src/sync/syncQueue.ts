@@ -51,6 +51,7 @@ export function createSyncQueue(
               token: game.token,
               borneId: cfg.borneId,
               eventKey: cfg.eventKey,
+              sessionId: game.sessionId,
               log: game.log,
             }),
           });

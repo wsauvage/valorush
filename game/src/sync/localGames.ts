@@ -26,6 +26,8 @@ export interface StoredGame {
   status: 'pending' | 'synced' | 'rejected';
   summary: GameSummary;
   log?: GameLog;
+  /** Session de jeu (photos/emails) — absent sur les parties d'avant le module photo. */
+  sessionId?: string;
 }
 
 const defaultStore = (): Storage => window.localStorage;
@@ -86,6 +88,7 @@ function purgeOldestSettled(store: Storage, keepMax: number): void {
 
 export function recordGame(
   log: GameLog,
+  sessionId?: string,
   store: Storage = defaultStore(),
   maxSettled: number = MAX_SETTLED,
 ): StoredGame {
@@ -95,6 +98,7 @@ export function recordGame(
     status: 'pending',
     summary: summarize(log),
     log,
+    ...(sessionId !== undefined && { sessionId }),
   };
   try {
     write(store, game);

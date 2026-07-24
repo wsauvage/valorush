@@ -1144,7 +1144,7 @@ function consumeEvents(): void {
         try {
           const log = engine.toLog();
           sessionLogs.push(log);
-          recordGame(log);
+          recordGame(log, sessionId || undefined);
         } catch (err) {
           console.error('persistance locale de la partie impossible', err);
         }

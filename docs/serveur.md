@@ -60,13 +60,14 @@ Le fichier versionné (`server/deploy/ecosystem.config.cjs`) ne contient qu'un
 placeholder `CHANGE_ME_SUR_LE_SERVEUR` — `--ignore-existing` au déploiement
 protège la valeur une fois posée sur le serveur (comme pour `API_KEY`).
 
-Particularité par rapport à `API_KEY` : un placeholder oublié n'est **pas**
-inoffensif par défaut — `BREVO_API_KEY` pointe vers un vrai service externe. Le
-serveur (`server/src/index.ts`) traite explicitement la valeur littérale
-`CHANGE_ME_SUR_LE_SERVEUR` comme absente (`brevoKey = null`), donc tant que la
-vraie clé n'est pas posée, le job d'envoi (`jobs.ts`) reste un no-op loggé
-(« BREVO_API_KEY absent : contacts en attente, aucun envoi ») plutôt que de
-tenter des appels voués à l'échec.
+Le serveur (`server/src/index.ts`) traite explicitement la valeur littérale
+`CHANGE_ME_SUR_LE_SERVEUR` comme une absence de clé (`brevoKey = null`) : tant
+que le placeholder est en place, le job d'envoi (`jobs.ts`) reste un no-op
+loggé (« BREVO_API_KEY absent : contacts en attente, aucun envoi ») et la
+purge RGPD continue de tourner normalement — aucun appel Brevo voué à
+l'échec n'est tenté. Pour activer réellement les emails, il **faut** poser la
+vraie clé sur le VPS puis recharger avec `pm2 startOrReload --update-env`
+(sans quoi pm2 garde l'ancienne valeur en mémoire, cf. § mise en service).
 
 À poser sur le VPS avant mise en service :
 
@@ -81,6 +82,38 @@ Test après mise en service : `ssh pixella@46.105.222.83 "pm2 logs valorush-api"
 doit montrer un tick de `runJobsTick` (tous les 5 min, cf. `TICK_MS` dans
 `jobs.ts`) sans erreur Brevo une fois un contact en attente ; en cas d'échec
 HTTP, le message loggé porte le statut Brevo (`markContactError`).
+
+### Quand l'email part, quand les photos disparaissent
+
+Référence de dépannage jour J (« pourquoi l'email n'est pas arrivé »).
+
+**Envoi de l'email d'un contact** — deux conditions, les deux nécessaires
+(`pendingContactsReady` dans `db.ts`) :
+
+1. la partie de référence (`referenceToken`) est ingérée (`JOIN games` : sans
+   partie associée, le contact n'est simplement pas candidat) ;
+2. **ET** au moins l'une de ces deux choses est vraie :
+   - le nombre de photos déjà reçues pour la session (`session_photos`) est
+     `>= photosExpected` (les photos annoncées sont toutes arrivées) ;
+   - **ou** 1 h s'est écoulée depuis la saisie du contact (`CONTACT_GRACE_MS`
+     dans `db.ts`) — filet de sécurité : on envoie même si des photos
+     annoncées ne sont jamais arrivées, plutôt que bloquer indéfiniment.
+
+Le tick tourne toutes les 5 min (`startJobs`/`TICK_MS` dans `jobs.ts`). Un
+échec d'envoi (Brevo down, expéditeur non validé, timeout) est marqué
+`status = 'error'` (`markContactError`) et **retenté au tick suivant**
+(les contacts `pending` et `error` sont tous les deux repris par
+`pendingContactsReady`).
+
+**Purge RGPD** (`purgeCandidates` + boucle de purge dans `runJobsTick`) : à
+chaque tick, toute session de plus de **7 jours** (`created_at` >
+`PURGE_AFTER_MS`) **sans aucun contact** (`session_contacts` vide pour cette
+session) et ayant au moins une photo voit ses photos supprimées. Ordre
+strict : les **fichiers disque sont supprimés d'abord** (`rmSync` du dossier
+`<photosDir>/<sessionId>`), les **lignes `session_photos` ensuite**
+(`deleteSessionPhotoRows`) — un échec de suppression fichier interrompt la
+purge de cette session (log d'erreur) et la laisse candidate, elle sera
+retentée au tick suivant, sans jamais laisser d'orphelin sur le disque.
 
 ## Sauvegardes
 
@@ -134,11 +167,22 @@ dossier). `kind` (query, obligatoire) : `p0`, `p1` ou `team` — sinon
 Le **body est le JPEG brut** (pas de multipart, pas de base64) — content-type
 `image/jpeg` obligatoire, magic bytes JPEG vérifiés (`FF D8 FF`), sinon
 `400 invalid_jpeg` (la clé API, embarquée dans l'APK et donc extractible, ne
-doit pas permettre d'héberger n'importe quel contenu sous `/photos/`). Limite
-1 Mo (au-delà de la limite globale du body Fastify, 2 Mo). Idempotent : un
-nouvel envoi pour le même `(sessionId, kind)` **écrase** le fichier existant
+doit pas permettre d'héberger n'importe quel contenu sous `/photos/`). Idempotent :
+un nouvel envoi pour le même `(sessionId, kind)` **écrase** le fichier existant
 (retry borne sans conséquence). Réponse `201 {url}` avec l'URL publique
 (`{PUBLIC_BASE_URL}/photos/<sessionId>/<kind>.jpg`).
+
+Statuts possibles :
+
+- `401` : `x-api-key` manquante ou incorrecte.
+- `400 invalid_session_id` : `:id` n'est pas un UUID strict.
+- `400 invalid_kind` : `kind` absent ou différent de `p0`/`p1`/`team`.
+- `400 invalid_jpeg` : magic bytes JPEG absents (body vide, tronqué, ou pas
+  un JPEG).
+- `413` : body au-delà de **1 Mo**, la limite propre au parser `image/jpeg`
+  (`bodyLimit` dédié dans `app.ts`, plus stricte que la limite globale du
+  body Fastify, 2 Mo, qui s'applique aux autres routes JSON).
+- `201 {url}` : photo écrite (créée ou remplacée).
 
 ```bash
 curl -s -X POST 'https://valorush.vocaneo.com/api/sessions/<UUID>/photos?kind=p0' \
@@ -170,9 +214,15 @@ en `400 invalid_session_id` si pas un UUID strict). Corps JSON :
 - `emails` : 1 ou 2 entrées, `playerIndex` 0 ou 1 (sans doublon), email valide
   (max 254 car.).
 
-Un envoi déjà **parti** (`status = 'sent'`) n'est jamais réécrit par un nouvel
-appel. Réponse `201` (création) ou `200` (déjà enregistré, pas encore envoyé —
-mise à jour acceptée) avec `{ok: true}`.
+Réponse `201` : les contacts sont (re)créés — soit première saisie, soit
+remplacement d'une saisie précédente tant qu'aucun email n'est encore parti
+(correction d'une faute de frappe acceptée, tout l'ancien enregistrement est
+remplacé par le nouveau). Réponse `200` : un email est déjà **parti**
+(`status = 'sent'` pour au moins un des deux contacts de la session) — la
+mise à jour est **refusée** (no-op, la base garde l'enregistrement existant
+tel quel) pour ne jamais écraser un envoi déjà effectué. Dans les deux cas le
+corps de réponse est `{ok: true}` — c'est le code HTTP qui distingue
+« pris en compte » de « refusé ».
 
 ```bash
 curl -s -X POST https://valorush.vocaneo.com/api/sessions/<UUID>/contact \
@@ -323,12 +373,22 @@ process pm2 démarré côté VPS).
    ssh pixella@46.105.222.83   # éditer /var/www/valorush/server/ecosystem.config.cjs : BREVO_API_KEY
    ssh pixella@46.105.222.83 "pm2 startOrReload /var/www/valorush/server/ecosystem.config.cjs --update-env && pm2 save"
 
-   # e. Smoke test photo — upload direct, puis vérifier photoUrl au leaderboard
-   curl -s -X POST 'https://valorush.vocaneo.com/api/sessions/<UUID>/photos?kind=team' \
-     -H "x-api-key: <LA_CLE>" -H 'content-type: image/jpeg' --data-binary @photo.jpg
-   curl -s 'https://valorush.vocaneo.com/api/leaderboard?scope=team' | python3 -m json.tool   # photoUrl présent
+   # e. Fixture liée à une session (sessionId) — sans ça, la photo uploadée à
+   #    l'étape suivante n'est reliée à aucune partie et photoUrl reste null.
+   export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
+   SID=$(uuidgen | tr 'A-Z' 'a-z')
+   npx tsx server/scripts/make-fixture.ts > /tmp/fixture.json
+   python3 -c "import json,sys; d=json.load(open('/tmp/fixture.json')); d['sessionId']='$SID'; json.dump(d, open('/tmp/fixture.json','w'))"
+   curl -s -X POST https://valorush.vocaneo.com/api/games \
+     -H 'content-type: application/json' -H "x-api-key: <LA_CLE>" \
+     --data @/tmp/fixture.json | python3 -m json.tool
 
-   # f. Vérifier l'email réellement reçu (adresse de William) après le tick suivant (≤ 5 min)
+   # f. Smoke test photo — upload sous CE MÊME $SID, puis vérifier photoUrl au leaderboard
+   curl -s -X POST "https://valorush.vocaneo.com/api/sessions/$SID/photos?kind=team" \
+     -H "x-api-key: <LA_CLE>" -H 'content-type: image/jpeg' --data-binary @photo.jpg | python3 -m json.tool
+   curl -s 'https://valorush.vocaneo.com/api/leaderboard?scope=team' | python3 -m json.tool   # photoUrl non-null pour cette partie
+
+   # g. Vérifier l'email réellement reçu (adresse de William) après le tick suivant (≤ 5 min)
    ```
    Comme pour `API_KEY`, `--update-env` est indispensable, sinon pm2 recharge
    avec `CHANGE_ME_SUR_LE_SERVEUR` en mémoire malgré la clé corrigée dans le

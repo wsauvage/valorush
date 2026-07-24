@@ -30,6 +30,18 @@ export const COPY = {
     go: raw.setup.go as string,
   },
 
+  photos: {
+    kicker: raw.photos.kicker as string,
+    stepPlayer: (name: string) => t(raw.photos.stepPlayer, { name }),
+    stepTeam: raw.photos.stepTeam as string,
+    hintPlayer: raw.photos.hintPlayer as string,
+    hintTeam: raw.photos.hintTeam as string,
+    take: raw.photos.take as string,
+    retake: raw.photos.retake as string,
+    keep: raw.photos.keep as string,
+    skip: raw.photos.skip as string,
+  },
+
   onboarding: {
     skip: raw.onboarding.skip as string,
     next: raw.onboarding.next as string,

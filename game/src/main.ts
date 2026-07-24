@@ -19,6 +19,9 @@ import { recordGame } from './sync/localGames';
 import { createSyncQueue } from './sync/syncQueue';
 import { computeSessionReveal, type SessionReveal } from './profile';
 import { PROFILE_ART, renderReveal } from './ui/reveal';
+import { createPhotoStore, type PhotoKind } from './photo/photoStore';
+import { createPhotoQueue } from './photo/photoQueue';
+import { closeCamera, openCamera, takePhoto } from './photo/capture';
 
 const CFG = DEFAULT_CONFIG;
 
@@ -35,6 +38,8 @@ const ALL_SPRITES = [
   'newspaper', 'giftbox', 'bug-cartoon', 'wallet-empty', 'justice-scale', 'siren-alarm',
   // logo VALORUSH : emblème sans texte, le wordmark reste typographique
   'valorush-emblem',
+  // écran photos : déco du photomaton (parcours d'entrée)
+  'camera-cartoon',
   // reveal : les 10 illustrations de profil, préchargées pour le climax
   ...Object.values(PROFILE_ART),
 ];
@@ -104,13 +109,37 @@ const syncQueue = import.meta.env.VITE_API_URL
   : null;
 syncQueue?.start();
 
+// File photos : même contrat que syncQueue — no-op si VITE_API_URL absent.
+const photoStore = createPhotoStore();
+const photoQueue = import.meta.env.VITE_API_URL
+  ? createPhotoQueue(
+      { apiUrl: import.meta.env.VITE_API_URL, apiKey: import.meta.env.VITE_API_KEY ?? '' },
+      photoStore,
+    )
+  : null;
+photoQueue?.start();
+
 // ------------------------------------------------------------- parcours d'entrée
-type UiScreen = 'attract' | 'setup' | 'onboarding' | 'game' | 'reveal';
+type UiScreen = 'attract' | 'setup' | 'photos' | 'onboarding' | 'game' | 'reveal';
 type SetupField = 'p0' | 'p1' | 'startup';
 let uiScreen: UiScreen = 'attract';
 let setupFocus: SetupField = 'p0';
 let setupValues: Record<SetupField, string> = { p0: '', p1: '', startup: '' };
 let startupName = '';
+// ------------------------------------------------------------- photos de session
+const PHOTO_KINDS: [PhotoKind, PhotoKind, PhotoKind] = ['p0', 'p1', 'team'];
+let sessionId = '';
+/** Étape courante de la prise de photos : 0 = fondateur 1, 1 = fondateur 2, 2 = équipe. */
+let photoStep: 0 | 1 | 2 = 0;
+/** Compte à rebours 3-2-1 en cours (0 = pas de compte à rebours). */
+let photoCountdown = 0;
+let photoCountdownTimer: ReturnType<typeof setInterval> | null = null;
+/** Dernière prise en attente de validation (aperçu figé + blob à persister). */
+let photoShot: Blob | null = null;
+let photoPreviewUrl: string | null = null;
+let cameraStream: MediaStream | null = null;
+/** Avatars de la session (object URLs des photos individuelles validées). */
+let avatarUrls: [string | null, string | null] = [null, null];
 /** Étape courante (1-5) et état prêt de chaque joueur dans le tutoriel. */
 let onbStep: [number, number] = [1, 1];
 let onbReady: [boolean, boolean] = [false, false];
@@ -174,6 +203,17 @@ function endSession(): void {
   bestValuationGame = 0;
   sessionLogs = [];
   revealData = null;
+  for (const url of avatarUrls) if (url) URL.revokeObjectURL(url);
+  avatarUrls = [null, null];
+  if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+  photoPreviewUrl = null;
+  photoShot = null;
+  closeCamera(cameraStream);
+  cameraStream = null;
+  photoStep = 0;
+  // Hygiène : les photos synchronisées des sessions terminées ne servent plus localement.
+  void photoStore.purge(null).catch(() => {});
+  sessionId = '';
   uiScreen = 'attract';
   setupFocus = 'p0';
   setupValues = { p0: '', p1: '', startup: '' };
@@ -185,6 +225,24 @@ function endSession(): void {
   engine = new GameEngine(CFG, newSeed(), [...COPY.defaultNames]);
   eventCursor = 0;
   cellResults = [new Map(), new Map()];
+}
+
+/** Sort de l'écran photos (fin ou caméra indisponible) : nettoie et enchaîne sur le tutoriel. */
+function finishPhotos(): void {
+  if (photoCountdownTimer) {
+    clearInterval(photoCountdownTimer);
+    photoCountdownTimer = null;
+  }
+  photoCountdown = 0;
+  if (photoPreviewUrl) {
+    URL.revokeObjectURL(photoPreviewUrl);
+    photoPreviewUrl = null;
+  }
+  photoShot = null;
+  closeCamera(cameraStream);
+  cameraStream = null;
+  uiScreen = 'onboarding';
+  void photoQueue?.flush();
 }
 
 // Pilotage des scénarios de playtest depuis la console (forcer une grille, etc.).
@@ -223,7 +281,10 @@ function signature(): string {
   const ps = s.players
     .map((p) => `${p.status}:${p.ready}:${p.eventAnswered}:${eventHoldActive(p.id)}:${rescueHold[p.id]}`)
     .join('|');
-  const entry = `${uiScreen}|${setupFocus}|${Object.values(setupValues).join('')}|${onbStep.join()}|${onbReady.join()}|${onbDemoOpened.join()}|${onboardingSeen}`;
+  // photoCountdown est volontairement absent : le compte à rebours met le DOM à
+  // jour directement (pattern cd-num), sinon signature() changerait chaque
+  // seconde et rebuild() recréerait le <video> (flicker du flux caméra).
+  const entry = `${uiScreen}|${setupFocus}|${Object.values(setupValues).join('')}|${photoStep}|${photoPreviewUrl ?? ''}|${cameraStream !== null}|${onbStep.join()}|${onbReady.join()}|${onbDemoOpened.join()}|${onboardingSeen}`;
   return `${s.phase}|${s.round}|${ps}|${entry}|${gamesPlayed}`;
 }
 
@@ -257,7 +318,8 @@ function rebuild(): void {
     // les lignes se lisaient comme des séparateurs mal placés entre les cartes).
     half.classList.toggle('bilan', s.phase === 'ROUND_END' && !eventHoldActive(p.id) && !rescueHold[p.id]);
   }
-  const entryOverlay = s.phase === 'LOBBY' && (uiScreen === 'attract' || uiScreen === 'setup');
+  const entryOverlay =
+    s.phase === 'LOBBY' && (uiScreen === 'attract' || uiScreen === 'setup' || uiScreen === 'photos');
   overlay.hidden = !(entryOverlay || s.phase === 'COUNTDOWN' || s.phase === 'GAME_OVER');
   // Écrans d'entrée : fond papier opaque (le voile sombre est réservé au countdown/fin).
   // Le reveal est une vraie page papier (comme les écrans d'entrée), pas une
@@ -265,7 +327,16 @@ function rebuild(): void {
   const revealPage = s.phase === 'GAME_OVER' && uiScreen === 'reveal' && revealData !== null;
   overlay.classList.toggle('entry', entryOverlay || revealPage);
   if (entryOverlay) {
-    overlay.innerHTML = uiScreen === 'attract' ? renderAttract() : renderSetup();
+    overlay.innerHTML =
+      uiScreen === 'attract' ? renderAttract() : uiScreen === 'setup' ? renderSetup() : renderPhotos();
+    // Le rebuild recrée le <video> : rebrancher le flux caméra à chaque fois.
+    if (uiScreen === 'photos') {
+      const v = document.getElementById('photo-video') as HTMLVideoElement | null;
+      if (v && v.srcObject !== cameraStream) {
+        v.srcObject = cameraStream;
+        void v.play().catch(() => {});
+      }
+    }
     return;
   }
   if (s.phase === 'COUNTDOWN') {
@@ -323,6 +394,42 @@ function renderSetup(): string {
         </div>
       </div>
       <button class="cta setup-go" data-action="setup-go">${COPY.setup.go}</button>
+    </div>`;
+}
+
+/** Écran photomaton du parcours d'entrée : 3 étapes (fondateur 1, fondateur 2,
+ *  équipe), chacune passable. Le viseur (rond pour un portrait, large « photo
+ *  de classe » pour l'équipe) devient une pièce polaroid une fois l'aperçu figé. */
+function renderPhotos(): string {
+  const kind = PHOTO_KINDS[photoStep];
+  const c = COPY.photos;
+  const title = kind === 'team' ? c.stepTeam : c.stepPlayer(engine.state.players[photoStep as PlayerId].name);
+  const dots = [0, 1, 2]
+    .map((n) => `<span class="onb-dot${n === photoStep ? ' on' : n < photoStep ? ' done' : ''}"></span>`)
+    .join('');
+  const captured = photoPreviewUrl !== null;
+  const stage = photoPreviewUrl
+    ? `<img class="photo-view" src="${photoPreviewUrl}" alt="" draggable="false">`
+    : `<video class="photo-view mirror" id="photo-video" autoplay playsinline muted></video>`;
+  const actions = photoPreviewUrl
+    ? `<button class="cta photo-cta secondary" data-action="photo-retake">${c.retake}</button>
+       <button class="cta photo-cta" data-action="photo-keep">${c.keep}</button>`
+    : `<button class="cta photo-cta" data-action="photo-take">${c.take}</button>`;
+  return `
+    <div class="photos">
+      <div class="onb-dots">${dots}</div>
+      <p class="photo-kicker">${c.kicker}</p>
+      <h2 class="photo-title">${title}</h2>
+      <div class="photo-frame">
+        ${captured ? '' : `<img class="photo-deco" src="${ART('camera-cartoon')}" alt="" draggable="false">`}
+        <div class="photo-stage ${kind === 'team' ? 'wide' : 'round'}${captured ? ' captured flash' : ''}">
+          ${stage}
+          <div class="photo-count" id="photo-count" hidden></div>
+        </div>
+      </div>
+      <p class="photo-hint">${kind === 'team' ? c.hintTeam : c.hintPlayer}</p>
+      <div class="photo-actions">${actions}</div>
+      <button class="onb-skip" data-action="photo-skip">${c.skip}</button>
     </div>`;
 }
 
@@ -1084,9 +1191,97 @@ app.addEventListener('pointerdown', (ev) => {
       engine = new GameEngine(CFG, newSeed(), [n0, n1], startupName);
       eventCursor = 0;
       cellResults = [new Map(), new Map()];
-      uiScreen = 'onboarding';
+      sessionId = crypto.randomUUID();
+      photoStep = 0;
+      uiScreen = 'photos';
+      void openCamera().then((stream) => {
+        if (uiScreen !== 'photos') {
+          // L'utilisateur a déjà quitté l'écran (caméra lente) : on libère.
+          closeCamera(stream);
+          return;
+        }
+        if (!stream) {
+          // Caméra refusée/absente : on saute l'écran, sans erreur visible (§13).
+          finishPhotos();
+          return;
+        }
+        cameraStream = stream;
+      });
       break;
     }
+    case 'photo-take': {
+      if (photoCountdown > 0 || photoPreviewUrl) break;
+      sfx.countdownBeep();
+      photoCountdown = 3;
+      // Mise à jour DOM directe (pattern cd-num) : passer par signature()/rebuild
+      // recréerait le <video> à chaque seconde (flicker du flux caméra).
+      const showCount = (): void => {
+        const el = document.getElementById('photo-count');
+        if (!el) return;
+        const node = el.cloneNode(false) as HTMLElement; // retrigger l'animation CSS (pattern cd-num)
+        node.hidden = photoCountdown === 0;
+        node.textContent = String(photoCountdown);
+        el.replaceWith(node);
+      };
+      showCount();
+      photoCountdownTimer = setInterval(() => {
+        photoCountdown -= 1;
+        showCount();
+        if (photoCountdown > 0) {
+          sfx.countdownBeep();
+          return;
+        }
+        clearInterval(photoCountdownTimer!);
+        photoCountdownTimer = null;
+        const video = document.getElementById('photo-video') as HTMLVideoElement | null;
+        if (!video || video.videoWidth === 0) return; // flux pas prêt : retour au direct
+        void takePhoto(video, PHOTO_KINDS[photoStep])
+          .then((blob) => {
+            sfx.go();
+            photoShot = blob;
+            photoPreviewUrl = URL.createObjectURL(blob);
+          })
+          .catch(() => {
+            // Capture échouée : on reste sur le direct, le joueur peut retenter.
+          });
+      }, 1000);
+      break;
+    }
+    case 'photo-retake':
+      sfx.tap();
+      if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+      photoPreviewUrl = null;
+      photoShot = null;
+      break;
+    case 'photo-keep': {
+      sfx.tap();
+      const kind = PHOTO_KINDS[photoStep];
+      if (photoShot) {
+        void photoStore
+          .put(sessionId, kind, photoShot)
+          .then(() => photoQueue?.flush())
+          .catch((err) => console.error('persistance photo impossible', err));
+        if (kind !== 'team' && photoPreviewUrl) {
+          // L'object URL devient l'avatar de la session : transfert, pas de revoke.
+          avatarUrls[photoStep as PlayerId] = photoPreviewUrl;
+          photoPreviewUrl = null;
+        }
+      }
+      if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+      photoPreviewUrl = null;
+      photoShot = null;
+      if (photoStep === 2) finishPhotos();
+      else photoStep = (photoStep + 1) as 0 | 1 | 2;
+      break;
+    }
+    case 'photo-skip':
+      sfx.tap();
+      if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+      photoPreviewUrl = null;
+      photoShot = null;
+      if (photoStep === 2) finishPhotos();
+      else photoStep = (photoStep + 1) as 0 | 1 | 2;
+      break;
     case 'onb-next':
       sfx.tap();
       onbStep[p] = Math.min(5, onbStep[p] + 1);

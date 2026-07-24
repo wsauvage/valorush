@@ -34,6 +34,19 @@ setup:
   defaultStartup: "VOTRE BOÎTE"
   go: "C’EST PARTI"
 
+# Prise de photos : 3 étapes (fondateur 1, fondateur 2, équipe), chacune passable.
+# Les photos deviennent les avatars de la partie puis le récap envoyé par email.
+photos:
+  kicker: "Le photomaton du dossier fondateur"
+  stepPlayer: "PHOTO DE {name}"
+  stepTeam: "PHOTO D’ÉQUIPE"
+  hintPlayer: "Place-toi dans le cercle : ce portrait t’accompagnera toute la partie."
+  hintTeam: "Serrez-vous dans le cadre, tous les deux !"
+  take: "PRENDRE LA PHOTO"
+  retake: "REPRENDRE"
+  keep: "C’EST BON"
+  skip: "Passer cette photo"
+
 # Tutoriel : 5 étapes, chaque joueur avance seul sur son demi-écran.
 # Tutoriel visuel : chaque étape est une scène (sprites + symboles + animation),
 # le texte se limite à un titre court et une légende manuscrite d'une ligne.

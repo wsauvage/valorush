@@ -96,6 +96,12 @@ Jobs de génération v3 rejouables : `art/jobs-v3.json` (planche de contrôle :
 Jobs de génération rejouables : `art/jobs-profils.json` (édition référencée sur
 `envelope-kraft-closed`, 10/10 OK au premier tirage).
 
+## Groupe 9 — Écran photos (parcours d'entrée, v4)
+
+| # | Fichier | Description | Notes |
+|---|---|---|---|
+| 45 | `camera-cartoon.png` | Appareil photo-boîte rétro kraft/crème, flash-ampoule au sommet | Déco de l'écran photos — jobs : `art/jobs-photos.json` |
+
 ## Hors périmètre (volontairement)
 
 - Aucun personnage animé → pas de cycles de frames (gros poste de coût évité).

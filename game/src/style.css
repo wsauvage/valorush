@@ -1555,6 +1555,149 @@ button {
 
 .setup-go { font-size: 1.9rem; padding: 1.2rem 2.6rem; background: var(--money); }
 
+/* ---------- écran photos : le photomaton du dossier fondateur ----------
+   Même langage que le reveal (page papier plein écran, kicker manuscrit,
+   titre tamponné, entrée orchestrée) : le viseur est la pièce dominante,
+   traité en hublot kraft en direct puis en polaroid une fois l'aperçu figé. */
+.photos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.35rem;
+  height: 100%;
+  padding: 2.2rem 3rem;
+  text-align: center;
+}
+
+.photo-kicker {
+  font-family: var(--font-hand);
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--pencil);
+  transform: rotate(-1.2deg);
+  animation: rv-fade 0.5s 0.05s both;
+}
+
+.photo-title {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  animation: rv-stamp 0.55s 0.15s both;
+}
+
+/* Le viseur : pièce dominante (~50 % de la hauteur de scène). */
+.photo-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  animation: rv-rise 0.55s 0.3s both;
+}
+
+/* Déco optionnelle : l'appareil du photomaton posé près du viseur. */
+.photo-deco {
+  position: absolute;
+  left: -3.4rem;
+  bottom: -1.4rem;
+  width: 8rem;
+  rotate: -9deg;
+  filter: drop-shadow(0 10px 12px rgba(43, 30, 14, 0.32));
+  animation: breathe 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.photo-stage {
+  position: relative;
+  overflow: hidden;
+  background: #101010;
+  display: grid;
+  place-items: center;
+  border: 15px solid var(--kraft);
+  outline: 3px solid var(--kraft-shadow);
+  outline-offset: -5px;
+  box-shadow: 0 20px 40px rgba(43, 30, 14, 0.35), 0 3px 0 rgba(43, 30, 14, 0.14);
+}
+
+.photo-stage.round { width: 34rem; height: 34rem; border-radius: 50%; }
+.photo-stage.wide { width: 54rem; height: 33rem; border-radius: 22px; }
+
+/* Guide de cadrage pointillé : seulement en direct, jamais sur l'aperçu figé. */
+.photo-stage.round:not(.captured)::before {
+  content: '';
+  position: absolute;
+  inset: 1.6rem;
+  border: 3px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  z-index: 1;
+}
+
+/* Aperçu figé : traitement polaroid — la pièce qui vient de « sortir » du
+   photomaton (bordure blanche épaisse, plus large en bas, légère rotation). */
+.photo-stage.captured {
+  border-radius: 14px;
+  border: 20px solid #fffdf7;
+  border-bottom-width: 58px;
+  outline: none;
+  rotate: -1.5deg;
+  box-shadow: 0 22px 46px rgba(43, 30, 14, 0.4), 0 3px 0 rgba(43, 30, 14, 0.14);
+}
+
+.photo-view {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-view.mirror {
+  transform: scaleX(-1); /* aperçu selfie ; la photo enregistrée est dans le vrai sens */
+}
+
+/* Flash : l'aperçu figé vient d'apparaître — le flash joue le rôle du « développement ». */
+.photo-stage.flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: photo-flash 0.5s ease-out;
+  z-index: 2;
+}
+
+@keyframes photo-flash {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.photo-count {
+  position: absolute;
+  z-index: 3;
+  font-family: var(--font-display);
+  font-size: 11rem;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 0 40px rgba(255, 226, 170, 0.5), 0 6px 20px rgba(0, 0, 0, 0.65);
+  animation: cd-punch 0.9s both;
+}
+
+.photo-hint {
+  font-family: var(--font-hand);
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: var(--pencil);
+  max-width: 38ch;
+  line-height: 1.2;
+}
+
+.photo-actions {
+  display: flex;
+  gap: 1.2rem;
+  animation: rv-rise 0.5s 0.4s both;
+}
+
+.photo-cta { --p: var(--money); }
+.photo-cta.secondary { --p: var(--kraft-shadow); opacity: 0.92; }
+
 /* page de règles (§6 avenant v3) : même papier que le rapport de fin */
 .rules-card {
   width: 1240px;

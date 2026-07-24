@@ -56,6 +56,12 @@ export function closeCamera(stream: MediaStream | null): void {
 }
 
 export async function takePhoto(video: HTMLVideoElement, kind: PhotoKind): Promise<Blob> {
+  // Précondition : la vidéo doit avoir ses dimensions (loadedmetadata passé),
+  // sinon la géométrie dégénère (NaN). L'appelant vérifie déjà videoWidth > 0 ;
+  // ce rejet explicite couvre tout futur appelant qui l'oublierait.
+  if (video.videoWidth === 0 || video.videoHeight === 0) {
+    throw new Error('flux vidéo sans dimensions (métadonnées non chargées)');
+  }
   const spec = captureSpec(video.videoWidth, video.videoHeight, kind);
   const canvas = document.createElement('canvas');
   canvas.width = spec.dw;

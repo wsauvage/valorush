@@ -236,6 +236,40 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     return reply.send(createReadStream(filePath));
   });
 
+  // Assets de la vitrine (emblème, illustrations de profil, polices — refonte design
+  // « identité du jeu ») : en prod nginx sert /art/ et /fonts/ directement depuis
+  // publicDir (location / + try_files, nginx-valorush.conf) et ces routes ne sont
+  // jamais atteintes. Elles existent pour que le local (sans nginx) reproduise le
+  // même comportement. Whitelist stricte du nom de fichier (pas de dossier client,
+  // pas de traversée de chemin) : seuls des noms slug + extension attendue passent.
+  const ART_FILE_RE = /^[a-z0-9-]+\.(png|svg)$/;
+  const FONT_FILE_RE = /^[a-z0-9-]+\.woff2$/;
+  const CONTENT_TYPES: Record<string, string> = {
+    png: 'image/png',
+    svg: 'image/svg+xml',
+    woff2: 'font/woff2',
+  };
+
+  app.get('/art/:file', async (req, reply) => {
+    const { file } = req.params as { file: string };
+    if (!ART_FILE_RE.test(file)) return reply.code(404).send();
+    if (!opts.publicDir) return reply.code(404).send();
+    const filePath = join(opts.publicDir, 'art', file);
+    if (!existsSync(filePath)) return reply.code(404).send();
+    reply.type(CONTENT_TYPES[file.split('.').pop() as string]);
+    return reply.send(createReadStream(filePath));
+  });
+
+  app.get('/fonts/:file', async (req, reply) => {
+    const { file } = req.params as { file: string };
+    if (!FONT_FILE_RE.test(file)) return reply.code(404).send();
+    if (!opts.publicDir) return reply.code(404).send();
+    const filePath = join(opts.publicDir, 'fonts', file);
+    if (!existsSync(filePath)) return reply.code(404).send();
+    reply.type(CONTENT_TYPES.woff2);
+    return reply.send(createReadStream(filePath));
+  });
+
   app.get('/p/:token', async (_req, reply) => {
     // Un seul fichier HTML sert tous les tokens : le JS de la page lit le token
     // dans location.pathname et appelle l'API en client (aucune validation ici).

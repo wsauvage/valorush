@@ -207,3 +207,55 @@ describe('service statique local (/photos/, /p/) — plan photos-emails Task 3 �
     expect(res.statusCode).toBe(404);
   });
 });
+
+describe('service statique local des assets (/art/, /fonts/) — refonte design vitrine', () => {
+  let publicDir: string;
+  let photosDir: string;
+  let localApp: FastifyInstance;
+
+  beforeEach(() => {
+    photosDir = mkdtempSync(join(tmpdir(), 'vr-photos-'));
+    publicDir = mkdtempSync(join(tmpdir(), 'vr-public-'));
+    mkdirSync(join(publicDir, 'art'), { recursive: true });
+    mkdirSync(join(publicDir, 'fonts'), { recursive: true });
+    writeFileSync(join(publicDir, 'art', 'valorush-emblem.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    writeFileSync(join(publicDir, 'fonts', 'archivo-latin-700-normal.woff2'), Buffer.from([1, 2, 3]));
+    localApp = buildApp({
+      db: openDb(':memory:'), apiKey: 'k', publicBaseUrl: 'https://valorush.vocaneo.com',
+      defaultEventKey: 'delta-2026', photosDir, publicDir,
+    });
+  });
+
+  it('sert un art octet à octet avec le bon content-type', async () => {
+    const res = await localApp.inject({ url: '/art/valorush-emblem.png' });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('image/png');
+    expect(res.rawPayload).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  });
+
+  it('sert une police woff2 avec le bon content-type', async () => {
+    const res = await localApp.inject({ url: '/fonts/archivo-latin-700-normal.woff2' });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('font/woff2');
+    expect(res.rawPayload).toEqual(Buffer.from([1, 2, 3]));
+  });
+
+  it('404 si le nom de fichier est hors whitelist (traversée de chemin, extension inattendue)', async () => {
+    expect((await localApp.inject({ url: '/art/..%2f..%2fpackage.json' })).statusCode).toBe(404);
+    expect((await localApp.inject({ url: '/art/valorush-emblem.exe' })).statusCode).toBe(404);
+    expect((await localApp.inject({ url: '/fonts/archivo-latin-700-normal.ttf' })).statusCode).toBe(404);
+  });
+
+  it('404 si le fichier n’existe pas sur le disque', async () => {
+    expect((await localApp.inject({ url: '/art/trophy.png' })).statusCode).toBe(404);
+  });
+
+  it('404 si publicDir n’est pas configuré', async () => {
+    const noPublicApp = buildApp({
+      db: openDb(':memory:'), apiKey: 'k', publicBaseUrl: 'https://valorush.vocaneo.com',
+      defaultEventKey: 'delta-2026', photosDir,
+    });
+    const res = await noPublicApp.inject({ url: '/art/valorush-emblem.png' });
+    expect(res.statusCode).toBe(404);
+  });
+});

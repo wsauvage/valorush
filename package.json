@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "npm run dev -w game",
     "build": "npm run build -w game",
+    "borne": "npm run borne -w game",
     "test": "npm run test -w game --if-present && npm run test -w server --if-present",
     "sim": "npm run sim -w game",
     "sim:profiles": "npm run sim:profiles -w game"

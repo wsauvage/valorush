@@ -14,6 +14,7 @@ const app = buildApp({
   apiKey: required('API_KEY'),
   publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'https://valorush.vocaneo.com',
   defaultEventKey: process.env.DEFAULT_EVENT_KEY ?? 'delta-2026',
+  photosDir: process.env.PHOTOS_DIR ?? '/var/www/valorush/data/photos',
 });
 
 const port = Number(process.env.PORT ?? 8090);

@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { playBotGame } from '../../game/scripts/botGame';
 import { buildApp } from './app';
 import { openDb } from './db';
@@ -14,9 +17,11 @@ const payload = (seed: number) => ({
 });
 
 beforeEach(async () => {
+  const photosDir = mkdtempSync(join(tmpdir(), 'vr-photos-'));
   app = buildApp({
     db: openDb(':memory:'), apiKey: 'k',
     publicBaseUrl: 'https://valorush.vocaneo.com', defaultEventKey: 'delta-2026',
+    photosDir,
   });
   for (const seed of [1, 2, 3]) {
     await app.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': 'k' }, payload: payload(seed) });

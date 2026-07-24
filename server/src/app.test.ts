@@ -1,20 +1,25 @@
 import { describe, expect, it } from 'vitest';
+import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { playBotGame } from '../../game/scripts/botGame';
 import { buildApp } from './app';
-import { getGameByToken, openDb, teamLeaderboard } from './db';
+import { getGameByToken, openDb, sessionPhotoKinds, teamLeaderboard } from './db';
 
 const API_KEY = 'test-key';
 
 function makeApp() {
   const db = openDb(':memory:');
+  const photosDir = mkdtempSync(join(tmpdir(), 'vr-photos-'));
   const app = buildApp({
     db,
     apiKey: API_KEY,
     publicBaseUrl: 'https://valorush.vocaneo.com',
     defaultEventKey: 'delta-2026',
+    photosDir,
     now: () => 1_753_300_000_000,
   });
-  return { db, app };
+  return { db, app, photosDir };
 }
 
 const payload = (seed = 7) => ({
@@ -202,6 +207,57 @@ describe('POST /api/games', () => {
       const res = await app.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': API_KEY }, payload: p2 });
       expect(res.statusCode).toBe(409);
       expect((db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE id = ?').get('cccccccc-dddd-4eee-8fff-000000000000') as { n: number }).n).toBe(0);
+    });
+  });
+
+  const SID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+  const jpeg = () => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+
+  describe('POST /api/sessions/:id/photos', () => {
+    it('201, écrit le fichier, enregistre la ligne, renvoie l URL publique', async () => {
+      const { db, app, photosDir } = makeApp();
+      const res = await app.inject({
+        method: 'POST', url: `/api/sessions/${SID}/photos?kind=p0`,
+        headers: { 'x-api-key': API_KEY, 'content-type': 'image/jpeg' },
+        payload: jpeg(),
+      });
+      expect(res.statusCode).toBe(201);
+      expect(res.json()).toEqual({ url: `https://valorush.vocaneo.com/photos/${SID}/p0.jpg` });
+      expect(readFileSync(join(photosDir, SID, 'p0.jpg'))).toEqual(jpeg());
+      expect(sessionPhotoKinds(db, SID)).toEqual(['p0']);
+    });
+
+    it('idempotent : un re-envoi écrase le fichier', async () => {
+      const { app, photosDir } = makeApp();
+      const send = (body: Buffer) => app.inject({
+        method: 'POST', url: `/api/sessions/${SID}/photos?kind=team`,
+        headers: { 'x-api-key': API_KEY, 'content-type': 'image/jpeg' }, payload: body,
+      });
+      await send(jpeg());
+      const res2 = await send(Buffer.from([0xff, 0xd8, 9, 9]));
+      expect(res2.statusCode).toBe(201);
+      expect(readFileSync(join(photosDir, SID, 'team.jpg'))).toEqual(Buffer.from([0xff, 0xd8, 9, 9]));
+    });
+
+    it('401 sans clé, 400 kind inconnu, 400 sessionId non-uuid (jamais d écriture disque)', async () => {
+      const { app, photosDir } = makeApp();
+      const noKey = await app.inject({ method: 'POST', url: `/api/sessions/${SID}/photos?kind=p0`, headers: { 'content-type': 'image/jpeg' }, payload: jpeg() });
+      expect(noKey.statusCode).toBe(401);
+      const badKind = await app.inject({ method: 'POST', url: `/api/sessions/${SID}/photos?kind=selfie`, headers: { 'x-api-key': API_KEY, 'content-type': 'image/jpeg' }, payload: jpeg() });
+      expect(badKind.statusCode).toBe(400);
+      const badSid = await app.inject({ method: 'POST', url: `/api/sessions/not-a-uuid/photos?kind=p0`, headers: { 'x-api-key': API_KEY, 'content-type': 'image/jpeg' }, payload: jpeg() });
+      expect(badSid.statusCode).toBe(400);
+      expect(existsSync(join(photosDir, 'not-a-uuid'))).toBe(false);
+    });
+
+    it('413 au-delà de 1 Mo', async () => {
+      const { app } = makeApp();
+      const res = await app.inject({
+        method: 'POST', url: `/api/sessions/${SID}/photos?kind=p0`,
+        headers: { 'x-api-key': API_KEY, 'content-type': 'image/jpeg' },
+        payload: Buffer.alloc(1_100_000, 1),
+      });
+      expect(res.statusCode).toBe(413);
     });
   });
 });

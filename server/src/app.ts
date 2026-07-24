@@ -2,7 +2,9 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import Database from 'better-sqlite3';
 import { z } from 'zod';
-import { getGameById, getGameByToken, individualLeaderboard, teamLeaderboard, upsertGame, upsertSession, setSessionMeta } from './db';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { getGameById, getGameByToken, individualLeaderboard, teamLeaderboard, upsertGame, upsertSession, setSessionMeta, upsertSessionPhoto, type PhotoKind } from './db';
 import { IngestError, ingestSchema, toGameRow } from './ingest';
 
 export interface AppOptions {
@@ -10,6 +12,7 @@ export interface AppOptions {
   apiKey: string;
   publicBaseUrl: string;
   defaultEventKey: string;
+  photosDir: string;
   /** Horloge injectable (tests). */
   now?: () => number;
 }
@@ -17,6 +20,11 @@ export interface AppOptions {
 export function buildApp(opts: AppOptions): FastifyInstance {
   const now = opts.now ?? (() => Date.now());
   const app = Fastify({ logger: true, bodyLimit: 2 * 1024 * 1024 });
+
+  // Upload photo : le body est le JPEG brut (contrat borne, plan 1).
+  app.addContentTypeParser('image/jpeg', { parseAs: 'buffer', bodyLimit: 1024 * 1024 }, (_req, body, done) =>
+    done(null, body),
+  );
 
   // CORS : l'API est appelée depuis la WebView Capacitor (origine
   // https://localhost sur Android) et depuis le dev/vitrine (localhost:5174,
@@ -82,6 +90,25 @@ export function buildApp(opts: AppOptions): FastifyInstance {
       setSessionMeta(opts.db, row.sessionId, row.eventKey, row.borneId);
     }
     return reply.code(existing ? 200 : 201).send({ token: row.token, url: `${opts.publicBaseUrl}/p/${row.token}` });
+  });
+
+  // sessionId sert de nom de dossier : UUID strict obligatoire (jamais de chemin client brut).
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  const PHOTO_KINDS = new Set(['p0', 'p1', 'team']);
+
+  app.post('/api/sessions/:id/photos', async (req, reply) => {
+    if (req.headers['x-api-key'] !== opts.apiKey) return reply.code(401).send({ error: 'unauthorized' });
+    const { id } = req.params as { id: string };
+    const { kind } = req.query as { kind?: string };
+    if (!UUID_RE.test(id)) return reply.code(400).send({ error: 'invalid_session_id' });
+    if (!kind || !PHOTO_KINDS.has(kind)) return reply.code(400).send({ error: 'invalid_kind' });
+    if (!Buffer.isBuffer(req.body)) return reply.code(400).send({ error: 'invalid_body' });
+    const dir = join(opts.photosDir, id);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `${kind}.jpg`), req.body);
+    upsertSession(opts.db, id, now());
+    upsertSessionPhoto(opts.db, id, kind as PhotoKind, `photos/${id}/${kind}.jpg`, now());
+    return reply.code(201).send({ url: `${opts.publicBaseUrl}/photos/${id}/${kind}.jpg` });
   });
 
   app.get('/api/health', async () => ({ ok: true }));

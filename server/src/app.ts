@@ -2,10 +2,14 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import Database from 'better-sqlite3';
 import { z } from 'zod';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getGameById, getGameByToken, individualLeaderboard, ranksForToken, sessionPhotoPaths, teamLeaderboard, upsertGame, upsertSession, setSessionMeta, upsertSessionPhoto, upsertContacts, type PhotoKind } from './db';
 import { IngestError, ingestSchema, toGameRow } from './ingest';
+import { duoVerdict } from '../../game/src/profile/duo';
+import { AXIS_KEYS, DEFAULT_PROFILE_TUNING, type AxisKey } from '../../game/src/profile/tuning';
+import type { OceanScores } from '../../game/src/profile/ocean';
+import type { PlayerProfile } from '../../game/src/profile/index';
 
 export interface AppOptions {
   db: Database.Database;
@@ -13,8 +17,22 @@ export interface AppOptions {
   publicBaseUrl: string;
   defaultEventKey: string;
   photosDir: string;
+  /** Dossier de la vitrine statique (server/deploy/public en local, /var/www/valorush/public
+   *  en prod — cf. index.ts) : sert `p/index.html` sous GET /p/:token. Absent → 404 (nginx
+   *  shadowe cette route en prod avant même qu'elle n'atteigne l'API, cf. nginx-valorush.conf). */
+  publicDir?: string;
   /** Horloge injectable (tests). */
   now?: () => number;
+}
+
+// Reconstruit un OceanScores minimal (seul `.score` est lu par duoVerdict) à partir
+// du profil déjà stocké en base — plutôt que de re-parser tout le GameLog et
+// rejouer computeProfile : mêmes valeurs (round3 près), car le profil stocké a été
+// calculé sur CE MÊME log par la borne à l'ingestion (server/src/ingest.ts).
+function toOceanScores(ocean: Record<AxisKey, number>): OceanScores {
+  const out = {} as OceanScores;
+  for (const axis of AXIS_KEYS) out[axis] = { score: ocean[axis], present: 1, lowConfidence: false };
+  return out;
 }
 
 export function buildApp(opts: AppOptions): FastifyInstance {
@@ -174,6 +192,17 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     // extension différente...).
     const paths = row.sessionId ? sessionPhotoPaths(opts.db, row.sessionId) : {};
     const photo = (k: PhotoKind): string | null => (paths[k] ? `${opts.publicBaseUrl}/${paths[k]}` : null);
+    const profiles = row.players.map((p) => JSON.parse(p.profile) as PlayerProfile) as [PlayerProfile, PlayerProfile];
+    // Verdict duo (plan photos-emails Task 3 §1) : les deux profils stockés viennent
+    // du même log (celui de CETTE partie) — reconstruire les entrées OCEAN à partir
+    // d'eux reproduit exactement le calcul fait par la borne à l'ingestion.
+    const duo = duoVerdict(
+      toOceanScores(profiles[0].ocean),
+      toOceanScores(profiles[1].ocean),
+      profiles[0].metrics,
+      profiles[1].metrics,
+      DEFAULT_PROFILE_TUNING,
+    );
     return {
       startupName: row.startupName,
       eventKey: row.eventKey,
@@ -187,7 +216,34 @@ export function buildApp(opts: AppOptions): FastifyInstance {
         profile: JSON.parse(p.profile),
       })),
       photos: { p0: photo('p0'), p1: photo('p1'), team: photo('team') },
+      duo,
     };
+  });
+
+  // Service statique local (plan photos-emails Task 3 §2) : en prod nginx sert
+  // /photos/ et /p/ directement (nginx-valorush.conf) et ces deux routes ne sont
+  // jamais atteintes — elles existent pour que le local reproduise fidèlement le
+  // comportement prod sans dépendre de nginx (npx tsx src/index.ts suffit).
+
+  const PHOTO_FILE_RE = /^(p0|p1|team)\.jpg$/;
+
+  app.get('/photos/:sid/:file', async (req, reply) => {
+    const { sid, file } = req.params as { sid: string; file: string };
+    if (!UUID_RE.test(sid) || !PHOTO_FILE_RE.test(file)) return reply.code(404).send();
+    const filePath = join(opts.photosDir, sid, file);
+    if (!existsSync(filePath)) return reply.code(404).send();
+    reply.type('image/jpeg');
+    return reply.send(createReadStream(filePath));
+  });
+
+  app.get('/p/:token', async (_req, reply) => {
+    // Un seul fichier HTML sert tous les tokens : le JS de la page lit le token
+    // dans location.pathname et appelle l'API en client (aucune validation ici).
+    if (!opts.publicDir) return reply.code(404).send();
+    const filePath = join(opts.publicDir, 'p', 'index.html');
+    if (!existsSync(filePath)) return reply.code(404).send();
+    reply.type('text/html');
+    return reply.send(createReadStream(filePath));
   });
 
   return app;

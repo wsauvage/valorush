@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { playBotGame } from '../../game/scripts/botGame';
@@ -65,6 +65,9 @@ describe('routes de lecture', () => {
     expect(typeof body.players[0].survived).toBe('boolean');
     expect(body.log).toBeUndefined();
     expect(body.borneId).toBeUndefined();
+    // Verdict duo (plan photos-emails Task 3 §1) : dérivé des deux profils déjà
+    // stockés (mêmes ocean/metrics que ceux utilisés en jeu, même log de référence).
+    expect(['jumeaux', 'opposes', 'meneur', 'accelerateur', 'equipage']).toContain(body.duo);
   });
 
   it('token inconnu → 404', async () => {
@@ -130,5 +133,77 @@ describe('classements illustrés et rangs (photos, token)', () => {
     upsertSessionPhoto(localDb, SID, 'p0', `photos/${SID}/p0-legacy.jpeg`, 999);
     const res = await localApp.inject({ url: `/api/games/${token1}` });
     expect(res.json().photos.p0).toBe(`https://valorush.vocaneo.com/photos/${SID}/p0-legacy.jpeg`);
+  });
+});
+
+describe('service statique local (/photos/, /p/) — plan photos-emails Task 3 §2', () => {
+  const SID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+  let photosDir: string;
+  let localApp: FastifyInstance;
+
+  beforeEach(() => {
+    photosDir = mkdtempSync(join(tmpdir(), 'vr-photos-'));
+    mkdirSync(join(photosDir, SID), { recursive: true });
+    writeFileSync(join(photosDir, SID, 'team.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]));
+  });
+
+  it('sert une photo octet à octet', async () => {
+    localApp = buildApp({
+      db: openDb(':memory:'), apiKey: 'k', publicBaseUrl: 'https://valorush.vocaneo.com',
+      defaultEventKey: 'delta-2026', photosDir,
+    });
+    const res = await localApp.inject({ url: `/photos/${SID}/team.jpg` });
+    expect(res.statusCode).toBe(200);
+    expect(res.rawPayload).toEqual(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]));
+  });
+
+  it('404 si le sessionId n’est pas un UUID strict', async () => {
+    localApp = buildApp({
+      db: openDb(':memory:'), apiKey: 'k', publicBaseUrl: 'https://valorush.vocaneo.com',
+      defaultEventKey: 'delta-2026', photosDir,
+    });
+    const res = await localApp.inject({ url: `/photos/not-a-uuid/team.jpg` });
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('404 si le nom de fichier est hors whitelist (p0|p1|team.jpg)', async () => {
+    localApp = buildApp({
+      db: openDb(':memory:'), apiKey: 'k', publicBaseUrl: 'https://valorush.vocaneo.com',
+      defaultEventKey: 'delta-2026', photosDir,
+    });
+    const res = await localApp.inject({ url: `/photos/${SID}/team.png` });
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('404 si le fichier attendu n’existe pas sur le disque', async () => {
+    localApp = buildApp({
+      db: openDb(':memory:'), apiKey: 'k', publicBaseUrl: 'https://valorush.vocaneo.com',
+      defaultEventKey: 'delta-2026', photosDir,
+    });
+    const res = await localApp.inject({ url: `/photos/${SID}/p0.jpg` });
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('GET /p/:token sert la page publique quand publicDir est fourni', async () => {
+    const publicDir = mkdtempSync(join(tmpdir(), 'vr-public-'));
+    mkdirSync(join(publicDir, 'p'), { recursive: true });
+    writeFileSync(join(publicDir, 'p', 'index.html'), '<!doctype html><title>page partie</title>');
+    localApp = buildApp({
+      db: openDb(':memory:'), apiKey: 'k', publicBaseUrl: 'https://valorush.vocaneo.com',
+      defaultEventKey: 'delta-2026', photosDir, publicDir,
+    });
+    const res = await localApp.inject({ url: '/p/abcd2345e1' });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('text/html');
+    expect(res.body).toBe(readFileSync(join(publicDir, 'p', 'index.html'), 'utf8'));
+  });
+
+  it('GET /p/:token → 404 si publicDir n’est pas configuré', async () => {
+    localApp = buildApp({
+      db: openDb(':memory:'), apiKey: 'k', publicBaseUrl: 'https://valorush.vocaneo.com',
+      defaultEventKey: 'delta-2026', photosDir,
+    });
+    const res = await localApp.inject({ url: '/p/abcd2345e1' });
+    expect(res.statusCode).toBe(404);
   });
 });

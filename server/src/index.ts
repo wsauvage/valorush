@@ -13,6 +13,11 @@ const required = (name: string): string => {
 const appDb = openDb(required('DB_PATH'));
 const photosDir = process.env.PHOTOS_DIR ?? '/var/www/valorush/data/photos';
 const publicBaseUrl = process.env.PUBLIC_BASE_URL ?? 'https://valorush.vocaneo.com';
+// En prod, nginx sert /photos/ et /p/ directement (nginx-valorush.conf) et
+// shadowe ces routes Fastify avant même qu'elles ne soient atteintes — cette
+// variable n'existe que pour que le local (sans nginx) reproduise le même
+// comportement (plan photos-emails Task 3 §2).
+const publicDir = process.env.PUBLIC_DIR ?? '/var/www/valorush/public';
 
 const app = buildApp({
   db: appDb,
@@ -20,6 +25,7 @@ const app = buildApp({
   publicBaseUrl,
   defaultEventKey: process.env.DEFAULT_EVENT_KEY ?? 'delta-2026',
   photosDir,
+  publicDir,
 });
 
 // Placeholder du template pm2 (server/deploy/) tant que la clé Brevo n'a pas

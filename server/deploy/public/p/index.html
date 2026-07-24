@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VALORUSH — Votre partie</title>
+<style>
+  :root {
+    --paper: #f5efdc;
+    --paper-2: #ece1c2;
+    --paper-card: #fffdf5;
+    --ink: #2b2118;
+    --muted: #7d715c;
+    --green: #1d7a3e;
+    --green-2: #145c2d;
+    --gold: #c9971c;
+    --p1: #2f6fed;
+    --p2: #f28a3c;
+    --font-serif: Georgia, 'Times New Roman', serif;
+    --font-hand: cursive;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    min-height: 100%;
+    background: var(--paper);
+    background-image:
+      radial-gradient(circle at 15% 5%, rgba(255, 255, 255, 0.35), transparent 45%),
+      radial-gradient(circle at 85% 95%, rgba(0, 0, 0, 0.05), transparent 45%);
+    color: var(--ink);
+    font-family: var(--font-serif);
+  }
+
+  .page {
+    max-width: 34rem;
+    margin: 0 auto;
+    padding: 1.75rem 1.1rem 3rem;
+  }
+
+  /* ---------- en-tête ---------- */
+
+  .brand {
+    text-align: center;
+    margin-bottom: 1.6rem;
+  }
+
+  .brand-mark {
+    font-weight: 700;
+    font-size: 1.1rem;
+    letter-spacing: 0.28em;
+    color: var(--muted);
+  }
+
+  .brand-mark b { color: var(--ink); }
+
+  .kicker {
+    font-family: var(--font-hand);
+    font-style: italic;
+    font-size: 1.15rem;
+    color: var(--muted);
+    margin-top: 0.9rem;
+  }
+
+  .startup-name {
+    font-size: clamp(1.8rem, 8vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.05;
+    margin: 0.2rem 0 0.7rem;
+    word-break: break-word;
+  }
+
+  .scoreline {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    font-size: 1.05rem;
+  }
+
+  .scoreline .amount {
+    color: var(--green);
+    font-weight: 700;
+    font-size: 1.4rem;
+  }
+
+  .scoreline .rank {
+    color: var(--muted);
+  }
+
+  /* ---------- polaroid équipe ---------- */
+
+  .polaroid-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 0.4rem 0 2rem;
+  }
+
+  .polaroid {
+    background: var(--paper-card);
+    padding: 0.7rem 0.7rem 1.6rem;
+    box-shadow: 0 10px 22px rgba(43, 33, 24, 0.22), 0 2px 0 rgba(43, 33, 24, 0.06);
+    transform: rotate(-2deg);
+    width: min(100%, 22rem);
+    position: relative;
+  }
+
+  .polaroid::before {
+    content: "";
+    position: absolute;
+    top: -0.55rem;
+    left: 50%;
+    width: 4.5rem;
+    height: 1.4rem;
+    margin-left: -2.25rem;
+    background: rgba(201, 151, 28, 0.55);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    transform: rotate(-3deg);
+  }
+
+  .polaroid img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    background: var(--paper-2);
+  }
+
+  .polaroid figcaption {
+    font-family: var(--font-hand);
+    text-align: center;
+    font-size: 1.2rem;
+    color: var(--muted);
+    margin-top: 0.6rem;
+  }
+
+  /* ---------- cartes joueurs ---------- */
+
+  .players {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+    margin-bottom: 1.8rem;
+  }
+
+  @media (min-width: 34rem) {
+    .players { grid-template-columns: 1fr 1fr; }
+  }
+
+  .player-card {
+    background: var(--paper-card);
+    border: 1px solid rgba(43, 33, 24, 0.12);
+    box-shadow: 0 6px 16px rgba(43, 33, 24, 0.1);
+    padding: 1.3rem 1.1rem 1.4rem;
+    text-align: center;
+  }
+
+  .player-card[data-p="0"] { --pc: var(--p1); }
+  .player-card[data-p="1"] { --pc: var(--p2); }
+
+  .avatar {
+    width: 4.6rem;
+    height: 4.6rem;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    margin: 0 auto 0.7rem;
+    border: 3px solid var(--pc, var(--gold));
+    background: var(--paper-2);
+  }
+
+  .avatar-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 1.6rem;
+    color: var(--paper-card);
+    background: var(--pc, var(--gold));
+  }
+
+  .player-name {
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: 0.02em;
+  }
+
+  .player-score {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0.15rem 0 0.9rem;
+  }
+
+  .player-you-are {
+    font-family: var(--font-hand);
+    font-style: italic;
+    color: var(--muted);
+    font-size: 1rem;
+  }
+
+  .player-title {
+    font-weight: 700;
+    font-size: 1.3rem;
+    margin: 0.1rem 0 0.35rem;
+  }
+
+  .player-tagline {
+    font-style: italic;
+    font-size: 0.95rem;
+    color: var(--ink);
+    margin-bottom: 0.6rem;
+  }
+
+  .player-desc {
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  /* ---------- duo ---------- */
+
+  .duo {
+    background: var(--paper-card);
+    border: 1px dashed rgba(43, 33, 24, 0.3);
+    padding: 1.3rem 1.2rem;
+    text-align: center;
+    margin-bottom: 1.6rem;
+  }
+
+  .duo-kicker {
+    font-family: var(--font-hand);
+    font-style: italic;
+    color: var(--muted);
+    font-size: 1.05rem;
+  }
+
+  .duo-title {
+    font-weight: 700;
+    font-size: 1.35rem;
+    color: var(--green);
+    margin: 0.15rem 0 0.5rem;
+  }
+
+  .duo-text {
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  /* ---------- footer / états ---------- */
+
+  .footer-note {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 1.4rem;
+  }
+
+  .state-screen {
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.6rem;
+    padding: 2rem 1.2rem;
+  }
+
+  .state-screen h1 {
+    font-size: 1.6rem;
+  }
+
+  .state-screen p {
+    color: var(--muted);
+    max-width: 26rem;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="state-screen">
+    <p class="kicker">VALORUSH</p>
+    <h1>Chargement de la partie…</h1>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Wording profils/duos — source game/src/ui/copy.yaml (sections `profiles`
+  // et `duos`) : la vitrine n'a pas accès aux sprites/illustrations de la
+  // borne, seul le texte est recopié ici. Resynchroniser à la main si le
+  // wording change côté copy.yaml.
+  var PROFILES = {
+    'O+': { title: 'L’EXPLORATEUR', tagline: 'Tu vas vers l’inconnu quand les autres restent en terrain connu.',
+      desc: 'Quand une enveloppe mystère te tendait les bras, tu l’as choisie. Les entrepreneurs comme toi découvrent des marchés que personne n’a encore vus.' },
+    'O-': { title: 'L’ARTISAN', tagline: 'Tu creuses ton sillon, et tu le creuses bien.',
+      desc: 'Tu as préféré les valeurs sûres aux paris obscurs. Les entrepreneurs comme toi bâtissent des maisons solides en maîtrisant leur métier à fond.' },
+    'C+': { title: 'L’ARCHITECTE', tagline: 'Tu construis pour durer.',
+      desc: 'Tu as sécurisé, planifié, épargné au bon moment. Les entrepreneurs comme toi transforment une idée en entreprise qui tient la distance.' },
+    'C-': { title: 'LE SPRINTEUR', tagline: 'Tu décides en mouvement.',
+      desc: 'Tu as joué vite, saisi l’instant, improvisé sans trembler. Les entrepreneurs comme toi attrapent les opportunités avant qu’elles ne refroidissent.' },
+    'E+': { title: 'LE NÉGOCIATEUR', tagline: 'Tu tiens ta position sans te coucher ni tout casser.',
+      desc: 'Face aux demandes abusives, tu as négocié plutôt que subir. Les entrepreneurs comme toi obtiennent ce que les autres n’osent pas demander.' },
+    'E-': { title: 'LE STRATÈGE DISCRET', tagline: 'Tu avances sans bruit et tu choisis tes batailles.',
+      desc: 'Tu as laissé le tumulte aux autres et joué tes coups au bon moment. Les entrepreneurs comme toi gagnent des guerres sans faire de fracas.' },
+    'A+': { title: 'LE FÉDÉRATEUR', tagline: 'Tu mises sur ton équipe autant que sur toi.',
+      desc: 'Tu as partagé, renfloué, joué collectif. Les entrepreneurs comme toi construisent des équipes qui déplacent des montagnes.' },
+    'A-': { title: 'L’INDÉPENDANT', tagline: 'Tu traces ta route.',
+      desc: 'Tu as compté d’abord sur tes propres forces. Les entrepreneurs comme toi avancent vite parce qu’ils savent tout faire par eux-mêmes.' },
+    'N+': { title: 'LE COMBATIF', tagline: 'Tu encaisses et tu repars aussitôt.',
+      desc: 'Après chaque coup dur, tu es reparti au combat. Les entrepreneurs comme toi ne restent jamais longtemps au tapis.' },
+    'N-': { title: 'LE ROC', tagline: 'Rien ne te fait dévier de ton cap.',
+      desc: 'Les coups durs ne t’ont pas fait changer de jeu. Les entrepreneurs comme toi gardent la tête froide quand tout le monde panique.' }
+  };
+
+  var DUOS = {
+    jumeaux: { title: 'LES JUMEAUX', text: 'Même instinct, même tempo. Vous n’avez pas besoin de vous parler pour vous comprendre.' },
+    opposes: { title: 'LES OPPOSÉS COMPLÉMENTAIRES', text: 'L’un voit ce que l’autre ne regarde pas. À deux, vous couvrez tout le terrain.' },
+    meneur: { title: 'LE MENEUR ET LE PILIER', text: 'L’un ouvre la voie, l’autre la consolide. Les grandes équipes se construisent comme ça.' },
+    accelerateur: { title: 'L’ACCÉLÉRATEUR ET LE FREIN', text: 'L’un pousse, l’autre dose. C’est exactement comme ça qu’on tient une course.' },
+    equipage: { title: 'L’ÉQUIPAGE ÉQUILIBRÉ', text: 'Ni jumeaux ni opposés : vous vous ajustez l’un à l’autre. C’est la marque des duos qui durent.' }
+  };
+
+  var app = document.getElementById('app');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function money(n) {
+    var v = typeof n === 'number' ? Math.round(n) : 0;
+    return v.toLocaleString('fr-FR') + ' €';
+  }
+
+  function initial(name) {
+    var t = String(name || '').trim();
+    return (t[0] || '?').toUpperCase();
+  }
+
+  function avatarHtml(url, name, playerIndex) {
+    if (url) return '<img class="avatar" src="' + esc(url) + '" alt="">';
+    return '<span class="avatar avatar-fallback">' + esc(initial(name)) + '</span>';
+  }
+
+  function rankFor(you, playerIndex) {
+    if (!you || !you.individual) return null;
+    for (var i = 0; i < you.individual.length; i++) {
+      if (you.individual[i].playerIndex === playerIndex) return you.individual[i].rank;
+    }
+    return null;
+  }
+
+  function ordinal(n) {
+    return n === 1 ? '1er' : n + 'e';
+  }
+
+  function renderState(title, text) {
+    app.innerHTML =
+      '<div class="page"><div class="state-screen">' +
+      '<p class="kicker">VALORUSH</p>' +
+      '<h1>' + esc(title) + '</h1>' +
+      (text ? '<p>' + esc(text) + '</p>' : '') +
+      '</div></div>';
+  }
+
+  function renderGame(game, you) {
+    var scoreParts = ['<span class="amount">' + money(game.teamScore) + '</span>'];
+    if (you && typeof you.teamRank === 'number' && typeof you.teamCount === 'number') {
+      scoreParts.push('<span class="rank">' + ordinal(you.teamRank) + ' sur ' + you.teamCount + '</span>');
+    }
+
+    var polaroid = '';
+    if (game.photos && game.photos.team) {
+      polaroid =
+        '<div class="polaroid-wrap"><figure class="polaroid">' +
+        '<img src="' + esc(game.photos.team) + '" alt="Photo de l’équipe ' + esc(game.startupName) + '">' +
+        '<figcaption>' + esc(game.startupName) + '</figcaption>' +
+        '</figure></div>';
+    }
+
+    var players = game.players.map(function (p, i) {
+      var pole = p.profile && p.profile.profileKey;
+      var prof = PROFILES[pole];
+      var photoKey = i === 0 ? 'p0' : 'p1';
+      var avatarUrl = game.photos ? game.photos[photoKey] : null;
+      var rank = rankFor(you, i);
+      var scoreLine = money(p.individualScore) + (rank ? ' — ' + ordinal(rank) : '');
+      var body = prof
+        ? '<p class="player-you-are">Profil</p>' +
+          '<h2 class="player-title">' + esc(prof.title) + '</h2>' +
+          '<p class="player-tagline">' + esc(prof.tagline) + '</p>' +
+          '<p class="player-desc">' + esc(prof.desc) + '</p>'
+        : '';
+      return (
+        '<article class="player-card" data-p="' + i + '">' +
+        avatarHtml(avatarUrl, p.pseudo, i) +
+        '<div class="player-name">' + esc(p.pseudo) + '</div>' +
+        '<div class="player-score">' + scoreLine + '</div>' +
+        body +
+        '</article>'
+      );
+    }).join('');
+
+    var duo = game.duo && DUOS[game.duo];
+    var duoHtml = duo
+      ? '<div class="duo">' +
+        '<p class="duo-kicker">Votre duo</p>' +
+        '<h2 class="duo-title">' + esc(duo.title) + '</h2>' +
+        '<p class="duo-text">' + esc(duo.text) + '</p>' +
+        '</div>'
+      : '';
+
+    app.innerHTML =
+      '<div class="page">' +
+      '<header class="brand">' +
+      '<div class="brand-mark"><b>VALO</b>RUSH</div>' +
+      '<p class="kicker">Le dossier fondateur de</p>' +
+      '<h1 class="startup-name">' + esc(game.startupName) + '</h1>' +
+      '<div class="scoreline">' + scoreParts.join('') + '</div>' +
+      '</header>' +
+      polaroid +
+      '<div class="players">' + players + '</div>' +
+      duoHtml +
+      '<p class="footer-note">VALORUSH — un jeu Vocaneo</p>' +
+      '</div>';
+  }
+
+  function token() {
+    var parts = location.pathname.split('/').filter(Boolean);
+    return parts[parts.length - 1] || '';
+  }
+
+  function load() {
+    var tk = token();
+    if (!tk) {
+      renderState('Partie introuvable', 'Le lien semble incomplet.');
+      return;
+    }
+    fetch('/api/games/' + encodeURIComponent(tk))
+      .then(function (res) {
+        if (!res.ok) throw new Error('not_found');
+        return res.json();
+      })
+      .then(function (game) {
+        return fetch('/api/leaderboard?token=' + encodeURIComponent(tk))
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .catch(function () { return null; })
+          .then(function (lb) { renderGame(game, lb && lb.you); });
+      })
+      .catch(function () {
+        renderState('Partie introuvable', 'Ce lien ne correspond à aucune partie enregistrée.');
+      });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

@@ -61,3 +61,12 @@ le serveur est apparu. Captures `.playwright-mcp/e2e-01..08`.
 4. Assumés/roadmap : scénario serveur-down rejoué en réel (le code des
    états d'erreur est revu + testé, pas rejoué en live), rétention emails
    `sent`, JSON corrompu `vr:contacts` → file vidée (pattern existant).
+
+## Mise en service prod (25/07, 0h30-1h)
+
+Déroulée avec William via `server/deploy/install-vps.sh` (3 correctifs en
+live : détection certificat par handshake SSL, création arborescence avec
+droits pixella, vhost certbot préservé). Point notable : **l expéditeur
+Brevo doit être validé dans le compte** — `no-reply@vocaneo.com` refusé,
+basculé sur `infos@app.vocaneo.fr` (validé) + reset du contact en pending.
+Email réellement reçu, chaîne complète validée en prod.

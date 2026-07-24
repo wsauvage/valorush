@@ -170,6 +170,11 @@ export interface IndividualEntry {
 }
 
 export function teamLeaderboard(db: Database.Database, eventKey: string, limit: number): TeamEntry[] {
+  // Départage total (score, started_at, id) : sans le id en dernier recours, deux
+  // parties à égalité parfaite de score et de date se voient attribuer un ordre
+  // arbitraire (SQLite) qui peut différer entre cet ORDER BY et celui de
+  // ranksForToken ci-dessous — le rang affiché doit être exactement reproductible
+  // par le calcul, même à égalité parfaite.
   const rows = db
     .prepare(
       `SELECT g.startup_name, g.team_score, g.started_at, g.session_id,
@@ -179,7 +184,7 @@ export function teamLeaderboard(db: Database.Database, eventKey: string, limit: 
        FROM games g JOIN game_players p ON p.game_id = g.id
        LEFT JOIN session_photos tp ON tp.session_id = g.session_id AND tp.kind = 'team'
        WHERE g.event_key = ?
-       GROUP BY g.id ORDER BY g.team_score DESC, g.started_at ASC LIMIT ?`,
+       GROUP BY g.id ORDER BY g.team_score DESC, g.started_at ASC, g.id ASC LIMIT ?`,
     )
     .all(eventKey, limit) as Record<string, unknown>[];
   return rows.map((r, i) => ({
@@ -193,13 +198,17 @@ export function teamLeaderboard(db: Database.Database, eventKey: string, limit: 
 }
 
 export function individualLeaderboard(db: Database.Database, eventKey: string, limit: number): IndividualEntry[] {
+  // Même logique de départage total qu'en équipe, + player_index en dernier
+  // recours : deux joueurs de la même partie peuvent être à égalité parfaite
+  // de score et de started_at (c'est la même partie), mais doivent obtenir
+  // deux rangs distincts, identiques à ceux de ranksForToken.
   const rows = db
     .prepare(
       `SELECT p.pseudo, p.individual_score, g.startup_name, ap.path AS avatar
        FROM game_players p JOIN games g ON g.id = p.game_id
        LEFT JOIN session_photos ap ON ap.session_id = g.session_id AND ap.kind = 'p' || p.player_index
        WHERE g.event_key = ?
-       ORDER BY p.individual_score DESC, g.started_at ASC LIMIT ?`,
+       ORDER BY p.individual_score DESC, g.started_at ASC, g.id ASC, p.player_index ASC LIMIT ?`,
     )
     .all(eventKey, limit) as Record<string, unknown>[];
   return rows.map((r, i) => ({
@@ -218,21 +227,47 @@ export function ranksForToken(
 ): { teamRank: number; teamCount: number; individual: { playerIndex: 0 | 1; rank: number }[] } | null {
   const game = getGameByToken(db, token);
   if (!game) return null;
+  // "Meilleur que" doit reproduire exactement l'ORDER BY de teamLeaderboard
+  // (score DESC, started_at ASC, id ASC) : un rang affiché doit être exactement
+  // reproductible par ce calcul, même à égalité parfaite de score et de date.
   const better = db
     .prepare(
       `SELECT COUNT(*) AS n FROM games
-       WHERE event_key = ? AND (team_score > ? OR (team_score = ? AND started_at < ?))`,
+       WHERE event_key = ? AND (
+         team_score > ?
+         OR (team_score = ? AND started_at < ?)
+         OR (team_score = ? AND started_at = ? AND id < ?)
+       )`,
     )
-    .get(game.eventKey, game.teamScore, game.teamScore, game.startedAt) as { n: number };
+    .get(game.eventKey, game.teamScore, game.teamScore, game.startedAt, game.teamScore, game.startedAt, game.id) as {
+    n: number;
+  };
   const total = db.prepare('SELECT COUNT(*) AS n FROM games WHERE event_key = ?').get(game.eventKey) as { n: number };
   const individual = ([0, 1] as const).map((p) => {
     const score = game.players[p].individualScore;
+    // Même départage total qu'individualLeaderboard (score DESC, started_at ASC,
+    // id ASC, player_index ASC) : deux joueurs de la même partie à égalité
+    // parfaite obtiennent deux rangs distincts, cohérents avec la liste.
     const b = db
       .prepare(
         `SELECT COUNT(*) AS n FROM game_players gp JOIN games gg ON gg.id = gp.game_id
-         WHERE gg.event_key = ? AND (gp.individual_score > ? OR (gp.individual_score = ? AND gg.started_at < ?))`,
+         WHERE gg.event_key = ? AND (
+           gp.individual_score > ?
+           OR (gp.individual_score = ? AND gg.started_at < ?)
+           OR (gp.individual_score = ? AND gg.started_at = ? AND (gg.id < ? OR (gg.id = ? AND gp.player_index < ?)))
+         )`,
       )
-      .get(game.eventKey, score, score, game.startedAt) as { n: number };
+      .get(
+        game.eventKey,
+        score,
+        score,
+        game.startedAt,
+        score,
+        game.startedAt,
+        game.id,
+        game.id,
+        p,
+      ) as { n: number };
     return { playerIndex: p, rank: b.n + 1 };
   });
   return { teamRank: better.n + 1, teamCount: total.n, individual };

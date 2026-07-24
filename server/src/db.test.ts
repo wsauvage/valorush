@@ -194,4 +194,28 @@ describe('classements illustrés et rangs', () => {
     expect(ranksForToken(db, 'inconnu123')).toBeNull();
     void dernier;
   });
+
+  it('égalité parfaite équipe (score + started_at) : rangs cohérents avec la liste', () => {
+    const db = openDb(':memory:');
+    const t1 = ingest(db, 1, null);
+    const t2 = ingest(db, 2, null);
+    const t3 = ingest(db, 3, null);
+    db.prepare('UPDATE games SET team_score = 5000, started_at = 42').run();
+    const list = teamLeaderboard(db, 'delta-2026', 10);
+    expect(list.map((e) => e.rank)).toEqual([1, 2, 3]);
+    const ranks = [t1, t2, t3].map((t) => ranksForToken(db, t)!.teamRank).sort((a, b) => a - b);
+    expect(ranks).toEqual([1, 2, 3]); // chaque partie retrouve exactement sa position affichée
+  });
+
+  it('égalité individuelle dans la même partie : deux rangs distincts et cohérents', () => {
+    const db = openDb(':memory:');
+    const t1 = ingest(db, 1, null);
+    db.prepare('UPDATE game_players SET individual_score = 300').run();
+    const list = individualLeaderboard(db, 'delta-2026', 10);
+    expect(list.map((e) => e.rank)).toEqual([1, 2]);
+    const r = ranksForToken(db, t1)!;
+    expect(r.individual.map((i) => i.rank).sort((a, b) => a - b)).toEqual([1, 2]);
+    // le playerIndex 0 départage avant le 1 (même partie, même score, même date)
+    expect(r.individual.find((i) => i.playerIndex === 0)!.rank).toBe(1);
+  });
 });

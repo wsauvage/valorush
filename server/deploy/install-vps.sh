@@ -28,10 +28,12 @@ ssh -t "$HOST" "sudo mv /tmp/valorush.conf /etc/nginx/sites-available/valorush.c
   && sudo nginx -t && sudo systemctl reload nginx"
 
 step "3/8 — Certificat HTTPS"
-if curl -sfI "https://$DOMAIN" >/dev/null 2>&1; then
+# Un handshake SSL réussi suffit (le code HTTP peut être 4xx/5xx tant que la
+# vitrine/l'API ne sont pas déployées) : 000 = pas de HTTPS, tout le reste = OK.
+if [ "$(curl -s -m 8 -o /dev/null -w '%{http_code}' "https://$DOMAIN" || true)" != "000" ]; then
   echo "   déjà en place — sauté"
 else
-  ssh -t "$HOST" "sudo certbot --nginx -d $DOMAIN"
+  ssh -t "$HOST" "sudo certbot --nginx -d $DOMAIN || sudo /snap/bin/certbot --nginx -d $DOMAIN"
 fi
 
 step "4/8 — API : build local + déploiement"

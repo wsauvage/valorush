@@ -88,13 +88,24 @@ function ordinal(n: number): string {
   return n === 1 ? '1er' : `${n}e`;
 }
 
+/** Sessions jamais réellement jouées (champs laissés au défaut, ex. quitté à la
+ *  volée en test) : elles polluent le classement sous un nom qui ressemble
+ *  trait pour trait à un vrai visiteur qui n'a pas encore joué. On les exclut
+ *  purement et simplement, quel que soit `origin` — ce n'est pas une vraie
+ *  concurrente, jamais une question de "qui regarde l'écran". */
+const isPlaceholderTeam = (name: string): boolean => name === COPY.setup.defaultStartup;
+const isPlaceholderPseudo = (name: string): boolean => (COPY.defaultNames as readonly string[]).includes(name);
+
 export function buildRankingView(
   team: LeaderboardPayload | undefined,
   individual: LeaderboardPayload | undefined,
   ctx: RankingCtx,
 ): RankingView {
-  const teamEntries = team?.entries ?? [];
-  const teamYou = team?.you;
+  const teamEntries = (team?.entries ?? []).filter((e) => !isPlaceholderTeam(e.startupName));
+  // Depuis l'accueil (aucune partie jouée), aucun "vous" ne doit apparaître —
+  // même si le serveur, par un token résiduel, en renvoyait un : on l'ignore
+  // à la source plutôt que de compter sur un filtrage d'affichage fragile.
+  const teamYou = ctx.origin === 'attract' ? undefined : team?.you;
   const teamRows: RankingRow[] = teamEntries.map((e) => ({
     rank: e.rank,
     title: esc(e.startupName),
@@ -107,8 +118,8 @@ export function buildRankingView(
   // « Vous êtes 1er sur 1 » doit se lire même quand l'équipe est déjà en tête du podium.
   const youNote = teamYou ? `${esc(ctx.startupName)} — ${COPY.ranking.you(ordinal(teamYou.teamRank), teamYou.teamCount)}` : null;
 
-  const indivEntries = individual?.entries ?? [];
-  const indivYou = individual?.you;
+  const indivEntries = (individual?.entries ?? []).filter((e) => !isPlaceholderPseudo(e.pseudo ?? ''));
+  const indivYou = ctx.origin === 'attract' ? undefined : individual?.you;
   const mineRanks = new Map((indivYou?.individual ?? []).map((i) => [i.rank, i.playerIndex] as const));
   const indivRows: RankingRow[] = indivEntries.map((e) => {
     const playerIndex = mineRanks.get(e.rank);
@@ -158,13 +169,17 @@ function rowAvatar(row: RankingRow, shape: 'polaroid' | 'round'): string {
 }
 
 function renderPodiumSpot(row: RankingRow | undefined, place: 1 | 2 | 3): string {
-  if (!row) return `<div class="rk-spot rk-spot-${place} empty"></div>`;
+  if (!row) return `<div class="rk-spot rk-spot-${place} empty"><div class="rk-step rk-step-${place}"></div></div>`;
+  // Le podium se lit comme un vrai podium de festival : marche or/argent/bronze
+  // sous chaque équipe, trophée en écusson au-dessus de la 1ère place.
+  const crown = place === 1 ? `<img class="rk-crown" src="${ART('trophy')}" alt="" draggable="false">` : '';
   return `
     <div class="rk-spot rk-spot-${place}${row.mine ? ' mine' : ''}">
-      <div class="rk-rank">${row.rank}</div>
+      ${crown}
       ${rowAvatar(row, 'polaroid')}
       <div class="rk-name">${row.title}</div>
       <div class="rk-score">${Math.round(row.score).toLocaleString('fr-FR')} €</div>
+      <div class="rk-step rk-step-${place}"><span class="rk-step-num">${row.rank}</span></div>
     </div>`;
 }
 

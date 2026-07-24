@@ -126,6 +126,60 @@ describe('buildRankingView', () => {
     expect(view.team.youNote).toContain('1er sur 1');
   });
 
+  it('origin "attract" (accueil, aucune partie jouée) : aucun "vous" même si le serveur en renvoie un', () => {
+    const team: LeaderboardPayload = {
+      entries: [{ rank: 1, startupName: 'MaBoîte', pseudos: ['Alice', 'Bob'], teamScore: 42_000, photoUrl: null }],
+      you: { teamRank: 1, teamCount: 1, individual: [{ playerIndex: 0, rank: 1 }, { playerIndex: 1, rank: 2 }] },
+    };
+    const individual: LeaderboardPayload = {
+      entries: [
+        { rank: 1, pseudo: 'Alice', startupName: 'MaBoîte', individualScore: 22_000, photoUrl: null },
+        { rank: 2, pseudo: 'Bob', startupName: 'MaBoîte', individualScore: 20_000, photoUrl: null },
+      ],
+      you: { teamRank: 1, teamCount: 1, individual: [{ playerIndex: 0, rank: 1 }, { playerIndex: 1, rank: 2 }] },
+    };
+    const attractCtx: RankingCtx = { ...ctx, origin: 'attract' };
+
+    const view = buildRankingView(team, individual, attractCtx);
+
+    expect(view.team.youNote).toBeNull();
+    expect(view.team.podium.every((r) => !r.mine)).toBe(true);
+    expect(view.individual.rows.every((r) => !r.mine)).toBe(true);
+    expect(view.individual.youNotes).toEqual([]);
+
+    const state: RankingState = { status: 'ok', team, individual };
+    const html = renderRanking(state, attractCtx);
+    expect(html).not.toContain('rk-outside');
+    expect(html).not.toContain('mine');
+  });
+
+  it('filtre les sessions jamais jouées (nom/pseudos restés au défaut) hors du classement, quel que soit origin', () => {
+    const team: LeaderboardPayload = {
+      entries: [
+        { rank: 1, startupName: 'Licorne SAS', pseudos: ['A', 'B'], teamScore: 99_000, photoUrl: null },
+        { rank: 2, startupName: 'VOTRE BOÎTE', pseudos: ['FONDATEUR 1', 'FONDATEUR 2'], teamScore: 0, photoUrl: null },
+      ],
+    };
+    const individual: LeaderboardPayload = {
+      entries: [
+        { rank: 1, pseudo: 'A', startupName: 'Licorne SAS', individualScore: 60_000, photoUrl: null },
+        { rank: 2, pseudo: 'FONDATEUR 1', startupName: 'VOTRE BOÎTE', individualScore: 0, photoUrl: null },
+        { rank: 3, pseudo: 'FONDATEUR 2', startupName: 'VOTRE BOÎTE', individualScore: 0, photoUrl: null },
+      ],
+    };
+
+    const view = buildRankingView(team, individual, ctx);
+
+    expect(view.team.podium.map((r) => r.title)).toEqual(['Licorne SAS']);
+    expect(view.team.rest).toEqual([]);
+    expect(view.individual.rows.map((r) => r.title)).toEqual(['A']);
+
+    const html = renderRanking({ status: 'ok', team, individual }, ctx);
+    expect(html).not.toContain('VOTRE BOÎTE');
+    expect(html).not.toContain('FONDATEUR 1');
+    expect(html).not.toContain('FONDATEUR 2');
+  });
+
   it('échappe le HTML des données serveur (startupName/pseudo hostiles)', () => {
     const team: LeaderboardPayload = {
       entries: [

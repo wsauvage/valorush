@@ -21,9 +21,11 @@ if [ "$ip" != "46.105.222.83" ]; then
 fi
 echo "   OK ($ip)"
 
-step "2/8 — nginx (vhost) — mot de passe sudo demandé"
+step "2/8 — nginx (vhost) + arborescence /var/www/valorush — mot de passe sudo demandé"
 rsync -az server/deploy/nginx-valorush.conf "$HOST":/tmp/valorush.conf
-ssh -t "$HOST" "sudo mv /tmp/valorush.conf /etc/nginx/sites-available/valorush.conf \
+ssh -t "$HOST" "sudo mkdir -p /var/www/valorush/server /var/www/valorush/public /var/www/valorush/data/photos \
+  && sudo chown -R pixella:pixella /var/www/valorush \
+  && sudo mv /tmp/valorush.conf /etc/nginx/sites-available/valorush.conf \
   && sudo ln -sf /etc/nginx/sites-available/valorush.conf /etc/nginx/sites-enabled/valorush.conf \
   && sudo nginx -t && sudo systemctl reload nginx"
 

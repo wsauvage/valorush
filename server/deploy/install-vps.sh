@@ -23,10 +23,17 @@ echo "   OK ($ip)"
 
 step "2/8 — nginx (vhost) + arborescence /var/www/valorush — mot de passe sudo demandé"
 rsync -az server/deploy/nginx-valorush.conf "$HOST":/tmp/valorush.conf
+# Le vhost n'est installé que s'il n'est pas déjà géré par certbot : l'écraser
+# retirerait les lignes SSL ajoutées par certbot (et relancerait son prompt à
+# chaque exécution). Pour pousser une MODIF du vhost après la mise en service :
+# éditer directement /etc/nginx/sites-available/valorush.conf sur le VPS (ou
+# supprimer le fichier puis relancer ce script ET certbot).
 ssh -t "$HOST" "sudo mkdir -p /var/www/valorush/server /var/www/valorush/public /var/www/valorush/data/photos \
   && sudo chown -R pixella:pixella /var/www/valorush \
-  && sudo mv /tmp/valorush.conf /etc/nginx/sites-available/valorush.conf \
-  && sudo ln -sf /etc/nginx/sites-available/valorush.conf /etc/nginx/sites-enabled/valorush.conf \
+  && if ! sudo grep -q 'managed by Certbot' /etc/nginx/sites-available/valorush.conf 2>/dev/null; then \
+       sudo mv /tmp/valorush.conf /etc/nginx/sites-available/valorush.conf \
+       && sudo ln -sf /etc/nginx/sites-available/valorush.conf /etc/nginx/sites-enabled/valorush.conf; \
+     else echo 'vhost déjà géré par certbot — conservé tel quel'; sudo rm -f /tmp/valorush.conf; fi \
   && sudo nginx -t && sudo systemctl reload nginx"
 
 step "3/8 — Certificat HTTPS"

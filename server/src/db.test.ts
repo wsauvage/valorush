@@ -19,7 +19,8 @@ import {
   pendingContactsReady,
   markContactSent,
   markContactError,
-  purgeOrphanSessions,
+  purgeCandidates,
+  deleteSessionPhotoRows,
 } from './db';
 import { ingestSchema, toGameRow } from './ingest';
 
@@ -267,7 +268,7 @@ describe('contacts prêts à envoyer et purge', () => {
     expect(row).toEqual({ status: 'sent', sent_at: 99_000 });
   });
 
-  it('purgeOrphanSessions : > 7 jours sans contact → photos et lignes supprimées, les autres intactes', () => {
+  it('purgeCandidates : > 7 jours sans contact → éligible ; les autres non', () => {
     const db = openDb(':memory:');
     const DAY = 24 * HOUR;
     upsertSession(db, SID, 1000);
@@ -275,9 +276,22 @@ describe('contacts prêts à envoyer et purge', () => {
     const SID2 = 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff';
     upsertSession(db, SID2, 1000);
     upsertContacts(db, SID2, 'tokn2345e1', 0, [{ playerIndex: 0, email: 'x@example.com' }], 1000);
-    const purged = purgeOrphanSessions(db, 1000 + 8 * DAY);
-    expect(purged).toEqual([SID]);
+    const candidates = purgeCandidates(db, 1000 + 8 * DAY);
+    expect(candidates).toEqual([SID]);
+    // SID2 a un contact : jamais candidate, même largement après 7 jours.
+    expect(sessionPhotoKinds(db, SID)).toEqual(['p0']); // purgeCandidates ne modifie rien
+  });
+
+  it('deleteSessionPhotoRows : supprime les lignes de la session, laisse les autres intactes', () => {
+    const db = openDb(':memory:');
+    upsertSession(db, SID, 1000);
+    upsertSessionPhoto(db, SID, 'p0', `photos/${SID}/p0.jpg`, 1000);
+    const SID2 = 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff';
+    upsertSession(db, SID2, 1000);
+    upsertSessionPhoto(db, SID2, 'p0', `photos/${SID2}/p0.jpg`, 1000);
+    deleteSessionPhotoRows(db, SID);
     expect(sessionPhotoKinds(db, SID)).toEqual([]);
+    expect(sessionPhotoKinds(db, SID2)).toEqual(['p0']);
     expect(db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE id = ?').get(SID2)).toEqual({ n: 1 });
   });
 });

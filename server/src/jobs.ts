@@ -7,7 +7,7 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type Database from 'better-sqlite3';
 import {
-  markContactError, markContactSent, pendingContactsReady, purgeOrphanSessions,
+  deleteSessionPhotoRows, markContactError, markContactSent, pendingContactsReady, purgeCandidates,
 } from './db';
 
 export interface JobsDeps {
@@ -16,6 +16,7 @@ export interface JobsDeps {
   publicBaseUrl: string;
   brevo: { apiKey: string; senderEmail: string; senderName: string } | null;
   fetchImpl?: typeof fetch;
+  rmImpl?: typeof rmSync;
   now?: () => number;
   log?: (msg: string) => void;
 }
@@ -41,6 +42,7 @@ function emailHtml(pseudo: string, url: string): string {
 export async function runJobsTick(deps: JobsDeps): Promise<{ sent: number; errors: number; purged: number }> {
   const now = deps.now ?? (() => Date.now());
   const fetchImpl = deps.fetchImpl ?? fetch;
+  const rmImpl = deps.rmImpl ?? rmSync;
   const log = deps.log ?? (() => {});
   let sent = 0;
   let errors = 0;
@@ -70,14 +72,22 @@ export async function runJobsTick(deps: JobsDeps): Promise<{ sent: number; error
     log('BREVO_API_KEY absent : contacts en attente, aucun envoi');
   }
 
-  const purgedIds = purgeOrphanSessions(deps.db, now());
-  for (const id of purgedIds) {
-    // L'id vient de la base (UUID validé à l'écriture) — jamais d'entrée client directe ici.
-    rmSync(join(deps.photosDir, id), { recursive: true, force: true });
+  let purged = 0;
+  for (const id of purgeCandidates(deps.db, now())) {
+    try {
+      // L'id vient de la base (UUID validé à l'écriture) — jamais d'entrée client directe.
+      // Fichiers d'abord, lignes ensuite : un rm en échec laisse les lignes en place,
+      // la session reste candidate et sera retentée au tick suivant (jamais d'orphelin disque).
+      rmImpl(join(deps.photosDir, id), { recursive: true, force: true });
+      deleteSessionPhotoRows(deps.db, id);
+      purged += 1;
+    } catch (e) {
+      log(`purge session ${id} en échec : ${e instanceof Error ? e.message : e}`);
+    }
   }
-  if (purgedIds.length > 0) log(`purge RGPD : ${purgedIds.length} session(s) sans contact`);
+  if (purged > 0) log(`purge RGPD : ${purged} session(s) sans contact`);
 
-  return { sent, errors, purged: purgedIds.length };
+  return { sent, errors, purged };
 }
 
 const TICK_MS = 5 * 60_000;

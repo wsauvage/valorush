@@ -394,9 +394,11 @@ export function markContactError(db: Database.Database, sessionId: string, playe
 
 const PURGE_AFTER_MS = 7 * 24 * 3_600_000; // hygiène RGPD spec §5
 
-/** Sessions > 7 jours sans aucun contact : lignes photos supprimées ; l'appelant supprime les fichiers. */
-export function purgeOrphanSessions(db: Database.Database, now: number): string[] {
-  const ids = (
+/** Sessions candidates à la purge RGPD : > 7 jours, aucun contact, au moins une photo.
+ *  Ne modifie rien — l'appelant ne committe la disparition en base (deleteSessionPhotoRows)
+ *  qu'après avoir supprimé les fichiers avec succès, pour ne jamais laisser d'orphelin disque. */
+export function purgeCandidates(db: Database.Database, now: number): string[] {
+  return (
     db
       .prepare(
         `SELECT s.id FROM sessions s
@@ -405,9 +407,9 @@ export function purgeOrphanSessions(db: Database.Database, now: number): string[
       )
       .all(now - PURGE_AFTER_MS) as { id: string }[]
   ).map((r) => r.id);
-  const del = db.prepare('DELETE FROM session_photos WHERE session_id = ?');
-  db.transaction(() => {
-    for (const id of ids) del.run(id);
-  })();
-  return ids;
+}
+
+/** À n'appeler qu'après suppression réussie des fichiers : committe la disparition en base. */
+export function deleteSessionPhotoRows(db: Database.Database, sessionId: string): void {
+  db.prepare('DELETE FROM session_photos WHERE session_id = ?').run(sessionId);
 }

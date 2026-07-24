@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { mkdirSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { playBotGame } from '../../game/scripts/botGame';
 import { ingestSchema, toGameRow } from './ingest';
 import {
-  openDb, upsertGame, upsertSession, setSessionMeta, upsertSessionPhoto, upsertContacts,
+  openDb, upsertGame, upsertSession, setSessionMeta, upsertSessionPhoto, upsertContacts, sessionPhotoKinds,
 } from './db';
 import { runJobsTick, type JobsDeps } from './jobs';
 
@@ -91,5 +91,30 @@ describe('runJobsTick — purge', () => {
     const r = await runJobsTick(deps({ db, photosDir, brevo: null }));
     expect(r.purged).toBe(1);
     expect(existsSync(join(photosDir, SID))).toBe(false);
+  });
+
+  it('rmSync en échec sur une session : ses lignes restent (retentée plus tard), les autres purgées quand même', async () => {
+    const { db, photosDir } = fixture(); // la session du fixture (SID) a une partie mais pas de contact
+    const OLD = NOW - 8 * 24 * 3_600_000;
+    const SID2 = 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff';
+    upsertSessionPhoto(db, SID, 'p0', `photos/${SID}/p0.jpg`, OLD);
+    db.prepare('UPDATE sessions SET created_at = ? WHERE id = ?').run(OLD, SID);
+    upsertSession(db, SID2, OLD);
+    upsertSessionPhoto(db, SID2, 'p0', `photos/${SID2}/p0.jpg`, OLD);
+    for (const sid of [SID, SID2]) {
+      mkdirSync(join(photosDir, sid), { recursive: true });
+      writeFileSync(join(photosDir, sid, 'p0.jpg'), Buffer.from([1]));
+    }
+    // Simule un rm qui échoue (EPERM/EBUSY) uniquement pour SID — l'injection est plus
+    // propre et portable qu'un chmod (dont l'échec réel dépend du filesystem/plateforme).
+    const rmImpl = vi.fn((path: Parameters<typeof rmSync>[0], opts: Parameters<typeof rmSync>[1]) => {
+      if (path === join(photosDir, SID)) throw new Error('EPERM: simulated');
+      rmSync(path, opts);
+    });
+    const r = await runJobsTick(deps({ db, photosDir, brevo: null, rmImpl: rmImpl as unknown as typeof rmSync }));
+    expect(r.purged).toBe(1); // SID2 purgée malgré l'échec sur SID
+    expect(sessionPhotoKinds(db, SID)).toEqual(['p0']); // lignes intactes → retentée au tick suivant
+    expect(sessionPhotoKinds(db, SID2)).toEqual([]);
+    expect(existsSync(join(photosDir, SID2))).toBe(false);
   });
 });

@@ -24,6 +24,7 @@ export const ingestSchema = z.object({
   token: z.string().regex(/^[a-z0-9]{8,16}$/),
   borneId: z.string().min(1).max(64),
   eventKey: z.string().min(1).max(64).optional(),
+  sessionId: z.string().uuid().optional(),
   log: logSchema,
 });
 
@@ -46,7 +47,7 @@ export function toGameRow(body: IngestBody, defaultEventKey: string, now: number
     startedAt: log.startedAtEpochMs,
     syncedAt: now,
     log: JSON.stringify(log),
-    sessionId: null,
+    sessionId: body.sessionId ?? null,
     players: ([0, 1] as const).map((p) => {
       const profile = computeProfile(log, p);
       return {

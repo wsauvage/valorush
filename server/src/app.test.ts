@@ -138,4 +138,36 @@ describe('POST /api/games', () => {
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({ error: 'invalid_log', reason: 'derivation_failed' });
   });
+
+  describe('POST /api/games avec sessionId', () => {
+    it('stocke le session_id et crée la session avec ses métadonnées', async () => {
+      const { db, app } = makeApp();
+      const p = { ...payload(), sessionId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee' };
+      const res = await app.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': API_KEY }, payload: p });
+      expect(res.statusCode).toBe(201);
+      const game = db.prepare('SELECT session_id FROM games WHERE id = ?').get(p.id) as { session_id: string };
+      expect(game.session_id).toBe(p.sessionId);
+      const session = db.prepare('SELECT event_key, borne_id FROM sessions WHERE id = ?').get(p.sessionId) as {
+        event_key: string;
+        borne_id: string;
+      };
+      expect(session).toEqual({ event_key: 'delta-2026', borne_id: 'borne-1' });
+    });
+
+    it('sans sessionId : session_id NULL, aucune session créée', async () => {
+      const { db, app } = makeApp();
+      const res = await app.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': API_KEY }, payload: payload() });
+      expect(res.statusCode).toBe(201);
+      expect((db.prepare('SELECT COUNT(*) AS n FROM sessions').get() as { n: number }).n).toBe(0);
+    });
+
+    it('sessionId non-uuid → 400', async () => {
+      const { app } = makeApp();
+      const res = await app.inject({
+        method: 'POST', url: '/api/games',
+        headers: { 'x-api-key': API_KEY }, payload: { ...payload(), sessionId: 'pas-un-uuid' },
+      });
+      expect(res.statusCode).toBe(400);
+    });
+  });
 });

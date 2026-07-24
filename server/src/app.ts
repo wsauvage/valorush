@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import Database from 'better-sqlite3';
 import { z } from 'zod';
-import { getGameById, getGameByToken, individualLeaderboard, teamLeaderboard, upsertGame } from './db';
+import { getGameById, getGameByToken, individualLeaderboard, teamLeaderboard, upsertGame, upsertSession, setSessionMeta } from './db';
 import { IngestError, ingestSchema, toGameRow } from './ingest';
 
 export interface AppOptions {
@@ -56,6 +56,10 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     const existing = getGameById(opts.db, row.id);
     if (existing) row.token = existing.token;
     try {
+      if (row.sessionId) {
+        upsertSession(opts.db, row.sessionId, now());
+        setSessionMeta(opts.db, row.sessionId, row.eventKey, row.borneId);
+      }
       upsertGame(opts.db, row);
     } catch (e) {
       // Cas résiduel : id nouveau dont le token entre en collision avec un

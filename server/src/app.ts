@@ -102,10 +102,16 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     const { kind } = req.query as { kind?: string };
     if (!UUID_RE.test(id)) return reply.code(400).send({ error: 'invalid_session_id' });
     if (!kind || !PHOTO_KINDS.has(kind)) return reply.code(400).send({ error: 'invalid_kind' });
-    if (!Buffer.isBuffer(req.body)) return reply.code(400).send({ error: 'invalid_body' });
+    const body = req.body as Buffer;
+    // La borne n'envoie que des JPEG canvas : magic bytes stricts. Sans ça, la clé
+    // API (embarquée dans l'APK, extractible) permettrait d'héberger n'importe quel
+    // contenu servi publiquement sous /photos/.
+    if (!Buffer.isBuffer(body) || body.length < 4 || body[0] !== 0xff || body[1] !== 0xd8 || body[2] !== 0xff) {
+      return reply.code(400).send({ error: 'invalid_jpeg' });
+    }
     const dir = join(opts.photosDir, id);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, `${kind}.jpg`), req.body);
+    writeFileSync(join(dir, `${kind}.jpg`), body);
     upsertSession(opts.db, id, now());
     upsertSessionPhoto(opts.db, id, kind as PhotoKind, `photos/${id}/${kind}.jpg`, now());
     return reply.code(201).send({ url: `${opts.publicBaseUrl}/photos/${id}/${kind}.jpg` });

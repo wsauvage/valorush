@@ -234,9 +234,9 @@ describe('POST /api/games', () => {
         headers: { 'x-api-key': API_KEY, 'content-type': 'image/jpeg' }, payload: body,
       });
       await send(jpeg());
-      const res2 = await send(Buffer.from([0xff, 0xd8, 9, 9]));
+      const res2 = await send(Buffer.from([0xff, 0xd8, 0xff, 9, 9]));
       expect(res2.statusCode).toBe(201);
-      expect(readFileSync(join(photosDir, SID, 'team.jpg'))).toEqual(Buffer.from([0xff, 0xd8, 9, 9]));
+      expect(readFileSync(join(photosDir, SID, 'team.jpg'))).toEqual(Buffer.from([0xff, 0xd8, 0xff, 9, 9]));
     });
 
     it('401 sans clé, 400 kind inconnu, 400 sessionId non-uuid (jamais d écriture disque)', async () => {
@@ -258,6 +258,17 @@ describe('POST /api/games', () => {
         payload: Buffer.alloc(1_100_000, 1),
       });
       expect(res.statusCode).toBe(413);
+    });
+
+    it('400 si le body n est pas un JPEG (magic bytes) ou est vide — jamais d écriture', async () => {
+      const { app, photosDir } = makeApp();
+      const send = (body: Buffer) => app.inject({
+        method: 'POST', url: `/api/sessions/${SID}/photos?kind=p0`,
+        headers: { 'x-api-key': API_KEY, 'content-type': 'image/jpeg' }, payload: body,
+      });
+      expect((await send(Buffer.alloc(0))).statusCode).toBe(400);
+      expect((await send(Buffer.from('pas un jpeg du tout'))).statusCode).toBe(400);
+      expect(existsSync(join(photosDir, SID, 'p0.jpg'))).toBe(false);
     });
   });
 });

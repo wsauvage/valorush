@@ -15,8 +15,33 @@ import {
   setSessionMeta,
   upsertSessionPhoto,
   sessionPhotoKinds,
+  upsertContacts,
+  pendingContactsReady,
+  markContactSent,
+  markContactError,
+  purgeOrphanSessions,
 } from './db';
 import { ingestSchema, toGameRow } from './ingest';
+
+const SID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+
+/** Fait exister une partie ingérée référencée par une session — partagé par les describes ci-dessous. */
+function ingest(db: Database.Database, seed: number, sessionId: string | null): string {
+  const body = {
+    id: `11111111-2222-4333-8444-${String(seed).padStart(12, '0')}`,
+    token: `tokn2345e${seed % 10}`,
+    borneId: 'borne-1',
+    ...(sessionId ? { sessionId } : {}),
+    log: playBotGame(4, 0.5, seed).log,
+  };
+  const row = toGameRow(ingestSchema.parse(body), 'delta-2026', 1000 + seed);
+  if (row.sessionId) {
+    upsertSession(db, row.sessionId, 1000);
+    setSessionMeta(db, row.sessionId, row.eventKey, row.borneId);
+  }
+  upsertGame(db, row);
+  return row.token;
+}
 
 /** Fixture : une vraie partie bot transformée en GameRow. */
 export function makeRow(seed: number, over: Partial<GameRow> = {}): GameRow {
@@ -137,25 +162,6 @@ describe('sessions et photos', () => {
 });
 
 describe('classements illustrés et rangs', () => {
-  const SID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
-
-  function ingest(db: Database.Database, seed: number, sessionId: string | null): string {
-    const body = {
-      id: `11111111-2222-4333-8444-${String(seed).padStart(12, '0')}`,
-      token: `tokn2345e${seed % 10}`,
-      borneId: 'borne-1',
-      ...(sessionId ? { sessionId } : {}),
-      log: playBotGame(4, 0.5, seed).log,
-    };
-    const row = toGameRow(ingestSchema.parse(body), 'delta-2026', 1000 + seed);
-    if (row.sessionId) {
-      upsertSession(db, row.sessionId, 1000);
-      setSessionMeta(db, row.sessionId, row.eventKey, row.borneId);
-    }
-    upsertGame(db, row);
-    return row.token;
-  }
-
   it('teamLeaderboard expose photoPath quand la session a une photo d équipe', () => {
     const db = openDb(':memory:');
     ingest(db, 1, SID);
@@ -217,5 +223,61 @@ describe('classements illustrés et rangs', () => {
     expect(r.individual.map((i) => i.rank).sort((a, b) => a - b)).toEqual([1, 2]);
     // le playerIndex 0 départage avant le 1 (même partie, même score, même date)
     expect(r.individual.find((i) => i.playerIndex === 0)!.rank).toBe(1);
+  });
+});
+
+describe('contacts prêts à envoyer et purge', () => {
+  const HOUR = 3_600_000;
+
+  it('pendingContactsReady : prêt quand la partie est là et les photos au complet', () => {
+    const db = openDb(':memory:');
+    const token = ingest(db, 1, SID); // helper du describe précédent
+    upsertContacts(db, SID, token, 1, [{ playerIndex: 0, email: 'lea@example.com' }], 10_000);
+    expect(pendingContactsReady(db, 10_000 + HOUR / 2)).toHaveLength(0); // photo manquante, filet pas atteint
+    upsertSessionPhoto(db, SID, 'p0', `photos/${SID}/p0.jpg`, 11_000);
+    const ready = pendingContactsReady(db, 10_000 + HOUR / 2);
+    expect(ready).toHaveLength(1);
+    expect(ready[0]).toMatchObject({ sessionId: SID, playerIndex: 0, email: 'lea@example.com', token, pseudo: expect.any(String) });
+  });
+
+  it('pendingContactsReady : filet 1 h — part même sans photos', () => {
+    const db = openDb(':memory:');
+    const token = ingest(db, 1, SID);
+    upsertContacts(db, SID, token, 3, [{ playerIndex: 0, email: 'lea@example.com' }], 10_000);
+    expect(pendingContactsReady(db, 10_000 + HOUR - 1)).toHaveLength(0);
+    expect(pendingContactsReady(db, 10_000 + HOUR + 1)).toHaveLength(1);
+  });
+
+  it('pendingContactsReady : jamais prêt sans partie de référence ingérée', () => {
+    const db = openDb(':memory:');
+    upsertSession(db, SID, 1000);
+    upsertContacts(db, SID, 'tokninconnu', 0, [{ playerIndex: 0, email: 'lea@example.com' }], 10_000);
+    expect(pendingContactsReady(db, 10_000 + 10 * HOUR)).toHaveLength(0);
+  });
+
+  it('markContactSent / markContactError', () => {
+    const db = openDb(':memory:');
+    const token = ingest(db, 1, SID);
+    upsertContacts(db, SID, token, 0, [{ playerIndex: 0, email: 'lea@example.com' }], 10_000);
+    markContactError(db, SID, 0, 'HTTP 500');
+    let row = db.prepare('SELECT status, error FROM session_contacts WHERE session_id = ?').get(SID) as { status: string; error: string };
+    expect(row).toEqual({ status: 'error', error: 'HTTP 500' });
+    markContactSent(db, SID, 0, 99_000);
+    row = db.prepare('SELECT status, sent_at FROM session_contacts WHERE session_id = ?').get(SID) as never;
+    expect(row).toEqual({ status: 'sent', sent_at: 99_000 });
+  });
+
+  it('purgeOrphanSessions : > 7 jours sans contact → photos et lignes supprimées, les autres intactes', () => {
+    const db = openDb(':memory:');
+    const DAY = 24 * HOUR;
+    upsertSession(db, SID, 1000);
+    upsertSessionPhoto(db, SID, 'p0', `photos/${SID}/p0.jpg`, 1000);
+    const SID2 = 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff';
+    upsertSession(db, SID2, 1000);
+    upsertContacts(db, SID2, 'tokn2345e1', 0, [{ playerIndex: 0, email: 'x@example.com' }], 1000);
+    const purged = purgeOrphanSessions(db, 1000 + 8 * DAY);
+    expect(purged).toEqual([SID]);
+    expect(sessionPhotoKinds(db, SID)).toEqual([]);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE id = ?').get(SID2)).toEqual({ n: 1 });
   });
 });

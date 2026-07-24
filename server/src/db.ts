@@ -341,3 +341,73 @@ export function upsertContacts(
   })();
   return 'created';
 }
+
+// -------------------------------------------------------------- jobs de fond
+
+export interface ReadyContact {
+  sessionId: string;
+  playerIndex: 0 | 1;
+  email: string;
+  token: string;
+  pseudo: string;
+}
+
+const CONTACT_GRACE_MS = 3_600_000; // filet spec §4 : 1 h après la saisie, on envoie même incomplet
+
+/** Contacts pending dont la partie de référence est ingérée ET (photos au complet OU filet 1 h atteint). */
+export function pendingContactsReady(db: Database.Database, now: number): ReadyContact[] {
+  const rows = db
+    .prepare(
+      `SELECT c.session_id, c.player_index, c.email, c.reference_token, c.photos_expected, c.created_at,
+              g.token AS game_token, gp.pseudo,
+              (SELECT COUNT(*) FROM session_photos sp WHERE sp.session_id = c.session_id) AS photo_count
+       FROM session_contacts c
+       JOIN games g ON g.token = c.reference_token
+       JOIN game_players gp ON gp.game_id = g.id AND gp.player_index = c.player_index
+       WHERE c.status IN ('pending', 'error')`,
+    )
+    .all() as Record<string, unknown>[];
+  return rows
+    .filter(
+      (r) =>
+        (r.photo_count as number) >= (r.photos_expected as number) ||
+        now - (r.created_at as number) >= CONTACT_GRACE_MS,
+    )
+    .map((r) => ({
+      sessionId: r.session_id as string,
+      playerIndex: r.player_index as 0 | 1,
+      email: r.email as string,
+      token: r.game_token as string,
+      pseudo: r.pseudo as string,
+    }));
+}
+
+export function markContactSent(db: Database.Database, sessionId: string, playerIndex: 0 | 1, now: number): void {
+  db.prepare(`UPDATE session_contacts SET status = 'sent', sent_at = ?, error = NULL WHERE session_id = ? AND player_index = ?`)
+    .run(now, sessionId, playerIndex);
+}
+
+export function markContactError(db: Database.Database, sessionId: string, playerIndex: 0 | 1, error: string): void {
+  db.prepare(`UPDATE session_contacts SET status = 'error', error = ? WHERE session_id = ? AND player_index = ?`)
+    .run(error.slice(0, 500), sessionId, playerIndex);
+}
+
+const PURGE_AFTER_MS = 7 * 24 * 3_600_000; // hygiène RGPD spec §5
+
+/** Sessions > 7 jours sans aucun contact : lignes photos supprimées ; l'appelant supprime les fichiers. */
+export function purgeOrphanSessions(db: Database.Database, now: number): string[] {
+  const ids = (
+    db
+      .prepare(
+        `SELECT s.id FROM sessions s
+         WHERE s.created_at < ? AND NOT EXISTS (SELECT 1 FROM session_contacts c WHERE c.session_id = s.id)
+           AND EXISTS (SELECT 1 FROM session_photos p WHERE p.session_id = s.id)`,
+      )
+      .all(now - PURGE_AFTER_MS) as { id: string }[]
+  ).map((r) => r.id);
+  const del = db.prepare('DELETE FROM session_photos WHERE session_id = ?');
+  db.transaction(() => {
+    for (const id of ids) del.run(id);
+  })();
+  return ids;
+}

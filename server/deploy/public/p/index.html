@@ -220,6 +220,14 @@
     color: var(--muted);
   }
 
+  .player-nuance {
+    font-family: var(--font-hand);
+    font-style: italic;
+    font-size: 0.92rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+  }
+
   /* ---------- duo ---------- */
 
   .duo {
@@ -321,6 +329,21 @@
       desc: 'Les coups durs ne t’ont pas fait changer de jeu. Les entrepreneurs comme toi gardent la tête froide quand tout le monde panique.' }
   };
 
+  // Nuance (trait secondaire, cf. game/src/ui/reveal.ts) — même wording que
+  // COPY.nuances dans copy.yaml. Resynchroniser à la main si le wording change.
+  var NUANCES = {
+    'O+': 'Avec en plus un vrai goût pour l’inconnu.',
+    'O-': 'Avec en plus le souci de maîtriser ton terrain.',
+    'C+': 'Avec en plus un solide sens de la construction.',
+    'C-': 'Avec en plus une belle vitesse d’exécution.',
+    'E+': 'Avec en plus du répondant dans la négociation.',
+    'E-': 'Avec en plus l’art de choisir tes batailles.',
+    'A+': 'Avec en plus l’esprit d’équipe chevillé au corps.',
+    'A-': 'Avec en plus une vraie autonomie.',
+    'N+': 'Avec en plus une sacrée capacité de rebond.',
+    'N-': 'Avec en plus un calme à toute épreuve.'
+  };
+
   var DUOS = {
     jumeaux: { title: 'LES JUMEAUX', text: 'Même instinct, même tempo. Vous n’avez pas besoin de vous parler pour vous comprendre.' },
     opposes: { title: 'LES OPPOSÉS COMPLÉMENTAIRES', text: 'L’un voit ce que l’autre ne regarde pas. À deux, vous couvrez tout le terrain.' },
@@ -391,6 +414,7 @@
     var players = game.players.map(function (p, i) {
       var pole = p.profile && p.profile.profileKey;
       var prof = PROFILES[pole];
+      var nuance = p.profile && NUANCES[p.profile.secondaryKey];
       var photoKey = i === 0 ? 'p0' : 'p1';
       var avatarUrl = game.photos ? game.photos[photoKey] : null;
       var rank = rankFor(you, i);
@@ -399,7 +423,8 @@
         ? '<p class="player-you-are">Profil</p>' +
           '<h2 class="player-title">' + esc(prof.title) + '</h2>' +
           '<p class="player-tagline">' + esc(prof.tagline) + '</p>' +
-          '<p class="player-desc">' + esc(prof.desc) + '</p>'
+          '<p class="player-desc">' + esc(prof.desc) + '</p>' +
+          (nuance ? '<p class="player-nuance">' + esc(nuance) + '</p>' : '')
         : '';
       return (
         '<article class="player-card" data-p="' + i + '">' +

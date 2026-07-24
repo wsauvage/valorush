@@ -39,4 +39,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Photomaton : getUserMedia dans la WebView exige la permission Android CAMERA. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Caméra non obligatoire : le jeu reste installable/jouable sans (skip silencieux). -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>

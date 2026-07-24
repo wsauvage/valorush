@@ -56,9 +56,12 @@ native, et le verrouillage kiosque n'est pas souhaité.
 
 ## Points à valider sur la borne
 
-- [ ] **Caméra dans la WebView** : `getUserMedia` dans Capacitor demande la
-      permission CAMERA dans le manifest + un grant runtime — à câbler et
-      tester quand le module photo du reveal existera.
+- [ ] **Caméra dans la WebView** : câblé le 24/07/2026 — permission `CAMERA`
+      au manifest (+ `uses-feature` non obligatoire) et demande au lancement
+      dans `MainActivity` (accordée une fois par le staff, jamais de popup en
+      session ; Capacitor accorde ensuite la permission web à la WebView).
+      Reste à **valider sur la borne** : premier lancement → accorder la
+      permission → parcours photomaton complet (3 photos, aperçus, avatars).
 - [ ] Multitouch réel : taper des deux côtés **simultanément**.
 - [ ] Test d'endurance : une journée complète en boucle (fuites mémoire §13 —
       le jeu recrée son moteur à chaque partie, l'UI ne garde pas de
@@ -70,7 +73,8 @@ native, et le verrouillage kiosque n'est pas souhaité.
 - [ ] Luminosité 100 %, alimentation secteur branchée, câble sécurisé
 - [ ] **APK release signé** installé (le debug sert au dev uniquement)
 - [ ] Icône VALORUSH sur l'écran d'accueil, relance vérifiée après reboot
-- [ ] Session de test complète (2 joueurs, 3 parties, reveal, QR, email)
+- [ ] Session de test complète (2 joueurs, photos, 3 parties, reveal, QR, email)
+- [ ] Permission caméra accordée (une fois, au premier lancement de l'APK)
 - [ ] Audio audible dans le bruit du stand (volume max, sons percussifs)
 - [ ] Export des données de la veille effectué et vidé
 - [ ] Mises à jour auto Android désactivées

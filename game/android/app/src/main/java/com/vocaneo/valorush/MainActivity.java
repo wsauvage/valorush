@@ -1,5 +1,7 @@
 package com.vocaneo.valorush;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -13,6 +15,13 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         // Borne : l'écran ne doit jamais se mettre en veille
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // Photomaton : la WebView exige la permission Android CAMERA pour getUserMedia.
+        // Demandée au lancement (une fois, accordée par le staff) pour que les joueurs
+        // ne voient jamais de popup en pleine session ; Capacitor accorde ensuite
+        // lui-même la permission web à la WebView (BridgeWebChromeClient).
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] { Manifest.permission.CAMERA }, 1);
+        }
     }
 
     @Override

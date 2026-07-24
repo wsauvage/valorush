@@ -158,6 +158,7 @@ export interface TeamEntry {
   pseudos: [string, string];
   teamScore: number;
   startedAt: number;
+  photoPath: string | null;
 }
 
 export interface IndividualEntry {
@@ -165,15 +166,18 @@ export interface IndividualEntry {
   pseudo: string;
   individualScore: number;
   startupName: string;
+  photoPath: string | null;
 }
 
 export function teamLeaderboard(db: Database.Database, eventKey: string, limit: number): TeamEntry[] {
   const rows = db
     .prepare(
-      `SELECT g.startup_name, g.team_score, g.started_at,
+      `SELECT g.startup_name, g.team_score, g.started_at, g.session_id,
               MAX(CASE WHEN p.player_index = 0 THEN p.pseudo END) AS p0,
-              MAX(CASE WHEN p.player_index = 1 THEN p.pseudo END) AS p1
+              MAX(CASE WHEN p.player_index = 1 THEN p.pseudo END) AS p1,
+              MAX(tp.path) AS team_photo
        FROM games g JOIN game_players p ON p.game_id = g.id
+       LEFT JOIN session_photos tp ON tp.session_id = g.session_id AND tp.kind = 'team'
        WHERE g.event_key = ?
        GROUP BY g.id ORDER BY g.team_score DESC, g.started_at ASC LIMIT ?`,
     )
@@ -184,14 +188,16 @@ export function teamLeaderboard(db: Database.Database, eventKey: string, limit: 
     pseudos: [r.p0 as string, r.p1 as string],
     teamScore: r.team_score as number,
     startedAt: r.started_at as number,
+    photoPath: (r.team_photo as string | null) ?? null,
   }));
 }
 
 export function individualLeaderboard(db: Database.Database, eventKey: string, limit: number): IndividualEntry[] {
   const rows = db
     .prepare(
-      `SELECT p.pseudo, p.individual_score, g.startup_name
+      `SELECT p.pseudo, p.individual_score, g.startup_name, ap.path AS avatar
        FROM game_players p JOIN games g ON g.id = p.game_id
+       LEFT JOIN session_photos ap ON ap.session_id = g.session_id AND ap.kind = 'p' || p.player_index
        WHERE g.event_key = ?
        ORDER BY p.individual_score DESC, g.started_at ASC LIMIT ?`,
     )
@@ -201,7 +207,35 @@ export function individualLeaderboard(db: Database.Database, eventKey: string, l
     pseudo: r.pseudo as string,
     individualScore: r.individual_score as number,
     startupName: r.startup_name as string,
+    photoPath: (r.avatar as string | null) ?? null,
   }));
+}
+
+/** Rang réel d'une partie (et de ses joueurs) dans son événement — même ordre que les classements. */
+export function ranksForToken(
+  db: Database.Database,
+  token: string,
+): { teamRank: number; teamCount: number; individual: { playerIndex: 0 | 1; rank: number }[] } | null {
+  const game = getGameByToken(db, token);
+  if (!game) return null;
+  const better = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM games
+       WHERE event_key = ? AND (team_score > ? OR (team_score = ? AND started_at < ?))`,
+    )
+    .get(game.eventKey, game.teamScore, game.teamScore, game.startedAt) as { n: number };
+  const total = db.prepare('SELECT COUNT(*) AS n FROM games WHERE event_key = ?').get(game.eventKey) as { n: number };
+  const individual = ([0, 1] as const).map((p) => {
+    const score = game.players[p].individualScore;
+    const b = db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM game_players gp JOIN games gg ON gg.id = gp.game_id
+         WHERE gg.event_key = ? AND (gp.individual_score > ? OR (gp.individual_score = ? AND gg.started_at < ?))`,
+      )
+      .get(game.eventKey, score, score, game.startedAt) as { n: number };
+    return { playerIndex: p, rank: b.n + 1 };
+  });
+  return { teamRank: better.n + 1, teamCount: total.n, individual };
 }
 
 // ------------------------------------------------------------- sessions & photos

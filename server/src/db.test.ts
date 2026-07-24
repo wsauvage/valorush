@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type Database from 'better-sqlite3';
 import { playBotGame } from '../../game/scripts/botGame';
 import { computeProfile } from '../../game/src/profile/index';
 import type { GameRow } from './db';
@@ -7,6 +8,7 @@ import {
   getGameByToken,
   individualLeaderboard,
   openDb,
+  ranksForToken,
   teamLeaderboard,
   upsertGame,
   upsertSession,
@@ -14,6 +16,7 @@ import {
   upsertSessionPhoto,
   sessionPhotoKinds,
 } from './db';
+import { ingestSchema, toGameRow } from './ingest';
 
 /** Fixture : une vraie partie bot transformée en GameRow. */
 export function makeRow(seed: number, over: Partial<GameRow> = {}): GameRow {
@@ -130,5 +133,65 @@ describe('sessions et photos', () => {
     expect(() => openDb(':memory:')).not.toThrow();
     const cols = db.prepare(`PRAGMA table_info(games)`).all() as { name: string }[];
     expect(cols.some((c) => c.name === 'session_id')).toBe(true);
+  });
+});
+
+describe('classements illustrés et rangs', () => {
+  const SID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+
+  function ingest(db: Database.Database, seed: number, sessionId: string | null): string {
+    const body = {
+      id: `11111111-2222-4333-8444-${String(seed).padStart(12, '0')}`,
+      token: `tokn2345e${seed % 10}`,
+      borneId: 'borne-1',
+      ...(sessionId ? { sessionId } : {}),
+      log: playBotGame(4, 0.5, seed).log,
+    };
+    const row = toGameRow(ingestSchema.parse(body), 'delta-2026', 1000 + seed);
+    if (row.sessionId) {
+      upsertSession(db, row.sessionId, 1000);
+      setSessionMeta(db, row.sessionId, row.eventKey, row.borneId);
+    }
+    upsertGame(db, row);
+    return row.token;
+  }
+
+  it('teamLeaderboard expose photoPath quand la session a une photo d équipe', () => {
+    const db = openDb(':memory:');
+    ingest(db, 1, SID);
+    ingest(db, 2, null);
+    upsertSessionPhoto(db, SID, 'team', `photos/${SID}/team.jpg`, 1100);
+    const entries = teamLeaderboard(db, 'delta-2026', 10);
+    expect(entries).toHaveLength(2);
+    const withPhoto = entries.find((e) => e.photoPath !== null);
+    expect(withPhoto?.photoPath).toBe(`photos/${SID}/team.jpg`);
+  });
+
+  it('individualLeaderboard expose l avatar du bon joueur (p0/p1)', () => {
+    const db = openDb(':memory:');
+    ingest(db, 1, SID);
+    upsertSessionPhoto(db, SID, 'p1', `photos/${SID}/p1.jpg`, 1100);
+    const entries = individualLeaderboard(db, 'delta-2026', 10);
+    const p1 = entries.find((e) => e.photoPath !== null);
+    expect(p1?.photoPath).toBe(`photos/${SID}/p1.jpg`);
+    expect(entries.filter((e) => e.photoPath === null)).toHaveLength(1);
+  });
+
+  it('ranksForToken donne le rang réel même hors du top affiché', () => {
+    const db = openDb(':memory:');
+    const tokens = [1, 2, 3, 4, 5].map((s) => ingest(db, s, null));
+    const scores = teamLeaderboard(db, 'delta-2026', 10);
+    const dernier = scores[scores.length - 1];
+    const tokenDernier = tokens.find((t) => {
+      const r = ranksForToken(db, t);
+      return r?.teamRank === scores.length;
+    });
+    expect(tokenDernier).toBeDefined();
+    const r = ranksForToken(db, tokenDernier!);
+    expect(r?.teamCount).toBe(5);
+    expect(r?.individual).toHaveLength(2);
+    for (const ind of r!.individual) expect(ind.rank).toBeGreaterThanOrEqual(1);
+    expect(ranksForToken(db, 'inconnu123')).toBeNull();
+    void dernier;
   });
 });

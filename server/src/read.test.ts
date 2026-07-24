@@ -71,3 +71,53 @@ describe('routes de lecture', () => {
     expect((await app.inject({ url: '/api/games/zzzzzzzzz9' })).statusCode).toBe(404);
   });
 });
+
+describe('classements illustrés et rangs (photos, token)', () => {
+  const SID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+  let localApp: FastifyInstance;
+  let token1: string;
+
+  beforeEach(async () => {
+    const photosDir = mkdtempSync(join(tmpdir(), 'vr-photos-'));
+    localApp = buildApp({
+      db: openDb(':memory:'),
+      apiKey: 'k',
+      publicBaseUrl: 'https://valorush.vocaneo.com',
+      defaultEventKey: 'delta-2026',
+      photosDir,
+    });
+    const body1 = { ...payload(1), sessionId: SID };
+    token1 = body1.token;
+    await localApp.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': 'k' }, payload: body1 });
+    await localApp.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': 'k' }, payload: payload(2) });
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+    await localApp.inject({
+      method: 'POST',
+      url: `/api/sessions/${SID}/photos?kind=team`,
+      headers: { 'x-api-key': 'k', 'content-type': 'image/jpeg' },
+      payload: jpeg,
+    });
+  });
+
+  it('leaderboard : photoUrl absolue et bloc you avec le paramètre token', async () => {
+    const res = await localApp.inject({ url: `/api/leaderboard?token=${token1}` });
+    const body = res.json();
+    expect(body.you).toEqual({ teamRank: expect.any(Number), teamCount: 2, individual: expect.any(Array) });
+    const entry = body.entries.find((e: { photoUrl: string | null }) => e.photoUrl !== null);
+    expect(entry.photoUrl).toBe(`https://valorush.vocaneo.com/photos/${SID}/team.jpg`);
+  });
+
+  it('leaderboard : bloc you omis (pas null) si le token est inconnu', async () => {
+    const res = await localApp.inject({ url: '/api/leaderboard' });
+    expect(res.json().you).toBeUndefined();
+  });
+
+  it('games/:token : bloc photos avec URLs absolues ou null', async () => {
+    const res = await localApp.inject({ url: `/api/games/${token1}` });
+    expect(res.json().photos).toEqual({
+      p0: null,
+      p1: null,
+      team: `https://valorush.vocaneo.com/photos/${SID}/team.jpg`,
+    });
+  });
+});

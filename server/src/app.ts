@@ -4,7 +4,7 @@ import Database from 'better-sqlite3';
 import { z } from 'zod';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { getGameById, getGameByToken, individualLeaderboard, teamLeaderboard, upsertGame, upsertSession, setSessionMeta, upsertSessionPhoto, upsertContacts, type PhotoKind } from './db';
+import { getGameById, getGameByToken, individualLeaderboard, ranksForToken, sessionPhotoKinds, teamLeaderboard, upsertGame, upsertSession, setSessionMeta, upsertSessionPhoto, upsertContacts, type PhotoKind } from './db';
 import { IngestError, ingestSchema, toGameRow } from './ingest';
 
 export interface AppOptions {
@@ -143,25 +143,34 @@ export function buildApp(opts: AppOptions): FastifyInstance {
 
   app.get('/api/health', async () => ({ ok: true }));
 
+  // Chemin relatif (`photos/...`) stocké en base → URL absolue servie au client.
+  const photoUrl = (path: string | null): string | null => (path ? `${opts.publicBaseUrl}/${path}` : null);
+
   const leaderboardQuery = z.object({
     scope: z.enum(['team', 'individual']).default('team'),
     event: z.string().min(1).max(64).default(opts.defaultEventKey),
     limit: z.coerce.number().int().min(1).max(100).default(20),
+    token: z.string().regex(/^[a-z0-9]{8,16}$/).optional(),
   });
 
   app.get('/api/leaderboard', async (req, reply) => {
     const parsed = leaderboardQuery.safeParse(req.query);
     if (!parsed.success) return reply.code(400).send({ error: 'invalid_query' });
     const { scope, event, limit } = parsed.data;
-    const entries =
+    const raw =
       scope === 'team' ? teamLeaderboard(opts.db, event, limit) : individualLeaderboard(opts.db, event, limit);
-    return { event, scope, entries };
+    const entries = raw.map(({ photoPath, ...e }) => ({ ...e, photoUrl: photoUrl(photoPath) }));
+    const you = parsed.data.token ? ranksForToken(opts.db, parsed.data.token) : null;
+    return { event, scope, entries, ...(you ? { you } : {}) };
   });
 
   app.get('/api/games/:token', async (req, reply) => {
     const { token } = req.params as { token: string };
     const row = getGameByToken(opts.db, token);
     if (!row) return reply.code(404).send({ error: 'not_found' });
+    const kinds = row.sessionId ? sessionPhotoKinds(opts.db, row.sessionId) : [];
+    const photo = (k: PhotoKind): string | null =>
+      kinds.includes(k) ? `${opts.publicBaseUrl}/photos/${row.sessionId}/${k}.jpg` : null;
     return {
       startupName: row.startupName,
       eventKey: row.eventKey,
@@ -174,6 +183,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
         survived: p.survived === 1,
         profile: JSON.parse(p.profile),
       })),
+      photos: { p0: photo('p0'), p1: photo('p1'), team: photo('team') },
     };
   });
 

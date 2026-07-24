@@ -283,4 +283,61 @@ describe('POST /api/games', () => {
       expect(existsSync(join(photosDir, '..', 'etc'))).toBe(false);
     });
   });
+
+  describe('POST /api/sessions/:id/contact', () => {
+    const contact = (over: Record<string, unknown> = {}) => ({
+      referenceToken: 'abcd2345e7',
+      photosExpected: 3,
+      emails: [{ playerIndex: 0, email: 'lea@example.com' }],
+      ...over,
+    });
+
+    it('201, contacts en base en pending', async () => {
+      const { db, app } = makeApp();
+      const res = await app.inject({
+        method: 'POST', url: `/api/sessions/${SID}/contact`,
+        headers: { 'x-api-key': API_KEY }, payload: contact({ emails: [
+          { playerIndex: 0, email: 'lea@example.com' }, { playerIndex: 1, email: 'max@example.com' },
+        ] }),
+      });
+      expect(res.statusCode).toBe(201);
+      const rows = db.prepare('SELECT player_index, email, status, photos_expected FROM session_contacts WHERE session_id = ? ORDER BY player_index').all(SID);
+      expect(rows).toEqual([
+        { player_index: 0, email: 'lea@example.com', status: 'pending', photos_expected: 3 },
+        { player_index: 1, email: 'max@example.com', status: 'pending', photos_expected: 3 },
+      ]);
+    });
+
+    it('re-POST tant que rien n est parti : remplace (correction de faute de frappe)', async () => {
+      const { db, app } = makeApp();
+      await app.inject({ method: 'POST', url: `/api/sessions/${SID}/contact`, headers: { 'x-api-key': API_KEY }, payload: contact() });
+      const res2 = await app.inject({
+        method: 'POST', url: `/api/sessions/${SID}/contact`,
+        headers: { 'x-api-key': API_KEY }, payload: contact({ emails: [{ playerIndex: 0, email: 'lea.corrige@example.com' }] }),
+      });
+      expect(res2.statusCode).toBe(201);
+      const rows = db.prepare('SELECT email FROM session_contacts WHERE session_id = ?').all(SID) as { email: string }[];
+      expect(rows).toEqual([{ email: 'lea.corrige@example.com' }]);
+    });
+
+    it('re-POST après un envoi : 200 no-op (ne jamais écraser un envoi parti)', async () => {
+      const { db, app } = makeApp();
+      await app.inject({ method: 'POST', url: `/api/sessions/${SID}/contact`, headers: { 'x-api-key': API_KEY }, payload: contact() });
+      db.prepare(`UPDATE session_contacts SET status = 'sent' WHERE session_id = ?`).run(SID);
+      const res2 = await app.inject({
+        method: 'POST', url: `/api/sessions/${SID}/contact`,
+        headers: { 'x-api-key': API_KEY }, payload: contact({ emails: [{ playerIndex: 0, email: 'autre@example.com' }] }),
+      });
+      expect(res2.statusCode).toBe(200);
+      const rows = db.prepare('SELECT email FROM session_contacts WHERE session_id = ?').all(SID) as { email: string }[];
+      expect(rows).toEqual([{ email: 'lea@example.com' }]);
+    });
+
+    it('401 sans clé, 400 email invalide ou emails vide', async () => {
+      const { app } = makeApp();
+      expect((await app.inject({ method: 'POST', url: `/api/sessions/${SID}/contact`, payload: contact() })).statusCode).toBe(401);
+      expect((await app.inject({ method: 'POST', url: `/api/sessions/${SID}/contact`, headers: { 'x-api-key': API_KEY }, payload: contact({ emails: [{ playerIndex: 0, email: 'pas-un-email' }] }) })).statusCode).toBe(400);
+      expect((await app.inject({ method: 'POST', url: `/api/sessions/${SID}/contact`, headers: { 'x-api-key': API_KEY }, payload: contact({ emails: [] }) })).statusCode).toBe(400);
+    });
+  });
 });

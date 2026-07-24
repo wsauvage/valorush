@@ -4,7 +4,7 @@ import Database from 'better-sqlite3';
 import { z } from 'zod';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { getGameById, getGameByToken, individualLeaderboard, teamLeaderboard, upsertGame, upsertSession, setSessionMeta, upsertSessionPhoto, type PhotoKind } from './db';
+import { getGameById, getGameByToken, individualLeaderboard, teamLeaderboard, upsertGame, upsertSession, setSessionMeta, upsertSessionPhoto, upsertContacts, type PhotoKind } from './db';
 import { IngestError, ingestSchema, toGameRow } from './ingest';
 
 export interface AppOptions {
@@ -115,6 +115,28 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     upsertSession(opts.db, id, now());
     upsertSessionPhoto(opts.db, id, kind as PhotoKind, `photos/${id}/${kind}.jpg`, now());
     return reply.code(201).send({ url: `${opts.publicBaseUrl}/photos/${id}/${kind}.jpg` });
+  });
+
+  const contactSchema = z.object({
+    referenceToken: z.string().regex(/^[a-z0-9]{8,16}$/),
+    photosExpected: z.number().int().min(0).max(3),
+    emails: z
+      .array(z.object({ playerIndex: z.union([z.literal(0), z.literal(1)]), email: z.string().email().max(254) }))
+      .min(1)
+      .max(2),
+  });
+
+  app.post('/api/sessions/:id/contact', async (req, reply) => {
+    if (req.headers['x-api-key'] !== opts.apiKey) return reply.code(401).send({ error: 'unauthorized' });
+    const { id } = req.params as { id: string };
+    if (!UUID_RE.test(id)) return reply.code(400).send({ error: 'invalid_session_id' });
+    const parsed = contactSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid_payload' });
+    upsertSession(opts.db, id, now());
+    const outcome = upsertContacts(
+      opts.db, id, parsed.data.referenceToken, parsed.data.photosExpected, parsed.data.emails, now(),
+    );
+    return reply.code(outcome === 'created' ? 201 : 200).send({ ok: true });
   });
 
   app.get('/api/health', async () => ({ ok: true }));

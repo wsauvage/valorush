@@ -236,3 +236,27 @@ export function sessionPhotoKinds(db: Database.Database, sessionId: string): Pho
     (r) => r.kind,
   );
 }
+
+/** Enregistre/remplace les emails d'une session. Refuse d'écraser dès qu'un envoi est parti. */
+export function upsertContacts(
+  db: Database.Database,
+  sessionId: string,
+  referenceToken: string,
+  photosExpected: number,
+  emails: { playerIndex: 0 | 1; email: string }[],
+  now: number,
+): 'created' | 'already_sent' {
+  const sent = db
+    .prepare(`SELECT COUNT(*) AS n FROM session_contacts WHERE session_id = ? AND status = 'sent'`)
+    .get(sessionId) as { n: number };
+  if (sent.n > 0) return 'already_sent';
+  const insert = db.prepare(
+    `INSERT INTO session_contacts (session_id, player_index, email, reference_token, photos_expected, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  );
+  db.transaction(() => {
+    db.prepare('DELETE FROM session_contacts WHERE session_id = ?').run(sessionId);
+    for (const e of emails) insert.run(sessionId, e.playerIndex, e.email, referenceToken, photosExpected, now);
+  })();
+  return 'created';
+}

@@ -169,5 +169,39 @@ describe('POST /api/games', () => {
       });
       expect(res.statusCode).toBe(400);
     });
+
+    it('re-POST sans sessionId : le session_id existant est conservé (retry borne)', async () => {
+      const { db, app } = makeApp();
+      const p = { ...payload(), sessionId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee' };
+      await app.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': API_KEY }, payload: p });
+      const { sessionId: _drop, ...sans } = p;
+      const res2 = await app.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': API_KEY }, payload: sans });
+      expect(res2.statusCode).toBe(200);
+      const game = db.prepare('SELECT session_id FROM games WHERE id = ?').get(p.id) as { session_id: string | null };
+      expect(game.session_id).toBe('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee');
+    });
+
+    it('re-POST avec un sessionId différent : dernière écriture gagne', async () => {
+      const { db, app } = makeApp();
+      const p = { ...payload(), sessionId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee' };
+      await app.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': API_KEY }, payload: p });
+      const res2 = await app.inject({
+        method: 'POST', url: '/api/games', headers: { 'x-api-key': API_KEY },
+        payload: { ...p, sessionId: 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff' },
+      });
+      expect(res2.statusCode).toBe(200);
+      const game = db.prepare('SELECT session_id FROM games WHERE id = ?').get(p.id) as { session_id: string | null };
+      expect(game.session_id).toBe('bbbbbbbb-cccc-4ddd-8eee-ffffffffffff');
+    });
+
+    it('conflit de token (409) : aucune session fantôme committée', async () => {
+      const { db, app } = makeApp();
+      const p1 = payload(1);
+      await app.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': API_KEY }, payload: p1 });
+      const p2 = { ...payload(2), token: p1.token, sessionId: 'cccccccc-dddd-4eee-8fff-000000000000' };
+      const res = await app.inject({ method: 'POST', url: '/api/games', headers: { 'x-api-key': API_KEY }, payload: p2 });
+      expect(res.statusCode).toBe(409);
+      expect((db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE id = ?').get('cccccccc-dddd-4eee-8fff-000000000000') as { n: number }).n).toBe(0);
+    });
   });
 });

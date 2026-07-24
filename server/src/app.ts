@@ -54,12 +54,15 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     // nouvelle partie. Si la partie existe déjà, on conserve le token déjà
     // distribué (l'URL/QR a pu être partagée) plutôt que celui du nouvel envoi.
     const existing = getGameById(opts.db, row.id);
-    if (existing) row.token = existing.token;
+    if (existing) {
+      row.token = existing.token;
+      // Retry borne : un re-envoi sans sessionId ne doit jamais délier la session
+      // déjà enregistrée. S'il en porte un autre, dernière écriture gagne — l'ancienne
+      // session reste en base (photos/contact déjà rattachés deviennent invisibles
+      // depuis la partie ; purge 7 j si la session n'a pas de contact), choix assumé.
+      row.sessionId = row.sessionId ?? existing.sessionId;
+    }
     try {
-      if (row.sessionId) {
-        upsertSession(opts.db, row.sessionId, now());
-        setSessionMeta(opts.db, row.sessionId, row.eventKey, row.borneId);
-      }
       upsertGame(opts.db, row);
     } catch (e) {
       // Cas résiduel : id nouveau dont le token entre en collision avec un
@@ -70,6 +73,13 @@ export function buildApp(opts: AppOptions): FastifyInstance {
         return reply.code(409).send({ error: 'token_conflict' });
       }
       throw e;
+    }
+    // Session APRÈS le succès de la partie : une requête en échec (409) ne doit pas
+    // committer de session fantôme. L'ordre inverse (partie sans ligne session le temps
+    // d'un crash) est toléré : pas de FK appliquée, jointures LEFT partout.
+    if (row.sessionId) {
+      upsertSession(opts.db, row.sessionId, now());
+      setSessionMeta(opts.db, row.sessionId, row.eventKey, row.borneId);
     }
     return reply.code(existing ? 200 : 201).send({ token: row.token, url: `${opts.publicBaseUrl}/p/${row.token}` });
   });

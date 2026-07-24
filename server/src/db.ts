@@ -21,6 +21,7 @@ export interface GameRow {
   startedAt: number;
   syncedAt: number;
   log: string;
+  sessionId: string | null;
   players: [GamePlayerRow, GamePlayerRow];
 }
 
@@ -52,18 +53,48 @@ export function openDb(path: string): Database.Database {
     );
     CREATE INDEX IF NOT EXISTS idx_games_event_score ON games(event_key, team_score DESC);
     CREATE INDEX IF NOT EXISTS idx_players_score ON game_players(individual_score DESC);
+    CREATE TABLE IF NOT EXISTS sessions (
+      id TEXT PRIMARY KEY,
+      event_key TEXT,
+      borne_id TEXT,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS session_photos (
+      session_id TEXT NOT NULL REFERENCES sessions(id),
+      kind TEXT NOT NULL CHECK (kind IN ('p0', 'p1', 'team')),
+      path TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (session_id, kind)
+    );
+    CREATE TABLE IF NOT EXISTS session_contacts (
+      session_id TEXT NOT NULL REFERENCES sessions(id),
+      player_index INTEGER NOT NULL CHECK (player_index IN (0, 1)),
+      email TEXT NOT NULL,
+      reference_token TEXT NOT NULL,
+      photos_expected INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'error')),
+      error TEXT,
+      created_at INTEGER NOT NULL,
+      sent_at INTEGER,
+      PRIMARY KEY (session_id, player_index)
+    );
   `);
+  // Migration : la table games date d'avant les sessions (base VPS en service).
+  const gameCols = db.prepare(`PRAGMA table_info(games)`).all() as { name: string }[];
+  if (!gameCols.some((c) => c.name === 'session_id')) {
+    db.exec(`ALTER TABLE games ADD COLUMN session_id TEXT`);
+  }
   return db;
 }
 
 export function upsertGame(db: Database.Database, row: GameRow): void {
   const insertGame = db.prepare(`
-    INSERT INTO games (id, token, event_key, borne_id, startup_name, team_score, reason, started_at, synced_at, log)
-    VALUES (@id, @token, @eventKey, @borneId, @startupName, @teamScore, @reason, @startedAt, @syncedAt, @log)
+    INSERT INTO games (id, token, event_key, borne_id, startup_name, team_score, reason, started_at, synced_at, log, session_id)
+    VALUES (@id, @token, @eventKey, @borneId, @startupName, @teamScore, @reason, @startedAt, @syncedAt, @log, @sessionId)
     ON CONFLICT(id) DO UPDATE SET
       token = excluded.token, event_key = excluded.event_key, borne_id = excluded.borne_id,
       startup_name = excluded.startup_name, team_score = excluded.team_score, reason = excluded.reason,
-      started_at = excluded.started_at, synced_at = excluded.synced_at, log = excluded.log
+      started_at = excluded.started_at, synced_at = excluded.synced_at, log = excluded.log, session_id = excluded.session_id
   `);
   const insertPlayer = db.prepare(`
     INSERT INTO game_players (game_id, player_index, pseudo, individual_score, survived, profile, algo_version)
@@ -98,6 +129,7 @@ function rowFromRecord(db: Database.Database, g: Record<string, unknown>): GameR
     startedAt: g.started_at as number,
     syncedAt: g.synced_at as number,
     log: g.log as string,
+    sessionId: (g.session_id as string | null) ?? null,
     players: players.map((p) => ({
       pseudo: p.pseudo as string,
       individualScore: p.individual_score as number,
@@ -170,4 +202,37 @@ export function individualLeaderboard(db: Database.Database, eventKey: string, l
     individualScore: r.individual_score as number,
     startupName: r.startup_name as string,
   }));
+}
+
+// ------------------------------------------------------------- sessions & photos
+
+export type PhotoKind = 'p0' | 'p1' | 'team';
+
+/** Crée la session si absente — le premier arrivé (photo, partie ou contact) la crée. */
+export function upsertSession(db: Database.Database, id: string, now: number): void {
+  db.prepare('INSERT OR IGNORE INTO sessions (id, created_at) VALUES (?, ?)').run(id, now);
+}
+
+/** Renseigné à l'ingestion d'une partie : la session hérite de l'event/borne de sa partie. */
+export function setSessionMeta(db: Database.Database, id: string, eventKey: string, borneId: string): void {
+  db.prepare('UPDATE sessions SET event_key = ?, borne_id = ? WHERE id = ?').run(eventKey, borneId, id);
+}
+
+export function upsertSessionPhoto(
+  db: Database.Database,
+  sessionId: string,
+  kind: PhotoKind,
+  path: string,
+  now: number,
+): void {
+  db.prepare(
+    `INSERT INTO session_photos (session_id, kind, path, created_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(session_id, kind) DO UPDATE SET path = excluded.path, created_at = excluded.created_at`,
+  ).run(sessionId, kind, path, now);
+}
+
+export function sessionPhotoKinds(db: Database.Database, sessionId: string): PhotoKind[] {
+  return (db.prepare('SELECT kind FROM session_photos WHERE session_id = ?').all(sessionId) as { kind: PhotoKind }[]).map(
+    (r) => r.kind,
+  );
 }

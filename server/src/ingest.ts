@@ -46,6 +46,7 @@ export function toGameRow(body: IngestBody, defaultEventKey: string, now: number
     startedAt: log.startedAtEpochMs,
     syncedAt: now,
     log: JSON.stringify(log),
+    sessionId: null,
     players: ([0, 1] as const).map((p) => {
       const profile = computeProfile(log, p);
       return {

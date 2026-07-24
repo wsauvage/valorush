@@ -1,6 +1,9 @@
 // Caméra et prise de vue (spec photos-emails §2). L'aperçu vidéo est affiché en
-// miroir (CSS scaleX(-1), effet selfie pour se cadrer) mais la photo est
-// enregistrée dans le vrai sens — même convention que l'appareil photo iPhone.
+// miroir (CSS scaleX(-1), effet selfie pour se cadrer) et la photo ENREGISTRÉE
+// est miroir elle aussi, identique à ce qui a été vu à l'écran (retour test
+// borne de William 24/07 : dans un photomaton on attend exactement ce qu'on a
+// vu, pas l'inverse — abandon de l'ancienne convention « vrai sens » façon
+// appareil photo).
 // Le redimensionnement se fait À LA CAPTURE (canvas), jamais après coup :
 // individuelles 512×512 (c'est un avatar), équipe 1280 px de large, JPEG 0.8
 // → ~100-250 Ko par photo, envoyable sur un Wi-Fi de stand.
@@ -68,6 +71,10 @@ export async function takePhoto(video: HTMLVideoElement, kind: PhotoKind): Promi
   canvas.height = spec.dh;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('canvas 2d indisponible');
+  // La photo enregistrée est MIROIR, comme l'aperçu (retour test borne de William
+  // 24/07 : dans un photomaton on attend exactement ce qu'on a vu à l'écran).
+  ctx.translate(spec.dw, 0);
+  ctx.scale(-1, 1);
   ctx.drawImage(video, spec.sx, spec.sy, spec.sw, spec.sh, 0, 0, spec.dw, spec.dh);
   return new Promise((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob a échoué'))), 'image/jpeg', JPEG_QUALITY);

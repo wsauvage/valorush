@@ -19,6 +19,7 @@ export const COPY = {
     byline: raw.attract.byline as string,
     sub: raw.attract.sub as string,
     cta: raw.attract.cta as string,
+    leaderboardCta: raw.attract.leaderboardCta as string,
   },
 
   setup: {
@@ -264,6 +265,7 @@ export const COPY = {
     error: raw.ranking.error as string,
     retry: raw.ranking.retry as string,
     continue: raw.ranking.continue as string,
+    backHome: raw.ranking.backHome as string,
   },
 
   recap: {

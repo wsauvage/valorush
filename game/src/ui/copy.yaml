@@ -24,6 +24,10 @@ attract:
   byline: "by"
   sub: "10 000 € de départ, 4 trimestres, tous les choix comptent."
   cta: "ON MONTE LA BOÎTE"
+  # Accès direct au classement depuis l'accueil (retour test borne 24/07), affiché
+  # seulement quand un serveur de classement existe (VITE_API_URL) — sans API il
+  # n'y a rien à montrer.
+  leaderboardCta: "VOIR LE CLASSEMENT"
 
 # Paramétrage de la partie : écran commun, clavier tactile custom.
 setup:
@@ -295,6 +299,8 @@ ranking:
   error: "Classement indisponible — réseau inaccessible"
   retry: "Réessayer"
   continue: "CONTINUER"
+  # Consulté depuis l'accueil (pas depuis le reveal) : on revient à l'accueil, pas au récap.
+  backHome: "RETOUR À L'ACCUEIL"
 
 # Dernier écran : la récompense (photo + mini-profils + duo) puis la saisie
 # des emails. Offline-first : contactQueue (localStorage) envoie dès que le

@@ -105,6 +105,10 @@ let sessionTokens: (string | null)[] = [];
 let rankingState: RankingState = { status: 'idle' };
 /** Requête de classement en cours : permet d'ignorer une réponse tardive après un retry. */
 let rankingRequestId = 0;
+/** D'où vient l'écran classement — change le libellé du CTA de sortie et sa
+ *  destination (retour test borne 24/07 : consultable direct depuis l'accueil,
+ *  sans passer par une session). */
+let rankingOrigin: 'reveal' | 'attract' = 'reveal';
 /** Écran récap (dernier écran) : emails saisis (minuscules seulement à la validation,
  *  cf. `recap-done`) et champ actif du clavier partagé. */
 let recapEmails: [string, string] = ['', ''];
@@ -244,6 +248,7 @@ function endSession(): void {
   sessionTokens = [];
   rankingState = { status: 'idle' };
   rankingRequestId += 1;
+  rankingOrigin = 'reveal';
   if (recapTeamPhotoUrl) URL.revokeObjectURL(recapTeamPhotoUrl);
   recapTeamPhotoUrl = null;
   photosTaken = 0;
@@ -330,6 +335,7 @@ function rankingCtx(): RankingCtx {
     startupName,
     avatarUrls,
     teamScore: engine.teamScore(),
+    origin: rankingOrigin,
   };
 }
 
@@ -385,6 +391,20 @@ function recapCtx(): RecapCtx {
   };
 }
 
+/** Met à jour DOM directe (pattern data-live) après une frappe sur le clavier email :
+ *  valeur du champ, classe `invalid`, visibilité de la note d'erreur — sans passer
+ *  par signature()/rebuild() (retour test borne 24/07 : sinon chaque lettre rejoue
+ *  l'animation d'entrée de l'écran récap). */
+function updateRecapFieldLive(idx: 0 | 1): void {
+  const value = recapEmails[idx];
+  const valueEl = live(`recap-email-${idx}`);
+  if (valueEl) valueEl.textContent = value.length > 0 ? value : ' ';
+  const invalid = value.length > 0 && !EMAIL_RE.test(value);
+  live(`recap-field-${idx}`)?.classList.toggle('invalid', invalid);
+  const noteEl = live(`recap-invalid-${idx}`);
+  if (noteEl) noteEl.hidden = !invalid;
+}
+
 /** Précharge la photo d'équipe (object URL) au montage de l'écran récap —
  *  affichage uniquement : `recap-done` n'a plus besoin de cette résolution
  *  asynchrone, il utilise le compteur synchrone `photosTaken`. */
@@ -435,7 +455,12 @@ function signature(): string {
   // photoCountdown est volontairement absent : le compte à rebours met le DOM à
   // jour directement (pattern cd-num), sinon signature() changerait chaque
   // seconde et rebuild() recréerait le <video> (flicker du flux caméra).
-  const entry = `${uiScreen}|${setupFocus}|${Object.values(setupValues).join('')}|${photoStep}|${photoPreviewUrl ?? ''}|${cameraStream !== null}|${onbStep.join()}|${onbReady.join()}|${onbDemoOpened.join()}|${onboardingSeen}|${rankingState.status}|${recapEmails.join('|')}|${recapFocus}|${recapTeamPhotoUrl ?? ''}`;
+  // recapEmails est volontairement absent aussi (retour test borne 24/07) : sinon
+  // chaque lettre tapée change signature() et rebuild() recrée tout l'écran récap,
+  // rejouant son animation d'entrée à chaque frappe. Le clavier (`recap-kb`) met
+  // le DOM à jour directement (data-live) ; recapFocus reste ici, un rebuild par
+  // changement de champ est acceptable.
+  const entry = `${uiScreen}|${setupFocus}|${Object.values(setupValues).join('')}|${photoStep}|${photoPreviewUrl ?? ''}|${cameraStream !== null}|${onbStep.join()}|${onbReady.join()}|${onbDemoOpened.join()}|${onboardingSeen}|${rankingState.status}|${recapFocus}|${recapTeamPhotoUrl ?? ''}`;
   return `${s.phase}|${s.round}|${ps}|${entry}|${gamesPlayed}`;
 }
 
@@ -471,12 +496,15 @@ function rebuild(): void {
   }
   const entryOverlay =
     s.phase === 'LOBBY' && (uiScreen === 'attract' || uiScreen === 'setup' || uiScreen === 'photos');
-  overlay.hidden = !(entryOverlay || s.phase === 'COUNTDOWN' || s.phase === 'GAME_OVER');
+  // Le classement est consultable depuis l'accueil (phase LOBBY, retour test borne
+  // 24/07) comme depuis le reveal (phase GAME_OVER) : sa page ne dépend donc pas
+  // de la phase moteur, contrairement aux autres écrans de fin de session.
+  const rankingPage = uiScreen === 'ranking';
+  overlay.hidden = !(entryOverlay || rankingPage || s.phase === 'COUNTDOWN' || s.phase === 'GAME_OVER');
   // Écrans d'entrée : fond papier opaque (le voile sombre est réservé au countdown/fin).
   // Le reveal est une vraie page papier (comme les écrans d'entrée), pas une
   // modale sur voile sombre : c'est le climax de la session.
   const revealPage = s.phase === 'GAME_OVER' && uiScreen === 'reveal' && revealData !== null;
-  const rankingPage = s.phase === 'GAME_OVER' && uiScreen === 'ranking';
   const recapPage = s.phase === 'GAME_OVER' && uiScreen === 'recap' && revealData !== null;
   const thanksPage = s.phase === 'GAME_OVER' && uiScreen === 'thanks';
   overlay.classList.toggle('entry', entryOverlay || revealPage || rankingPage || recapPage || thanksPage);
@@ -493,6 +521,10 @@ function rebuild(): void {
     }
     return;
   }
+  if (rankingPage) {
+    overlay.innerHTML = renderRanking(rankingState, rankingCtx());
+    return;
+  }
   if (s.phase === 'COUNTDOWN') {
     overlay.innerHTML = `
       <div class="cd">
@@ -507,13 +539,11 @@ function rebuild(): void {
     overlay.innerHTML =
       uiScreen === 'reveal' && revealData
         ? renderReveal(revealData, avatarUrls)
-        : uiScreen === 'ranking'
-          ? renderRanking(rankingState, rankingCtx())
-          : uiScreen === 'recap' && revealData
-            ? renderRecap(recapCtx())
-            : uiScreen === 'thanks'
-              ? renderThanks()
-              : renderGameOver();
+        : uiScreen === 'recap' && revealData
+          ? renderRecap(recapCtx())
+          : uiScreen === 'thanks'
+            ? renderThanks()
+            : renderGameOver();
 }
 
 function renderAttract(): string {
@@ -525,6 +555,11 @@ function renderAttract(): string {
       <p class="attract-hook">${COPY.attract.hook}</p>
       <p class="attract-tagline">${COPY.attract.tagline}</p>
       <button class="cta attract-cta" data-action="attract-go">${COPY.attract.cta}</button>
+      ${
+        import.meta.env.VITE_API_URL
+          ? `<button class="cta attract-ranking-cta" data-action="attract-ranking">${COPY.attract.leaderboardCta}</button>`
+          : ''
+      }
       <p class="attract-sub">${COPY.attract.sub}</p>
     </div>`;
 }
@@ -1353,6 +1388,12 @@ app.addEventListener('pointerdown', (ev) => {
       sfx.tap();
       uiScreen = 'setup';
       break;
+    case 'attract-ranking':
+      sfx.tap();
+      rankingOrigin = 'attract';
+      uiScreen = 'ranking';
+      loadRanking();
+      break;
     case 'setup-focus':
       sfx.tap();
       setupFocus = target.dataset.field as SetupField;
@@ -1552,6 +1593,7 @@ app.addEventListener('pointerdown', (ev) => {
     case 'reveal-end':
       sfx.tap();
       if (import.meta.env.VITE_API_URL) {
+        rankingOrigin = 'reveal';
         uiScreen = 'ranking';
         loadRanking();
       } else {
@@ -1567,8 +1609,13 @@ app.addEventListener('pointerdown', (ev) => {
       break;
     case 'ranking-continue':
       sfx.tap();
-      uiScreen = 'recap';
-      loadRecapAssets();
+      if (rankingOrigin === 'attract') {
+        // Consultation depuis l'accueil : rien à conclure, retour direct.
+        uiScreen = 'attract';
+      } else {
+        uiScreen = 'recap';
+        loadRecapAssets();
+      }
       break;
     case 'recap-focus':
       sfx.tap();
@@ -1577,10 +1624,16 @@ app.addEventListener('pointerdown', (ev) => {
     case 'recap-kb': {
       sfx.tap();
       const k = target.dataset.k!;
+      if (k === 'ok') {
+        // Changement de champ actif : reste sur signature()/rebuild (recapFocus y
+        // est toujours) — un rebuild par champ est acceptable, ce n'est pas le
+        // chemin chaud (contrairement à une lettre tapée).
+        recapFocus = recapFocus === 0 ? 1 : 0;
+        break;
+      }
       const cur = recapEmails[recapFocus];
-      if (k === 'back') recapEmails[recapFocus] = cur.slice(0, -1);
-      else if (k === 'ok') recapFocus = recapFocus === 0 ? 1 : 0;
-      else if (cur.length < 40) recapEmails[recapFocus] = cur + k;
+      recapEmails[recapFocus] = k === 'back' ? cur.slice(0, -1) : cur.length < 40 ? cur + k : cur;
+      updateRecapFieldLive(recapFocus);
       break;
     }
     case 'recap-done': {

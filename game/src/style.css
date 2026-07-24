@@ -1513,6 +1513,17 @@ button {
   --p: var(--money);
 }
 
+/* Accès direct au classement depuis l'accueil (retour test borne 24/07) : sous le
+   CTA principal, nettement plus discret (plus petit, ton kraft, pas de respiration)
+   pour ne jamais rivaliser avec « ON MONTE LA BOÎTE ». */
+.attract-ranking-cta {
+  --p: var(--kraft-shadow);
+  font-size: 1.15rem;
+  padding: 0.75rem 1.8rem;
+  opacity: 0.9;
+  animation: none;
+}
+
 /* ---------- setup : saisie collaborative + clavier custom ---------- */
 .setup {
   display: flex;
@@ -2752,7 +2763,10 @@ button {
   flex-direction: column;
   align-items: center;
   gap: 0.85rem;
-  width: 46rem;
+  /* Élargi (retour test borne 24/07, cf. .rc-field) pour accueillir des champs
+   * email deux fois plus larges sans être à l'étroit — vérifié à tenir en 1920×1080
+   * à côté de .rc-reward (30rem) et des marges de .recap. */
+  width: 60rem;
   animation: rv-deal-r 0.6s 0.35s both;
 }
 .rc-pitch {
@@ -2763,14 +2777,18 @@ button {
   max-width: 38ch;
   line-height: 1.15;
 }
-.rc-fields { display: flex; gap: 1rem; }
-.rc-field-wrap { display: flex; flex-direction: column; gap: 0.25rem; width: 100%; }
+.rc-fields { display: flex; gap: 1.2rem; }
+/* Largeur fixe (pas de %) : indépendante des quirks de flex-basis d'un parent en
+ * shrink-to-fit — chaque champ stretche à cette largeur (retour test borne 24/07 :
+ * ~2× l'ancienne, pour accueillir "prenom.nom@entreprise.com" sans repli à la ligne). */
+.rc-field-wrap { display: flex; flex-direction: column; gap: 0.25rem; width: 26rem; }
 .rc-field {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  min-width: 210px;
-  padding: 0.65rem 0.9rem;
+  width: 100%;
+  min-width: 26rem;
+  padding: 0.85rem 1.2rem;
   border-radius: 0.75rem;
   border: 3px solid rgba(44, 38, 29, 0.35);
   background: var(--paper-card);
@@ -2784,8 +2802,8 @@ button {
 }
 .rc-field span {
   font-family: var(--font-money);
-  font-size: 1.1rem;
-  min-height: 1.35rem;
+  font-size: 1.35rem;
+  min-height: 1.6rem;
   word-break: break-all;
 }
 .rc-field.focused { border-color: var(--gold); }

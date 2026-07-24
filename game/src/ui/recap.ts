@@ -54,13 +54,16 @@ function renderKeyboard(): string {
 
 function renderField(idx: 0 | 1, label: string, value: string, focused: boolean): string {
   const invalid = value.length > 0 && !EMAIL_RE.test(value);
+  // data-live sur la valeur/le champ/la note d'erreur : le clavier (recap-kb, main.ts)
+  // met ces trois nœuds à jour directement à chaque lettre, sans rebuild — sinon
+  // chaque frappe rejouerait l'animation d'entrée de l'écran (retour test borne 24/07).
   return `
     <div class="rc-field-wrap">
-      <button class="rc-field${focused ? ' focused' : ''}${invalid ? ' invalid' : ''}" data-action="recap-focus" data-idx="${idx}">
+      <button class="rc-field${focused ? ' focused' : ''}${invalid ? ' invalid' : ''}" data-action="recap-focus" data-idx="${idx}" data-live="recap-field-${idx}">
         <small>${label}</small>
-        <span>${value || '&nbsp;'}</span>
+        <span data-live="recap-email-${idx}">${value || '&nbsp;'}</span>
       </button>
-      <p class="rc-invalid"${invalid ? '' : ' hidden'}>${COPY.recap.invalid}</p>
+      <p class="rc-invalid" data-live="recap-invalid-${idx}"${invalid ? '' : ' hidden'}>${COPY.recap.invalid}</p>
     </div>`;
 }
 

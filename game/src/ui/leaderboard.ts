@@ -49,6 +49,10 @@ export interface RankingCtx {
    *  serveur n'a pas encore reçu/exposé la photo (upload en file, réseau juste revenu…). */
   avatarUrls: [string | null, string | null];
   teamScore: number;
+  /** D'où vient la navigation vers cet écran : depuis le reveal (fin de session,
+   *  le CTA continue vers le récap) ou depuis l'accueil (simple consultation,
+   *  le CTA revient à l'accueil). Absent = 'reveal' (comportement historique). */
+  origin?: 'reveal' | 'attract';
 }
 
 export interface RankingRow {
@@ -206,6 +210,9 @@ function renderPanels(state: RankingState, ctx: RankingCtx): string {
 
 export function renderRanking(state: RankingState, ctx: RankingCtx): string {
   const c = COPY.ranking;
+  // Consulté depuis l'accueil : le bouton ramène à l'accueil plutôt que d'enchaîner
+  // vers le récap (il n'y a pas de session à conclure).
+  const continueLabel = ctx.origin === 'attract' ? c.backHome : c.continue;
   const head = `
     <header class="rk-head">
       <div class="rk-kicker">${c.kicker}</div>
@@ -220,7 +227,7 @@ export function renderRanking(state: RankingState, ctx: RankingCtx): string {
           <p>${c.error}</p>
           <div class="go-actions">
             <button class="secondary" data-action="ranking-retry">${c.retry}</button>
-            <button class="primary" data-action="ranking-continue">${c.continue}</button>
+            <button class="primary" data-action="ranking-continue">${continueLabel}</button>
           </div>
         </div>
       </div>`;
@@ -238,6 +245,6 @@ export function renderRanking(state: RankingState, ctx: RankingCtx): string {
     <div class="ranking">
       ${head}
       ${renderPanels(state, ctx)}
-      <div class="go-actions rk-actions"><button class="primary" data-action="ranking-continue">${c.continue}</button></div>
+      <div class="go-actions rk-actions"><button class="primary" data-action="ranking-continue">${continueLabel}</button></div>
     </div>`;
 }

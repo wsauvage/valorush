@@ -51,8 +51,8 @@ describe('photoQueue', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('401 (clé réparable) et 429 (transitoire) restent pending', async () => {
-    for (const code of [401, 429]) {
+  it('401 (clé réparable), 404 (endpoint pas encore déployé) et 429 (transitoire) restent pending', async () => {
+    for (const code of [401, 404, 429]) {
       const store = await storeWithPhoto();
       const fetchMock = vi.fn().mockResolvedValue(status(code));
       const q = createPhotoQueue(cfg, store, fetchMock as unknown as typeof fetch);

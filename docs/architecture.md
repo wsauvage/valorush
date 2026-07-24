@@ -54,6 +54,36 @@ duo ; wording dans `copy.yaml`, illustrations `profil-*.png` (pipeline
 assets.md). Chaque profil stocké porte `algoVersion` (`ocean-1`) pour pouvoir
 recalculer toute la base quand l'algo évoluera.
 
+## Module photo (`game/src/photo/`)
+
+Trois fichiers, même philosophie découplée/testable que `sync/` :
+
+- **`capture.ts`** — caméra (`getUserMedia`) et recadrage à la prise :
+  géométrie pure (`captureSpec`), individuelles carré 512×512, équipe
+  1280 px de large, JPEG 0.8.
+- **`photoStore.ts`** — persistance IndexedDB des photos de session
+  (`pending`/`synced`/`rejected` ; localStorage exclu, quota trop faible
+  pour un blob JPEG).
+- **`photoQueue.ts`** — file d'envoi offline-first, clone du pattern de
+  `syncQueue.ts` (backoff 30 s → 5 min, mêmes règles de statuts HTTP).
+
+`sessionId` (UUID) : généré côté borne à la validation du setup, rattache
+les photos d'une session et les parties qui y sont jouées. Il voyage dans
+l'enveloppe de `POST /api/games` (`game/src/sync/syncQueue.ts`) comme champ
+**optionnel**, ignoré sans erreur par le serveur actuel (aucune colonne
+`session_id` côté `games` pour l'instant) — exploité au plan 2 (schéma
+`sessions`/`session_photos`, cf. `docs/superpowers/specs/2026-07-24-photos-emails-design.md`).
+
+La synchro des photos elle-même vise `POST /api/sessions/:id/photos` —
+**cet endpoint n'existe pas encore côté serveur** (livrable du plan 2 de la
+même spec) : `photoQueue.ts` retente en boucle jusqu'à sa mise en service,
+sans bloquer le jeu.
+
+Parcours d'entrée mis à jour : `attract → setup → photos → onboarding`
+(`uiScreen` dans `main.ts`) — écran photos entre le setup et l'onboarding,
+3 étapes séquentielles (joueur 1, joueur 2, équipe), sautable sans bloquer
+la partie (caméra refusée/absente → fallback initiale colorée en avatar).
+
 Flux de bout en bout, borne → serveur :
 
 ```
@@ -129,7 +159,7 @@ journée pour la calibration (§12). Bouton « ⬇ LOG JSON » sur l'écran de b
 ## Machine à états implémentée
 
 ```
-LOBBY ──(attract ▸ setup ▸ onboarding ×2, côté UI)──▶ COUNTDOWN(3s) ──▶ ROUND ──▶ ROUND_END ─┐
+LOBBY ──(attract ▸ setup ▸ photos ▸ onboarding ×2, côté UI)──▶ COUNTDOWN(3s) ──▶ ROUND ──▶ ROUND_END ─┐
   ▲                          ▲   (les 2 joueurs finis)          │ (2× Prêt,
   │                          └──────────────────────────────────┘  transferts
   │                                                                commités)

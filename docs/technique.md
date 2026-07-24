@@ -64,12 +64,16 @@ startup/
 │       ├── sync/                ← synchro borne → API (voir architecture.md)
 │       │   ├── localGames.ts    ← file locale (localStorage), purge MAX_SETTLED=200
 │       │   └── syncQueue.ts     ← envoi avec backoff, statuts pending/rejected
+│       ├── photo/               ← module photo (voir architecture.md)
+│       │   ├── capture.ts       ← caméra + recadrage à la prise (canvas)
+│       │   ├── photoStore.ts    ← persistance IndexedDB pending/synced
+│       │   └── photoQueue.ts    ← file d'envoi offline-first, clone de syncQueue
 │       ├── ui/
 │       │   ├── audio.ts         ← sfx synthétisés (ka-ching, tampon, explosion…)
 │       │   ├── copy.yaml        ← TOUT le wording (relecture/traduction ici)
 │       │   └── copy.ts          ← pont typé vers copy.yaml (mêmes clés, interpolation {var})
 │       ├── main.ts              ← boucle rAF, rendu par phase, entrées tactiles,
-│       │                          parcours d'entrée (uiScreen : attract/setup/onboarding),
+│       │                          parcours d'entrée (uiScreen : attract/setup/photos/onboarding),
 │       │                          appelle la synchro au game_over
 │       ├── yaml.d.ts            ← déclaration du module *.yaml
 │       └── style.css            ← toute la DA « Bureau du fondateur »

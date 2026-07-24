@@ -19,6 +19,7 @@ import { recordGame } from './sync/localGames';
 import { createSyncQueue } from './sync/syncQueue';
 import { computeSessionReveal, type SessionReveal } from './profile';
 import { PROFILE_ART, renderReveal } from './ui/reveal';
+import { renderRanking, type RankingCtx, type RankingState } from './ui/leaderboard';
 import { createPhotoStore, type PhotoKind } from './photo/photoStore';
 import { createPhotoQueue } from './photo/photoQueue';
 import { closeCamera, openCamera, takePhoto } from './photo/capture';
@@ -95,6 +96,13 @@ let bestValuation = 0;
 let bestValuationGame = 0;
 let sessionLogs: GameLog[] = [];
 let revealData: SessionReveal | null = null;
+/** Tokens publics des parties de la session, dans l'ordre de `sessionLogs` (poussé au
+ *  game_over par recordGame). Permet de retrouver le token de la partie de référence
+ *  du reveal pour interroger le classement avec le bon `token=`. */
+let sessionTokens: (string | null)[] = [];
+let rankingState: RankingState = { status: 'idle' };
+/** Requête de classement en cours : permet d'ignorer une réponse tardive après un retry. */
+let rankingRequestId = 0;
 let lastSignature = '';
 let lastCountdown = -1;
 
@@ -120,7 +128,7 @@ const photoQueue = import.meta.env.VITE_API_URL
 photoQueue?.start();
 
 // ------------------------------------------------------------- parcours d'entrée
-type UiScreen = 'attract' | 'setup' | 'photos' | 'onboarding' | 'game' | 'reveal';
+type UiScreen = 'attract' | 'setup' | 'photos' | 'onboarding' | 'game' | 'reveal' | 'ranking';
 type SetupField = 'p0' | 'p1' | 'startup';
 let uiScreen: UiScreen = 'attract';
 let setupFocus: SetupField = 'p0';
@@ -203,6 +211,9 @@ function endSession(): void {
   bestValuationGame = 0;
   sessionLogs = [];
   revealData = null;
+  sessionTokens = [];
+  rankingState = { status: 'idle' };
+  rankingRequestId += 1;
   cancelPhotoCountdown();
   for (const url of avatarUrls) if (url) URL.revokeObjectURL(url);
   avatarUrls = [null, null];
@@ -257,6 +268,64 @@ if (import.meta.env.DEV) {
   (window as unknown as { __engine: () => GameEngine }).__engine = () => engine;
 }
 
+// ------------------------------------------------------------- classements serveur
+
+/** Token de la partie de référence du reveal (celle qui a produit les profils) —
+ *  c'est sur cette partie qu'on interroge `you` (rang réel) au serveur. */
+function referenceToken(): string | null {
+  return revealData ? (sessionTokens[revealData.referenceIndex] ?? null) : null;
+}
+
+function rankingCtx(): RankingCtx {
+  const s = engine.state;
+  return {
+    names: [s.players[0].name, s.players[1].name],
+    startupName,
+    avatarUrls,
+    teamScore: engine.teamScore(),
+  };
+}
+
+async function fetchLeaderboardScope(
+  apiUrl: string,
+  scope: 'team' | 'individual',
+  token: string | null,
+  signal: AbortSignal,
+): Promise<import('./ui/leaderboard').LeaderboardPayload> {
+  const url = new URL('/api/leaderboard', apiUrl);
+  url.searchParams.set('scope', scope);
+  url.searchParams.set('limit', '10');
+  if (token) url.searchParams.set('token', token);
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as import('./ui/leaderboard').LeaderboardPayload;
+}
+
+/** Charge les deux volets (équipe/individuel) du classement — jamais bloquant :
+ *  timeout 5 s par requête, échec réseau → état 'error' (message + Réessayer + Continuer). */
+function loadRanking(): void {
+  const apiUrl = import.meta.env.VITE_API_URL;
+  if (!apiUrl) return; // écran sauté par l'appelant, garde-fou
+  const requestId = ++rankingRequestId;
+  rankingState = { status: 'loading' };
+  const token = referenceToken();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  Promise.all([
+    fetchLeaderboardScope(apiUrl, 'team', token, controller.signal),
+    fetchLeaderboardScope(apiUrl, 'individual', token, controller.signal),
+  ])
+    .then(([team, individual]) => {
+      if (requestId !== rankingRequestId) return; // réponse d'une requête annulée par un retry
+      rankingState = { status: 'ok', team, individual };
+    })
+    .catch(() => {
+      if (requestId !== rankingRequestId) return;
+      rankingState = { status: 'error' };
+    })
+    .finally(() => clearTimeout(timer));
+}
+
 // ------------------------------------------------------------- squelette DOM
 
 const app = document.getElementById('app')!;
@@ -290,7 +359,7 @@ function signature(): string {
   // photoCountdown est volontairement absent : le compte à rebours met le DOM à
   // jour directement (pattern cd-num), sinon signature() changerait chaque
   // seconde et rebuild() recréerait le <video> (flicker du flux caméra).
-  const entry = `${uiScreen}|${setupFocus}|${Object.values(setupValues).join('')}|${photoStep}|${photoPreviewUrl ?? ''}|${cameraStream !== null}|${onbStep.join()}|${onbReady.join()}|${onbDemoOpened.join()}|${onboardingSeen}`;
+  const entry = `${uiScreen}|${setupFocus}|${Object.values(setupValues).join('')}|${photoStep}|${photoPreviewUrl ?? ''}|${cameraStream !== null}|${onbStep.join()}|${onbReady.join()}|${onbDemoOpened.join()}|${onboardingSeen}|${rankingState.status}`;
   return `${s.phase}|${s.round}|${ps}|${entry}|${gamesPlayed}`;
 }
 
@@ -331,7 +400,8 @@ function rebuild(): void {
   // Le reveal est une vraie page papier (comme les écrans d'entrée), pas une
   // modale sur voile sombre : c'est le climax de la session.
   const revealPage = s.phase === 'GAME_OVER' && uiScreen === 'reveal' && revealData !== null;
-  overlay.classList.toggle('entry', entryOverlay || revealPage);
+  const rankingPage = s.phase === 'GAME_OVER' && uiScreen === 'ranking';
+  overlay.classList.toggle('entry', entryOverlay || revealPage || rankingPage);
   if (entryOverlay) {
     overlay.innerHTML =
       uiScreen === 'attract' ? renderAttract() : uiScreen === 'setup' ? renderSetup() : renderPhotos();
@@ -356,7 +426,12 @@ function rebuild(): void {
     lastCountdown = -1;
   }
   if (s.phase === 'GAME_OVER')
-    overlay.innerHTML = uiScreen === 'reveal' && revealData ? renderReveal(revealData, avatarUrls) : renderGameOver();
+    overlay.innerHTML =
+      uiScreen === 'reveal' && revealData
+        ? renderReveal(revealData, avatarUrls)
+        : uiScreen === 'ranking'
+          ? renderRanking(rankingState, rankingCtx())
+          : renderGameOver();
 }
 
 function renderAttract(): string {
@@ -1150,7 +1225,14 @@ function consumeEvents(): void {
         try {
           const log = engine.toLog();
           sessionLogs.push(log);
-          recordGame(log, sessionId || undefined);
+          // sessionTokens doit rester aligné index à index sur sessionLogs (referenceIndex
+          // du reveal indexe les deux) : même si recordGame échoue, on pousse un repli.
+          try {
+            sessionTokens.push(recordGame(log, sessionId || undefined).token);
+          } catch (err) {
+            sessionTokens.push(null);
+            throw err;
+          }
         } catch (err) {
           console.error('persistance locale de la partie impossible', err);
         }
@@ -1386,6 +1468,22 @@ app.addEventListener('pointerdown', (ev) => {
       break;
     case 'reveal-end':
       sfx.tap();
+      if (import.meta.env.VITE_API_URL) {
+        uiScreen = 'ranking';
+        loadRanking();
+      } else {
+        // VITE_API_URL absent : écran classements entièrement sauté (offline-first).
+        // Task 2 branchera 'recap' ici (au lieu d'endSession direct).
+        endSession();
+      }
+      break;
+    case 'ranking-retry':
+      sfx.tap();
+      loadRanking();
+      break;
+    case 'ranking-continue':
+      sfx.tap();
+      // Task 2 branchera 'recap' ; provisoire : clôture directe de la session.
       endSession();
       break;
     case 'download':

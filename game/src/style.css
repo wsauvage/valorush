@@ -2411,3 +2411,217 @@ button {
   from { opacity: 0; transform: translateY(22px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* ---- Écran classements (après le reveal) : où en est votre boîte face au
+   festival ? Même langage papier/kraft que le reveal — podium illustré en
+   polaroids pour les 3 premières équipes, listes compactes pour le reste,
+   pas de blur : lisible à 2 m. ---- */
+.ranking {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  padding: 1.4rem 2.6rem;
+  color: var(--ink);
+  text-align: center;
+  overflow: hidden;
+}
+.rk-head { display: flex; flex-direction: column; gap: 0.1rem; }
+.rk-kicker {
+  font-family: var(--font-hand);
+  font-size: 1.7rem;
+  color: var(--pencil);
+  transform: rotate(-1deg);
+  animation: rv-fade 0.5s 0.05s both;
+}
+.rk-h1 {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  animation: rv-stamp 0.5s 0.15s both;
+}
+.rk-loading {
+  font-family: var(--font-hand);
+  font-size: 1.6rem;
+  color: var(--pencil);
+}
+.rk-error {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  align-items: center;
+}
+.rk-error p {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--stamp-red);
+  max-width: 42ch;
+}
+
+.rk-panels {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  animation: rv-rise 0.5s 0.3s both;
+}
+.rk-panel {
+  flex: 1;
+  max-width: 42rem;
+  background: var(--paper-card);
+  border-radius: 14px;
+  padding: 1.3rem 1.5rem 1.1rem;
+  box-shadow: 0 12px 24px rgba(58, 45, 30, 0.28), 0 3px 0 rgba(58, 45, 30, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.rk-panel-title {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+}
+
+/* Podium top 3 : la pièce dominante du volet équipes, hiérarchie forte
+   (1er nettement plus grand), photo d'équipe en polaroid. */
+.rk-podium {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: end;
+  gap: 0.6rem;
+}
+.rk-spot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.6rem 0.4rem 0.7rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kraft) 45%, transparent);
+}
+.rk-spot.empty { visibility: hidden; }
+.rk-spot.mine {
+  background: color-mix(in srgb, var(--gold) 30%, var(--kraft));
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+.rk-spot-1 { order: 2; padding-top: 0.2rem; }
+.rk-spot-2 { order: 1; }
+.rk-spot-3 { order: 3; }
+.rk-spot-1 .rk-polaroid { width: 6.4rem; height: 6.4rem; }
+.rk-spot-2 .rk-polaroid,
+.rk-spot-3 .rk-polaroid { width: 5rem; height: 5rem; }
+.rk-rank {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--pencil);
+}
+.rk-spot-1 .rk-rank { font-size: 2.1rem; color: var(--gold); }
+.rk-polaroid {
+  display: block;
+  border-radius: 8px;
+  border: 8px solid #fffdf7;
+  border-bottom-width: 14px;
+  box-shadow: 0 8px 16px rgba(43, 30, 14, 0.35);
+  rotate: -1.2deg;
+  overflow: hidden;
+}
+.rk-spot-2 .rk-polaroid,
+.rk-spot-3 .rk-polaroid { rotate: 1deg; }
+.rk-polaroid img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.rk-polaroid-fallback {
+  display: grid;
+  place-items: center;
+  background: var(--paper-2);
+}
+.rk-polaroid-fallback img { width: 55%; height: 55%; object-fit: contain; }
+.rk-name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--ink);
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rk-score {
+  font-family: var(--font-money);
+  font-weight: 700;
+  color: var(--money);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rangs 4-10 : liste compacte, sans photo pour l'équipe (les polaroids
+   restent réservés au podium — hiérarchie forte). */
+.rk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  text-align: left;
+}
+.rk-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  font-size: 0.98rem;
+}
+.rk-row.mine {
+  background: color-mix(in srgb, var(--gold) 22%, transparent);
+  font-weight: 700;
+}
+.rk-row-rank {
+  font-family: var(--font-display);
+  color: var(--pencil);
+  width: 2rem;
+  flex: none;
+}
+.rk-row-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rk-row-score {
+  font-family: var(--font-money);
+  font-weight: 700;
+  color: var(--money);
+  font-variant-numeric: tabular-nums;
+}
+.rk-avatar {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  flex: none;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.rk-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.rk-avatar-fallback {
+  background: var(--kraft);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+.rk-outside {
+  font-family: var(--font-hand);
+  font-size: 1.3rem;
+  color: var(--pencil);
+  border-top: 2px dashed var(--kraft-shadow);
+  padding-top: 0.4rem;
+  margin-top: 0.1rem;
+}
+.rk-actions { animation: rv-rise 0.5s 0.5s both; }

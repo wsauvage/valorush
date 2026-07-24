@@ -278,6 +278,22 @@ revealScreen:
   duoTitle: "VOTRE DUO"
   end: "TERMINER"
 
+# Écran classements (après le reveal) : rang réel de la session dans
+# l'événement du festival. Deux volets : équipes (duo, vouvoiement) et
+# individuel (joueur, tutoiement). Erreur jamais bloquante : Réessayer + Continuer.
+ranking:
+  kicker: "Où en est votre boîte ?"
+  title: "LE CLASSEMENT"
+  teamTitle: "CLASSEMENT DES STARTUPS"
+  indivTitle: "CLASSEMENT DES FONDATEURS"
+  loading: "Chargement du classement…"
+  # {rank} arrive déjà formaté par le code ("1er", "14e"…) — ne pas ajouter de suffixe ici.
+  you: "Vous êtes {rank} sur {total}"
+  youIndividual: "Tu es {rank} sur {total}"
+  error: "Classement indisponible — réseau inaccessible"
+  retry: "Réessayer"
+  continue: "CONTINUER"
+
 profiles:
   "O+":
     title: "L’EXPLORATEUR"

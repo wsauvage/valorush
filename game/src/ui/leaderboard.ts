@@ -7,6 +7,10 @@
 
 import { COPY } from './copy';
 
+/** Les noms viennent du serveur (autres équipes, autres clients de l'API) : jamais de HTML brut. */
+const esc = (s: string): string =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 /** Une ligne de classement telle que renvoyée par GET /api/leaderboard. */
 export interface LbEntry {
   rank: number;
@@ -89,15 +93,15 @@ export function buildRankingView(
   const teamYou = team?.you;
   const teamRows: RankingRow[] = teamEntries.map((e) => ({
     rank: e.rank,
-    title: e.startupName,
-    sub: e.pseudos ? e.pseudos.join(' & ') : undefined,
+    title: esc(e.startupName),
+    sub: e.pseudos ? e.pseudos.map(esc).join(' & ') : undefined,
     score: e.teamScore ?? 0,
     photoUrl: e.photoUrl,
     mine: teamYou !== undefined && e.rank === teamYou.teamRank,
   }));
   // Toujours affiché quand le serveur connaît notre rang — pas seulement hors top 10 :
   // « Vous êtes 1er sur 1 » doit se lire même quand l'équipe est déjà en tête du podium.
-  const youNote = teamYou ? `${ctx.startupName} — ${COPY.ranking.you(ordinal(teamYou.teamRank), teamYou.teamCount)}` : null;
+  const youNote = teamYou ? `${esc(ctx.startupName)} — ${COPY.ranking.you(ordinal(teamYou.teamRank), teamYou.teamCount)}` : null;
 
   const indivEntries = individual?.entries ?? [];
   const indivYou = individual?.you;
@@ -107,7 +111,7 @@ export function buildRankingView(
     const mine = playerIndex !== undefined;
     return {
       rank: e.rank,
-      title: e.pseudo ?? '',
+      title: esc(e.pseudo ?? ''),
       score: e.individualScore ?? 0,
       // Repli sur l'avatar de session si le serveur n'a pas (encore) de photo pour MA ligne.
       photoUrl: mine && e.photoUrl === null ? ctx.avatarUrls[playerIndex] : e.photoUrl,
@@ -117,7 +121,7 @@ export function buildRankingView(
   // Total individuel = 2 joueurs par équipe : le serveur n'expose que le nombre d'équipes.
   const indivTotal = indivYou ? indivYou.teamCount * 2 : 0;
   const youNotes = (indivYou?.individual ?? []).map(
-    (i) => `${ctx.names[i.playerIndex]} — ${COPY.ranking.youIndividual(ordinal(i.rank), indivTotal)}`,
+    (i) => `${esc(ctx.names[i.playerIndex])} — ${COPY.ranking.youIndividual(ordinal(i.rank), indivTotal)}`,
   );
 
   return {
@@ -137,9 +141,10 @@ const ART = (name: string): string => `/art/${name}.png`;
 
 function rowAvatar(row: RankingRow, shape: 'polaroid' | 'round'): string {
   if (row.photoUrl) {
+    const escapedUrl = esc(row.photoUrl);
     return shape === 'polaroid'
-      ? `<span class="rk-polaroid"><img src="${row.photoUrl}" alt="" draggable="false"></span>`
-      : `<span class="rk-avatar"><img src="${row.photoUrl}" alt="" draggable="false"></span>`;
+      ? `<span class="rk-polaroid"><img src="${escapedUrl}" alt="" draggable="false"></span>`
+      : `<span class="rk-avatar"><img src="${escapedUrl}" alt="" draggable="false"></span>`;
   }
   if (shape === 'polaroid') {
     return `<span class="rk-polaroid rk-polaroid-fallback"><img src="${ART('valorush-emblem')}" alt="" draggable="false"></span>`;

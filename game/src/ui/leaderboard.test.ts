@@ -2,7 +2,7 @@
 // Le fetch réseau n'est pas testé ici (E2E contrôleur) — seul buildRankingView l'est.
 
 import { describe, expect, it } from 'vitest';
-import { buildRankingView, type LeaderboardPayload, type RankingCtx } from './leaderboard';
+import { buildRankingView, renderRanking, type LeaderboardPayload, type RankingCtx, type RankingState } from './leaderboard';
 
 const ctx: RankingCtx = {
   names: ['Alice', 'Bob'],
@@ -124,5 +124,31 @@ describe('buildRankingView', () => {
     expect(view.individual.rows.find((r) => r.rank === 2)?.photoUrl).toBe('blob:avatar-1');
     // Cas E2E festival (session isolée, un seul groupe) : la note doit dire "1er", pas "1e".
     expect(view.team.youNote).toContain('1er sur 1');
+  });
+
+  it('échappe le HTML des données serveur (startupName/pseudo hostiles)', () => {
+    const team: LeaderboardPayload = {
+      entries: [
+        { rank: 1, startupName: '<img src=x onerror=alert(1)>', pseudos: ['A', 'B'], teamScore: 100, photoUrl: null },
+      ],
+      you: { teamRank: 1, teamCount: 1, individual: [] },
+    };
+    const individual: LeaderboardPayload = {
+      entries: [
+        { rank: 1, pseudo: '<script>alert(1)</script>', startupName: 'S', individualScore: 50, photoUrl: null },
+      ],
+      you: { teamRank: 1, teamCount: 1, individual: [] },
+    };
+
+    const state: RankingState = { status: 'ok', team, individual };
+    const html = renderRanking(state, ctx);
+
+    // Vérifie qu'aucune balise hostile non échappée ne survit dans le HTML
+    expect(html).not.toContain('<img src=x onerror=');
+    expect(html).not.toContain('<script>alert');
+
+    // Vérifie que les entités HTML sont présentes (startupName et pseudo sont échappés)
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
   });
 });

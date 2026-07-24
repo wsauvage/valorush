@@ -96,8 +96,12 @@ export function createPhotoStore(factory: IDBFactory = indexedDB): PhotoStore {
         oldestBySession.set(p.sessionId, cur === undefined ? p.createdAtEpochMs : Math.min(cur, p.createdAtEpochMs));
       }
       const sessions = [...oldestBySession.entries()].sort((a, b) => a[1] - b[1]);
-      const dropped = new Set(sessions.slice(0, Math.max(0, sessions.length - keepSessions)).map(([id]) => id));
-      if (activeSessionId !== null) dropped.delete(activeSessionId);
+      // L'active est exemptée AVANT le slice : son exemption est compensée par la
+      // session suivante, sinon le plafond keepSessions n'est plus tenu quand
+      // l'active est parmi les plus anciennes (bug relevé en revue).
+      const candidates = sessions.filter(([id]) => id !== activeSessionId);
+      const excess = sessions.length - keepSessions;
+      const dropped = new Set(candidates.slice(0, Math.max(0, excess)).map(([id]) => id));
       const store = await tx('readwrite');
       for (const p of photos) {
         if (settled.has(p) || dropped.has(p.sessionId)) {

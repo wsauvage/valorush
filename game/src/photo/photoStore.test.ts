@@ -63,4 +63,15 @@ describe('photoStore', () => {
     expect(await store.sessionPhotos('s2')).toHaveLength(1);
     expect(await store.sessionPhotos('s3')).toHaveLength(1);
   });
+
+  it('purge garde-fou : la session active exemptée est compensée par la suivante', async () => {
+    const store = createPhotoStore(new IDBFactory());
+    await store.put('active', 'p0', blob('a')); // la plus ancienne
+    await store.put('s1', 'p0', blob('b'));
+    await store.put('s2', 'p0', blob('c'));
+    await store.purge('active', 1);
+    expect(await store.sessionPhotos('active')).toHaveLength(1);
+    expect(await store.sessionPhotos('s1')).toHaveLength(0);
+    expect(await store.sessionPhotos('s2')).toHaveLength(0);
+  });
 });

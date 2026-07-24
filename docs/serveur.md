@@ -115,6 +115,12 @@ strict : les **fichiers disque sont supprimés d'abord** (`rmSync` du dossier
 purge de cette session (log d'erreur) et la laisse candidate, elle sera
 retentée au tick suivant, sans jamais laisser d'orphelin sur le disque.
 
+Conséquence visible et **assumée** (RGPD : pas de photo de visage conservée
+sans email consenti) : une équipe qui a joué mais n'a saisi **aucun** email
+voit ses photos disparaître du classement public au bout de 7 jours — son
+score et son rang restent, `photoUrl` repasse simplement à `null`. Ne pas
+s'étonner si le classement affiché en fin de festival perd des photos.
+
 ## Sauvegardes
 
 Cron sur le VPS, tous les jours à 04:17 :

@@ -2625,3 +2625,209 @@ button {
   margin-top: 0.1rem;
 }
 .rk-actions { animation: rv-rise 0.5s 0.5s both; }
+
+/* ---- Écran récap + emails (dernier écran) : la récompense (photo d'équipe
+   en polaroid, mini-profils, verdict duo) à gauche, la saisie à droite —
+   même langage papier/kraft que le reveal/classements, pas de modale. ---- */
+.recap {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3.2rem;
+  padding: 1.6rem 3rem;
+  color: var(--ink);
+  overflow: hidden;
+}
+.rc-reward {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  width: 30rem;
+  animation: rv-deal-l 0.6s 0.2s both;
+}
+.rc-polaroid {
+  display: flex;
+  width: 21rem;
+  height: 13.5rem;
+  border-radius: 10px;
+  border: 14px solid #fffdf7;
+  border-bottom-width: 32px;
+  box-shadow: 0 16px 32px rgba(43, 30, 14, 0.4), 0 3px 0 rgba(43, 30, 14, 0.12);
+  rotate: -1.4deg;
+  overflow: hidden;
+}
+.rc-polaroid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rc-polaroid-duo {
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background: var(--paper-2);
+}
+.rc-duo-avatar {
+  width: 6.2rem;
+  height: 6.2rem;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #fffdf7;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+}
+.rc-duo-avatar-fallback {
+  display: grid;
+  place-items: center;
+  background: var(--kraft);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+}
+.rc-mini-cards {
+  display: flex;
+  gap: 0.9rem;
+  width: 100%;
+}
+.rc-mini {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  background: var(--paper-card);
+  border-radius: 10px;
+  border-left: 5px solid var(--pc);
+  padding: 0.6rem 0.9rem;
+  box-shadow: 0 8px 18px rgba(58, 45, 30, 0.25);
+  text-align: left;
+}
+.rc-mini-avatar {
+  width: 2.7rem;
+  height: 2.7rem;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.rc-mini-body { display: flex; flex-direction: column; min-width: 0; }
+.rc-mini-name {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  color: var(--pencil);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-mini-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-mini-tagline {
+  font-family: var(--font-hand);
+  font-size: 1rem;
+  color: var(--pencil);
+  line-height: 1.15;
+}
+.rc-duo-line {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--kraft), var(--kraft-2));
+  border-radius: 10px;
+  padding: 0.55rem 1.1rem;
+  box-shadow: 0 5px 0 var(--kraft-shadow);
+}
+.rc-seal { width: 2.1rem; height: 2.1rem; object-fit: contain; flex: none; }
+
+.rc-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  width: 46rem;
+  animation: rv-deal-r 0.6s 0.35s both;
+}
+.rc-pitch {
+  font-family: var(--font-hand);
+  font-size: 1.5rem;
+  color: var(--pencil);
+  text-align: center;
+  max-width: 38ch;
+  line-height: 1.15;
+}
+.rc-fields { display: flex; gap: 1rem; }
+.rc-field-wrap { display: flex; flex-direction: column; gap: 0.25rem; width: 100%; }
+.rc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 210px;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 3px solid rgba(44, 38, 29, 0.35);
+  background: var(--paper-card);
+  color: var(--ink);
+  text-align: left;
+}
+.rc-field small {
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.rc-field span {
+  font-family: var(--font-money);
+  font-size: 1.1rem;
+  min-height: 1.35rem;
+  word-break: break-all;
+}
+.rc-field.focused { border-color: var(--gold); }
+.rc-field.invalid { border-color: var(--stamp-red); }
+.rc-invalid {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--stamp-red);
+  min-height: 1.1rem;
+}
+.rc-invalid[hidden] { display: block; visibility: hidden; }
+
+.rc-kb { gap: 0.4rem; }
+.rc-rgpd {
+  font-size: 0.72rem;
+  color: var(--muted);
+  max-width: 42ch;
+  text-align: center;
+  line-height: 1.3;
+}
+.rc-done {
+  --p: var(--money);
+  font-size: 1.5rem;
+  padding: 0.95rem 2.6rem;
+}
+
+/* ---- Écran confirmation (post-emails) : plein écran, court, retour attract auto. ---- */
+.thanks {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  text-align: center;
+}
+.thanks-img {
+  width: 9rem;
+  filter: drop-shadow(0 10px 14px rgba(43, 30, 14, 0.35));
+  animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.thanks h1 {
+  font-family: var(--font-display);
+  font-size: 2.7rem;
+  color: var(--ink);
+  animation: rv-stamp 0.55s 0.15s both;
+}

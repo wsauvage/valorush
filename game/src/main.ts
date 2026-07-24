@@ -20,6 +20,8 @@ import { createSyncQueue } from './sync/syncQueue';
 import { computeSessionReveal, type SessionReveal } from './profile';
 import { PROFILE_ART, renderReveal } from './ui/reveal';
 import { renderRanking, type RankingCtx, type RankingState } from './ui/leaderboard';
+import { EMAIL_RE, renderRecap, renderThanks, type RecapCtx } from './ui/recap';
+import { createContactQueue, enqueueContact } from './sync/contactQueue';
 import { createPhotoStore, type PhotoKind } from './photo/photoStore';
 import { createPhotoQueue } from './photo/photoQueue';
 import { closeCamera, openCamera, takePhoto } from './photo/capture';
@@ -103,6 +105,19 @@ let sessionTokens: (string | null)[] = [];
 let rankingState: RankingState = { status: 'idle' };
 /** Requête de classement en cours : permet d'ignorer une réponse tardive après un retry. */
 let rankingRequestId = 0;
+/** Écran récap (dernier écran) : emails saisis (minuscules seulement à la validation,
+ *  cf. `recap-done`) et champ actif du clavier partagé. */
+let recapEmails: [string, string] = ['', ''];
+let recapFocus: 0 | 1 = 0;
+/** Object URL de la photo d'équipe préchargée à l'entrée sur l'écran récap
+ *  (photoStore est async, l'action de soumission doit rester synchrone). */
+let recapTeamPhotoUrl: string | null = null;
+/** Nombre de photos de la session, précalculé au montage de l'écran récap
+ *  (cf. `loadRecapAssets`) : `recap-done` en a besoin de façon synchrone. */
+let recapPhotosExpected = 0;
+/** Retour attract programmé après la confirmation d'envoi (~3 s) — annulé si
+ *  la session se termine autrement entretemps. */
+let thanksTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSignature = '';
 let lastCountdown = -1;
 
@@ -127,8 +142,20 @@ const photoQueue = import.meta.env.VITE_API_URL
   : null;
 photoQueue?.start();
 
+// File contacts (emails du récap) : même contrat que syncQueue/photoQueue —
+// no-op si VITE_API_URL absent. `start()` dès le boot : les contacts d'une
+// session précédente (borne éteinte avant envoi) repartent après un reboot.
+const contactQueue = import.meta.env.VITE_API_URL
+  ? createContactQueue({
+      apiUrl: import.meta.env.VITE_API_URL,
+      apiKey: import.meta.env.VITE_API_KEY ?? '',
+    })
+  : null;
+contactQueue?.start();
+
 // ------------------------------------------------------------- parcours d'entrée
-type UiScreen = 'attract' | 'setup' | 'photos' | 'onboarding' | 'game' | 'reveal' | 'ranking';
+type UiScreen =
+  | 'attract' | 'setup' | 'photos' | 'onboarding' | 'game' | 'reveal' | 'ranking' | 'recap' | 'thanks';
 type SetupField = 'p0' | 'p1' | 'startup';
 let uiScreen: UiScreen = 'attract';
 let setupFocus: SetupField = 'p0';
@@ -214,6 +241,13 @@ function endSession(): void {
   sessionTokens = [];
   rankingState = { status: 'idle' };
   rankingRequestId += 1;
+  if (recapTeamPhotoUrl) URL.revokeObjectURL(recapTeamPhotoUrl);
+  recapTeamPhotoUrl = null;
+  recapPhotosExpected = 0;
+  recapEmails = ['', ''];
+  recapFocus = 0;
+  if (thanksTimer) clearTimeout(thanksTimer);
+  thanksTimer = null;
   cancelPhotoCountdown();
   for (const url of avatarUrls) if (url) URL.revokeObjectURL(url);
   avatarUrls = [null, null];
@@ -326,6 +360,36 @@ function loadRanking(): void {
     .finally(() => clearTimeout(timer));
 }
 
+// ------------------------------------------------------------- récap + emails
+
+function recapCtx(): RecapCtx {
+  return {
+    reveal: revealData!,
+    avatarUrls,
+    teamPhotoUrl: recapTeamPhotoUrl,
+    emails: recapEmails,
+    focus: recapFocus,
+  };
+}
+
+/** Précharge la photo d'équipe (object URL) et le nombre de photos de la
+ *  session au montage de l'écran récap — `recap-done` reste synchrone en
+ *  lisant `recapPhotosExpected` déjà calculé (photoStore est async). */
+function loadRecapAssets(): void {
+  const sid = sessionId;
+  void photoStore
+    .sessionPhotos(sid)
+    .then((photos) => {
+      if (sessionId !== sid) return; // session déjà close/relancée entretemps
+      recapPhotosExpected = photos.length;
+      const team = photos.find((p) => p.kind === 'team');
+      if (team) recapTeamPhotoUrl = URL.createObjectURL(team.blob);
+    })
+    .catch(() => {
+      // Pas de photos disponibles : le récap retombe sur le repli avatars.
+    });
+}
+
 // ------------------------------------------------------------- squelette DOM
 
 const app = document.getElementById('app')!;
@@ -359,7 +423,7 @@ function signature(): string {
   // photoCountdown est volontairement absent : le compte à rebours met le DOM à
   // jour directement (pattern cd-num), sinon signature() changerait chaque
   // seconde et rebuild() recréerait le <video> (flicker du flux caméra).
-  const entry = `${uiScreen}|${setupFocus}|${Object.values(setupValues).join('')}|${photoStep}|${photoPreviewUrl ?? ''}|${cameraStream !== null}|${onbStep.join()}|${onbReady.join()}|${onbDemoOpened.join()}|${onboardingSeen}|${rankingState.status}`;
+  const entry = `${uiScreen}|${setupFocus}|${Object.values(setupValues).join('')}|${photoStep}|${photoPreviewUrl ?? ''}|${cameraStream !== null}|${onbStep.join()}|${onbReady.join()}|${onbDemoOpened.join()}|${onboardingSeen}|${rankingState.status}|${recapEmails.join('|')}|${recapFocus}|${recapTeamPhotoUrl ?? ''}`;
   return `${s.phase}|${s.round}|${ps}|${entry}|${gamesPlayed}`;
 }
 
@@ -401,7 +465,9 @@ function rebuild(): void {
   // modale sur voile sombre : c'est le climax de la session.
   const revealPage = s.phase === 'GAME_OVER' && uiScreen === 'reveal' && revealData !== null;
   const rankingPage = s.phase === 'GAME_OVER' && uiScreen === 'ranking';
-  overlay.classList.toggle('entry', entryOverlay || revealPage || rankingPage);
+  const recapPage = s.phase === 'GAME_OVER' && uiScreen === 'recap' && revealData !== null;
+  const thanksPage = s.phase === 'GAME_OVER' && uiScreen === 'thanks';
+  overlay.classList.toggle('entry', entryOverlay || revealPage || rankingPage || recapPage || thanksPage);
   if (entryOverlay) {
     overlay.innerHTML =
       uiScreen === 'attract' ? renderAttract() : uiScreen === 'setup' ? renderSetup() : renderPhotos();
@@ -431,7 +497,11 @@ function rebuild(): void {
         ? renderReveal(revealData, avatarUrls)
         : uiScreen === 'ranking'
           ? renderRanking(rankingState, rankingCtx())
-          : renderGameOver();
+          : uiScreen === 'recap' && revealData
+            ? renderRecap(recapCtx())
+            : uiScreen === 'thanks'
+              ? renderThanks()
+              : renderGameOver();
 }
 
 function renderAttract(): string {
@@ -1472,9 +1542,10 @@ app.addEventListener('pointerdown', (ev) => {
         uiScreen = 'ranking';
         loadRanking();
       } else {
-        // VITE_API_URL absent : écran classements entièrement sauté (offline-first).
-        // Task 2 branchera 'recap' ici (au lieu d'endSession direct).
-        endSession();
+        // VITE_API_URL absent : écran classements sauté (il dépend du serveur),
+        // mais le récap est offline-first (contactQueue) : la session continue.
+        uiScreen = 'recap';
+        loadRecapAssets();
       }
       break;
     case 'ranking-retry':
@@ -1483,9 +1554,45 @@ app.addEventListener('pointerdown', (ev) => {
       break;
     case 'ranking-continue':
       sfx.tap();
-      // Task 2 branchera 'recap' ; provisoire : clôture directe de la session.
-      endSession();
+      uiScreen = 'recap';
+      loadRecapAssets();
       break;
+    case 'recap-focus':
+      sfx.tap();
+      recapFocus = Number(target.dataset.idx) as 0 | 1;
+      break;
+    case 'recap-kb': {
+      sfx.tap();
+      const k = target.dataset.k!;
+      const cur = recapEmails[recapFocus];
+      if (k === 'back') recapEmails[recapFocus] = cur.slice(0, -1);
+      else if (k === 'ok') recapFocus = recapFocus === 0 ? 1 : 0;
+      else if (cur.length < 40) recapEmails[recapFocus] = cur + k;
+      break;
+    }
+    case 'recap-done': {
+      sfx.tap();
+      const validEmails = ([0, 1] as const)
+        .map((i) => ({ playerIndex: i, email: recapEmails[i].trim().toLowerCase() }))
+        .filter((e) => EMAIL_RE.test(e.email));
+      if (validEmails.length > 0) {
+        enqueueContact({
+          sessionId,
+          referenceToken: referenceToken() ?? '',
+          photosExpected: recapPhotosExpected,
+          emails: validEmails,
+        });
+        void contactQueue?.flush();
+        uiScreen = 'thanks';
+        thanksTimer = setTimeout(() => {
+          thanksTimer = null;
+          if (uiScreen === 'thanks') endSession();
+        }, 3000);
+      } else {
+        endSession();
+      }
+      break;
+    }
     case 'download':
       downloadLog();
       break;

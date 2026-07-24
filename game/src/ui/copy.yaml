@@ -276,7 +276,9 @@ revealScreen:
   youAre: "Tu es plutôt un profil"
   refNote: "Profils calculés sur votre première partie. L’instinct ne ment pas."
   duoTitle: "VOTRE DUO"
-  end: "TERMINER"
+  # Ce bouton ouvre les classements (pas la fin de session) — wording corrigé
+  # après la Task 1 (le nom « TERMINER » restait de l'ancien enchaînement direct).
+  end: "VOIR LE CLASSEMENT"
 
 # Écran classements (après le reveal) : rang réel de la session dans
 # l'événement du festival. Deux volets : équipes (duo, vouvoiement) et
@@ -293,6 +295,16 @@ ranking:
   error: "Classement indisponible — réseau inaccessible"
   retry: "Réessayer"
   continue: "CONTINUER"
+
+# Dernier écran : la récompense (photo + mini-profils + duo) puis la saisie
+# des emails. Offline-first : contactQueue (localStorage) envoie dès que le
+# réseau le permet ; le CTA de fin est toujours actif, email ou pas.
+recap:
+  pitch: "Pour recevoir vos photos et le récap de votre partie, saisissez vos emails"
+  invalid: "Adresse email incomplète"
+  rgpd: "En saisissant votre email, vous acceptez de recevoir vos photos et le récap de votre partie."
+  done: "TERMINER"
+  thanks: "Vos photos arrivent dans votre boîte !"
 
 profiles:
   "O+":

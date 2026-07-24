@@ -265,6 +265,14 @@ export const COPY = {
     retry: raw.ranking.retry as string,
     continue: raw.ranking.continue as string,
   },
+
+  recap: {
+    pitch: raw.recap.pitch as string,
+    invalid: raw.recap.invalid as string,
+    rgpd: raw.recap.rgpd as string,
+    done: raw.recap.done as string,
+    thanks: raw.recap.thanks as string,
+  },
   profiles: raw.profiles as Record<string, { title: string; tagline: string; desc: string }>,
   nuances: raw.nuances as Record<string, string>,
   duos: raw.duos as Record<string, { title: string; text: string }>,

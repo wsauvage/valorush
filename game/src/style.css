@@ -2718,11 +2718,13 @@ button {
 }
 .rc-mini-title {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  /* Fluide : les 10 titres de profil (le plus long, « LE STRATÈGE DISCRET »)
+   * doivent tenir sans être rognés — on autorise le retour à la ligne plutôt
+   * que de tronquer un titre de profil. */
+  font-size: clamp(0.82rem, 1.4vw + 0.55rem, 1.15rem);
+  line-height: 1.15;
   color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 .rc-mini-tagline {
   font-family: var(--font-hand);

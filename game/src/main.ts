@@ -112,9 +112,12 @@ let recapFocus: 0 | 1 = 0;
 /** Object URL de la photo d'équipe préchargée à l'entrée sur l'écran récap
  *  (photoStore est async, l'action de soumission doit rester synchrone). */
 let recapTeamPhotoUrl: string | null = null;
-/** Nombre de photos de la session, précalculé au montage de l'écran récap
- *  (cf. `loadRecapAssets`) : `recap-done` en a besoin de façon synchrone. */
-let recapPhotosExpected = 0;
+/** Nombre de photos gardées (`photo-keep`) dans la session en cours — compteur
+ *  synchrone, toujours juste au moment où `recap-done` en a besoin. Le comptage
+ *  via IndexedDB (photoStore) est asynchrone : s'il n'a pas fini de résoudre
+ *  quand TERMINER est tapé, il vaudrait 0 et l'email partirait sans attendre
+ *  les photos — d'où ce compteur qui ne dépend d'aucune promesse. */
+let photosTaken = 0;
 /** Retour attract programmé après la confirmation d'envoi (~3 s) — annulé si
  *  la session se termine autrement entretemps. */
 let thanksTimer: ReturnType<typeof setTimeout> | null = null;
@@ -243,7 +246,7 @@ function endSession(): void {
   rankingRequestId += 1;
   if (recapTeamPhotoUrl) URL.revokeObjectURL(recapTeamPhotoUrl);
   recapTeamPhotoUrl = null;
-  recapPhotosExpected = 0;
+  photosTaken = 0;
   recapEmails = ['', ''];
   recapFocus = 0;
   if (thanksTimer) clearTimeout(thanksTimer);
@@ -305,9 +308,19 @@ if (import.meta.env.DEV) {
 // ------------------------------------------------------------- classements serveur
 
 /** Token de la partie de référence du reveal (celle qui a produit les profils) —
- *  c'est sur cette partie qu'on interroge `you` (rang réel) au serveur. */
+ *  c'est sur cette partie qu'on interroge `you` (rang réel) au serveur.
+ *  Repli : si cette partie précise n'a pas de token (échec réseau ponctuel au
+ *  game_over), n'importe quel autre token de la session pointe vers le même
+ *  contact — on prend le dernier connu plutôt que d'abandonner le lien. `null`
+ *  seulement si aucune partie de la session n'a de token. */
 function referenceToken(): string | null {
-  return revealData ? (sessionTokens[revealData.referenceIndex] ?? null) : null;
+  if (!revealData) return null;
+  const direct = sessionTokens[revealData.referenceIndex];
+  if (direct) return direct;
+  for (let i = sessionTokens.length - 1; i >= 0; i--) {
+    if (sessionTokens[i]) return sessionTokens[i];
+  }
+  return null;
 }
 
 function rankingCtx(): RankingCtx {
@@ -372,16 +385,15 @@ function recapCtx(): RecapCtx {
   };
 }
 
-/** Précharge la photo d'équipe (object URL) et le nombre de photos de la
- *  session au montage de l'écran récap — `recap-done` reste synchrone en
- *  lisant `recapPhotosExpected` déjà calculé (photoStore est async). */
+/** Précharge la photo d'équipe (object URL) au montage de l'écran récap —
+ *  affichage uniquement : `recap-done` n'a plus besoin de cette résolution
+ *  asynchrone, il utilise le compteur synchrone `photosTaken`. */
 function loadRecapAssets(): void {
   const sid = sessionId;
   void photoStore
     .sessionPhotos(sid)
     .then((photos) => {
       if (sessionId !== sid) return; // session déjà close/relancée entretemps
-      recapPhotosExpected = photos.length;
       const team = photos.find((p) => p.kind === 'team');
       if (team) recapTeamPhotoUrl = URL.createObjectURL(team.blob);
     })
@@ -1428,6 +1440,7 @@ app.addEventListener('pointerdown', (ev) => {
       sfx.tap();
       const kind = PHOTO_KINDS[photoStep];
       if (photoShot) {
+        photosTaken += 1;
         void photoStore
           .put(sessionId, kind, photoShot)
           .then(() => photoQueue?.flush())
@@ -1575,11 +1588,17 @@ app.addEventListener('pointerdown', (ev) => {
       const validEmails = ([0, 1] as const)
         .map((i) => ({ playerIndex: i, email: recapEmails[i].trim().toLowerCase() }))
         .filter((e) => EMAIL_RE.test(e.email));
-      if (validEmails.length > 0) {
+      const token = referenceToken();
+      // token null seulement dans le cas dégénéré où aucune partie de la
+      // session n'a de token (aucun game_over enregistré). Une chaîne vide
+      // serait rejetée définitivement par le serveur (400) : on refuse
+      // d'enqueue plutôt que de perdre le contact silencieusement, et on ne
+      // montre pas l'écran « merci » puisque rien ne sera jamais envoyé.
+      if (validEmails.length > 0 && token) {
         enqueueContact({
           sessionId,
-          referenceToken: referenceToken() ?? '',
-          photosExpected: recapPhotosExpected,
+          referenceToken: token,
+          photosExpected: photosTaken,
           emails: validEmails,
         });
         void contactQueue?.flush();

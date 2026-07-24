@@ -59,6 +59,8 @@ export async function runJobsTick(deps: JobsDeps): Promise<{ sent: number; error
             subject: `${c.pseudo}, tes photos et ton profil d'entrepreneur t'attendent`,
             htmlContent: emailHtml(c.pseudo, `${deps.publicBaseUrl}/p/${c.token}`),
           }),
+          // Un Brevo qui rame ne doit pas faire durer un tick au-delà de l'intervalle.
+          signal: AbortSignal.timeout(20_000),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         markContactSent(deps.db, c.sessionId, c.playerIndex, now());
@@ -93,8 +95,17 @@ export async function runJobsTick(deps: JobsDeps): Promise<{ sent: number; error
 const TICK_MS = 5 * 60_000;
 
 export function startJobs(deps: JobsDeps, intervalMs: number = TICK_MS): () => void {
+  // Garde de réentrance : un tick Brevo lent (ou un rm qui traîne) ne doit jamais
+  // laisser un deuxième tick démarrer par-dessus — sinon double envoi possible.
+  let running = false;
   const timer = setInterval(() => {
-    runJobsTick(deps).catch((e) => deps.log?.(`jobs tick en échec : ${e instanceof Error ? e.message : e}`));
+    if (running) return;
+    running = true;
+    runJobsTick(deps)
+      .catch((e) => deps.log?.(`jobs tick en échec : ${e instanceof Error ? e.message : e}`))
+      .finally(() => {
+        running = false;
+      });
   }, intervalMs);
   return () => clearInterval(timer);
 }

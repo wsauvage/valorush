@@ -7,7 +7,7 @@ import { ingestSchema, toGameRow } from './ingest';
 import {
   openDb, upsertGame, upsertSession, setSessionMeta, upsertSessionPhoto, upsertContacts, sessionPhotoKinds,
 } from './db';
-import { runJobsTick, type JobsDeps } from './jobs';
+import { runJobsTick, startJobs, type JobsDeps } from './jobs';
 
 const SID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 const NOW = 1_753_300_000_000;
@@ -116,5 +116,40 @@ describe('runJobsTick — purge', () => {
     expect(sessionPhotoKinds(db, SID)).toEqual(['p0']); // lignes intactes → retentée au tick suivant
     expect(sessionPhotoKinds(db, SID2)).toEqual([]);
     expect(existsSync(join(photosDir, SID2))).toBe(false);
+  });
+});
+
+describe('startJobs — réentrance', () => {
+  it('un tick Brevo qui ne résout jamais ne doit pas laisser un tick concurrent démarrer', async () => {
+    vi.useFakeTimers();
+    try {
+      const { db, photosDir, token } = fixture();
+      upsertContacts(db, SID, token, 0, [{ playerIndex: 0, email: 'lea@example.com' }], NOW - 60_000);
+      // Résout en échec HTTP : le contact repasse en 'error' (jamais 'sent'), donc
+      // reste éligible pour le tick suivant — un fetchMock appelé une 2e fois prouve
+      // sans ambiguïté qu'un 2e tick a bien tourné, pas seulement qu'il a démarré.
+      let release: (() => void) | undefined;
+      const fetchMock = vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            release = () => resolve({ ok: false, status: 500 } as Response);
+          }),
+      );
+      const stop = startJobs(
+        deps({ db, photosDir, fetchImpl: fetchMock as unknown as typeof fetch }),
+        1000,
+      );
+      await vi.advanceTimersByTimeAsync(2500); // 2 intervalles écoulés, le 1er tick n'a jamais résolu
+      expect(fetchMock).toHaveBeenCalledTimes(1); // pas de tick concurrent (celui de t=2000 a été sauté)
+      release?.();
+      // Draine la chaîne de promesses (await fetch → .catch → .finally) : plusieurs
+      // sauts de microtâches, indépendants du temps virtuel des faux timers.
+      for (let i = 0; i < 5; i += 1) await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(fetchMock).toHaveBeenCalledTimes(2); // le tick suivant part normalement une fois le précédent terminé
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

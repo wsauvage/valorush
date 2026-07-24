@@ -339,5 +339,22 @@ describe('POST /api/games', () => {
       expect((await app.inject({ method: 'POST', url: `/api/sessions/${SID}/contact`, headers: { 'x-api-key': API_KEY }, payload: contact({ emails: [{ playerIndex: 0, email: 'pas-un-email' }] }) })).statusCode).toBe(400);
       expect((await app.inject({ method: 'POST', url: `/api/sessions/${SID}/contact`, headers: { 'x-api-key': API_KEY }, payload: contact({ emails: [] }) })).statusCode).toBe(400);
     });
+
+    it('400 si deux emails pour le même playerIndex (jamais de 500 SQL)', async () => {
+      const { app } = makeApp();
+      const res = await app.inject({
+        method: 'POST', url: `/api/sessions/${SID}/contact`,
+        headers: { 'x-api-key': API_KEY },
+        payload: {
+          referenceToken: 'abcd2345e7', photosExpected: 3,
+          emails: [
+            { playerIndex: 0, email: 'lea@example.com' },
+            { playerIndex: 0, email: 'doublon@example.com' },
+          ],
+        },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toEqual({ error: 'invalid_payload' });
+    });
   });
 });

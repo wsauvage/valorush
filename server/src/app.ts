@@ -123,7 +123,9 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     emails: z
       .array(z.object({ playerIndex: z.union([z.literal(0), z.literal(1)]), email: z.string().email().max(254) }))
       .min(1)
-      .max(2),
+      .max(2)
+      // Un email par fondateur : un doublon de playerIndex violerait la PK en base (500 SQL exposé).
+      .refine((es) => new Set(es.map((e) => e.playerIndex)).size === es.length),
   });
 
   app.post('/api/sessions/:id/contact', async (req, reply) => {

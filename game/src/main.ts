@@ -203,6 +203,7 @@ function endSession(): void {
   bestValuationGame = 0;
   sessionLogs = [];
   revealData = null;
+  cancelPhotoCountdown();
   for (const url of avatarUrls) if (url) URL.revokeObjectURL(url);
   avatarUrls = [null, null];
   if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
@@ -227,13 +228,18 @@ function endSession(): void {
   cellResults = [new Map(), new Map()];
 }
 
-/** Sort de l'écran photos (fin ou caméra indisponible) : nettoie et enchaîne sur le tutoriel. */
-function finishPhotos(): void {
+/** Annule un compte à rebours photo en cours (skip, fin d'écran, fin de session). */
+function cancelPhotoCountdown(): void {
   if (photoCountdownTimer) {
     clearInterval(photoCountdownTimer);
     photoCountdownTimer = null;
   }
   photoCountdown = 0;
+}
+
+/** Sort de l'écran photos (fin ou caméra indisponible) : nettoie et enchaîne sur le tutoriel. */
+function finishPhotos(): void {
+  cancelPhotoCountdown();
   if (photoPreviewUrl) {
     URL.revokeObjectURL(photoPreviewUrl);
     photoPreviewUrl = null;
@@ -1289,6 +1295,7 @@ app.addEventListener('pointerdown', (ev) => {
     }
     case 'photo-skip':
       sfx.tap();
+      cancelPhotoCountdown();
       if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
       photoPreviewUrl = null;
       photoShot = null;

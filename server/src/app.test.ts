@@ -270,5 +270,17 @@ describe('POST /api/games', () => {
       expect((await send(Buffer.from('pas un jpeg du tout'))).statusCode).toBe(400);
       expect(existsSync(join(photosDir, SID, 'p0.jpg'))).toBe(false);
     });
+
+    it('400 sur tentative de traversal littérale ../etc — jamais d écriture', async () => {
+      const { app, photosDir } = makeApp();
+      const res = await app.inject({
+        method: 'POST', url: '/api/sessions/../etc/photos?kind=p0',
+        headers: { 'x-api-key': API_KEY, 'content-type': 'image/jpeg' }, payload: jpeg(),
+      });
+      // Fastify normalise le path avant routage : /api/sessions/../etc/photos → /api/etc/photos
+      // Réponse 404 (route non trouvée) ou 400 selon normalisation. L'important : jamais d'écriture.
+      expect([400, 404]).toContain(res.statusCode);
+      expect(existsSync(join(photosDir, '..', 'etc'))).toBe(false);
+    });
   });
 });
